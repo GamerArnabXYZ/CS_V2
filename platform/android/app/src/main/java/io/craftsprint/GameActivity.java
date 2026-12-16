@@ -31,12 +31,9 @@ public class GameActivity extends Activity {
     private native void    init(int w, int h);
     private native void    step(float dt);
     private native void    handleSwipe(float dx, float dy);
-    private native int     getScore();
-    private native int     getDistance();
+    private native int[]   getUiState();
     private native void    setHighScore(int s);
     private native int     getHighScore();
-    private native int     getComboBonus();
-    private native boolean isGameOver();
     private native void    stopGame();
     private native void    restartGame();
 
@@ -90,15 +87,30 @@ public class GameActivity extends Activity {
         glView.setEGLContextClientVersion(2);
         glView.setRenderer(new GLSurfaceView.Renderer() {
             private long lastNs = System.nanoTime();
-            public void onSurfaceCreated(GL10 gl, EGLConfig cfg) { lastNs = System.nanoTime(); }
-            public void onSurfaceChanged(GL10 gl, int w, int h)  { init(w, h); }
+            private long lastUiSyncNs = 0L;
+            private boolean freshRunStarted = false;
+            public void onSurfaceCreated(GL10 gl, EGLConfig cfg) {
+                lastNs = System.nanoTime();
+                lastUiSyncNs = 0L;
+            }
+            public void onSurfaceChanged(GL10 gl, int w, int h) {
+                init(w, h);
+                if (!freshRunStarted) {
+                    restartGame();
+                    freshRunStarted = true;
+                }
+            }
             public void onDrawFrame(GL10 gl) {
                 long now = System.nanoTime();
                 float dt = (now - lastNs) / 1_000_000_000f;
                 if (dt > 0.1f) dt = 1f / 60f;
                 lastNs = now;
                 step(dt);
-                runOnUiThread(GameActivity.this::syncUI);
+                // HUD values do not need 60 updates per second; cap UI sync at 10 Hz.
+                if (now - lastUiSyncNs >= 100_000_000L) {
+                    lastUiSyncNs = now;
+                    runOnUiThread(GameActivity.this::syncUI);
+                }
             }
         });
         root.addView(glView, new FrameLayout.LayoutParams(-1, -1)); // MATCH_PARENT both
@@ -198,10 +210,13 @@ public class GameActivity extends Activity {
 
     // ── syncUI ────────────────────────────────────────────────────
     private void syncUI() {
-        int score  = getScore();
-        int dist   = getDistance();
-        int combo  = getComboBonus();
-        boolean go = isGameOver();
+        // Read one consistent, synchronized snapshot from the native game thread.
+        int[] state = getUiState();
+        if (state == null || state.length < 4) return;
+        int score = state[0];
+        int dist = state[1];
+        int combo = state[2];
+        boolean go = state[3] != 0;
 
         if (score != lastScore) {
             scoreTv.setText("Score: " + score);
@@ -282,7 +297,20 @@ public class GameActivity extends Activity {
             case MotionEvent.ACTION_DOWN:
                 startX = e.getX(); startY = e.getY(); break;
             case MotionEvent.ACTION_UP:
-                handleSwipe(e.getX() - startX, startY - e.getY()); break;
+                SharedPreferences prefs = getSharedPreferences("craftsprint", Context.MODE_PRIVATE);
+                float rawDx = e.getX() - startX;
+                float rawDy = startY - e.getY();
+                if (Math.abs(rawDx) < 20.0f && Math.abs(rawDy) < 20.0f) {
+                    handleSwipe(0.0f, 0.0f);
+                    break;
+                }
+                int sensitivity = prefs.getInt("sensitivity", 50);
+                float multiplier = 0.2f + (sensitivity / 100.0f) * 1.8f;
+                float scaledDx = rawDx * multiplier;
+                float scaledDy = rawDy * multiplier;
+                if (Math.abs(scaledDx) < 20.0f && Math.abs(scaledDy) < 20.0f) break;
+                handleSwipe(scaledDx, scaledDy);
+                break;
         }
         return true;
     }
