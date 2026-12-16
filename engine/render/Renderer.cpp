@@ -1,5 +1,6 @@
 #include "Renderer.hpp"
 #include "Shaders.hpp"
+#include <cstdio>
 
 Renderer::Renderer() : program(0), viewW(0), viewH(0), vbo(0), ebo(0) {
     batchVertices.reserve(4096);
@@ -8,27 +9,90 @@ Renderer::Renderer() : program(0), viewW(0), viewH(0), vbo(0), ebo(0) {
 
 void Renderer::init() {
     auto compile = [](GLenum type, const char* src) -> GLuint {
-        GLuint s = glCreateShader(type);
-        glShaderSource(s, 1, &src, nullptr);
-        glCompileShader(s);
-        return s;
+        GLuint shader = glCreateShader(type);
+        if (!shader) {
+            std::fprintf(stderr, "CraftSprint: glCreateShader failed (%u)\\n", (unsigned)type);
+            return 0;
+        }
+
+        glShaderSource(shader, 1, &src, nullptr);
+        glCompileShader(shader);
+
+        GLint compiled = GL_FALSE;
+        glGetShaderiv(shader, GL_COMPILE_STATUS, &compiled);
+        if (compiled != GL_TRUE) {
+            char log[1024] = {};
+            GLsizei logLength = 0;
+            glGetShaderInfoLog(shader, sizeof(log), &logLength, log);
+            std::fprintf(stderr, "CraftSprint: shader compile failed (%u): %s\\n",
+                         (unsigned)type, log);
+            glDeleteShader(shader);
+            return 0;
+        }
+        return shader;
     };
+
     GLuint vs = compile(GL_VERTEX_SHADER, VS_SOURCE);
     GLuint fs = compile(GL_FRAGMENT_SHADER, FS_SOURCE);
-    program = glCreateProgram();
-    glAttachShader(program, vs);
-    glAttachShader(program, fs);
-    glLinkProgram(program);
+    if (!vs || !fs) {
+        if (vs) glDeleteShader(vs);
+        if (fs) glDeleteShader(fs);
+        program = 0;
+        return;
+    }
+
+    GLuint candidate = glCreateProgram();
+    if (!candidate) {
+        std::fprintf(stderr, "CraftSprint: glCreateProgram failed\\n");
+        glDeleteShader(vs);
+        glDeleteShader(fs);
+        program = 0;
+        return;
+    }
+
+    glAttachShader(candidate, vs);
+    glAttachShader(candidate, fs);
+    glLinkProgram(candidate);
     glDeleteShader(vs);
     glDeleteShader(fs);
 
-    posAttrib   = glGetAttribLocation(program,  "aPos");
-    colorAttrib = glGetAttribLocation(program,  "aColor");
-    lightAttrib = glGetAttribLocation(program,  "aLight");
+    GLint linked = GL_FALSE;
+    glGetProgramiv(candidate, GL_LINK_STATUS, &linked);
+    if (linked != GL_TRUE) {
+        char log[1024] = {};
+        GLsizei logLength = 0;
+        glGetProgramInfoLog(candidate, sizeof(log), &logLength, log);
+        std::fprintf(stderr, "CraftSprint: shader program link failed: %s\\n", log);
+        glDeleteProgram(candidate);
+        program = 0;
+        return;
+    }
+
+    program = candidate;
+    posAttrib   = glGetAttribLocation(program, "aPos");
+    colorAttrib = glGetAttribLocation(program, "aColor");
+    lightAttrib = glGetAttribLocation(program, "aLight");
     vpUniform   = glGetUniformLocation(program, "uVP");
+
+    if (posAttrib < 0 || colorAttrib < 0 || lightAttrib < 0 || vpUniform < 0) {
+        std::fprintf(stderr, "CraftSprint: required shader attribute/uniform missing\\n");
+        glDeleteProgram(program);
+        program = 0;
+        return;
+    }
 
     glGenBuffers(1, &vbo);
     glGenBuffers(1, &ebo);
+    if (!vbo || !ebo) {
+        std::fprintf(stderr, "CraftSprint: failed to create render buffers\\n");
+        if (vbo) glDeleteBuffers(1, &vbo);
+        if (ebo) glDeleteBuffers(1, &ebo);
+        glDeleteProgram(program);
+        program = 0;
+        vbo = ebo = 0;
+        return;
+    }
+
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_LESS);
 }
@@ -94,7 +158,7 @@ void Renderer::addCubeToBatch(const Vec3& pos, const Vec3& scale, const Vec3& co
 }
 
 void Renderer::endBatch(const Mat4& viewProj) {
-    if (batchVertices.empty()) return;
+    if (program == 0 || vbo == 0 || ebo == 0 || batchVertices.empty()) return;
 
     glUseProgram(program);
     glUniformMatrix4fv(vpUniform, 1, GL_FALSE, viewProj.m);
