@@ -149,7 +149,7 @@ public class SettingsActivity extends Activity {
         rP.bottomMargin = dp(20);
         row.setLayoutParams(rP);
 
-        int saved = prefs.getInt(key, def);
+        int saved = Math.max(min, Math.min(max, prefs.getInt(key, def)));
         TextView lbl = new TextView(this);
         lbl.setText(label + ": " + saved);
         lbl.setTextColor(Color.WHITE);
@@ -194,7 +194,7 @@ public class SettingsActivity extends Activity {
         b.setTextColor(Color.WHITE); b.setTextSize(15);
         b.setShadowLayer(3, 2, 2, Color.BLACK);
         if (btnBmp != null) b.setBackground(new BitmapDrawable(getResources(), btnBmp));
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(260), heightPx);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, heightPx);
         p.gravity = Gravity.CENTER_HORIZONTAL; p.topMargin = dp(8);
         b.setLayoutParams(p);
         return b;
