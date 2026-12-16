@@ -21,9 +21,14 @@ void Engine::init(int width, int height) {
     isStarted    = true;  // AUTO-START: Start moving as soon as initialized
 }
 
-void Engine::stopGame()    { isStarted = false; isGameOver = false; }
+void Engine::stopGame() {
+    InputManager::instance().popAction();
+    isStarted = false;
+    isGameOver = false;
+}
 
 void Engine::restartGame() {
+    InputManager::instance().popAction();
     player     = Player();
     world      = World();
     isGameOver = false;
@@ -32,6 +37,7 @@ void Engine::restartGame() {
     distAccum  = 0.0f;
     comboBonus = 0;
     shakeAmt   = 0.0f;
+    shakePhase = 0.0f;
     biomeFlash = 0.0f;
     lastBiome  = Biome::PLAINS;
     timeOfDay  = 0.25f;
@@ -48,6 +54,9 @@ bool Engine::checkCollision(const Vec3& a, const Vec3& sa,
 
 void Engine::update(float dt) {
     Action action = InputManager::instance().popAction();
+
+    // Keep visual timing consistent across 30/60/120 FPS devices.
+    shakePhase += dt * 24.0f;
 
     // Very slow day cycle — 1 full cycle in ~55s
     timeOfDay += dt * 0.018f;
@@ -199,7 +208,6 @@ void Engine::render() {
     renderer.beginBatch();
 
     // Camera shake
-    shakePhase += 0.4f; // dt-independent phase tick (~25Hz feel)
     float shakeX = sinf(shakePhase * 2.3f) * shakeAmt * 0.12f;
     float shakeY = cosf(shakePhase * 3.1f) * shakeAmt * 0.08f;
 
