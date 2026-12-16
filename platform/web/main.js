@@ -62,8 +62,19 @@ function doStop() {
 }
 
 document.addEventListener('visibilitychange', function() {
-    if (document.hidden) doStop();
+    if (document.hidden) {
+        // Preserve the game-over screen if the page is backgrounded after a run ends.
+        if (!isGameOver) doStop();
+        if (typeof Module._pause_game_loop === 'function') Module._pause_game_loop();
+    } else {
+        if (typeof Module._resume_game_loop === 'function') Module._resume_game_loop();
+    }
 });
+
+// Recalculate the WebGL drawing buffer and projection after rotation or viewport changes.
+window.addEventListener('resize', function() {
+    if (typeof Module._resize_game === 'function') Module._resize_game();
+}, { passive: true });
 
 // ── Touch input ─────────────────────────────────────────────────
 var activeTouchId = null;
