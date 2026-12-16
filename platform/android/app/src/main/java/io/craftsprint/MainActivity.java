@@ -41,6 +41,8 @@ public class MainActivity extends Activity {
     private Bitmap   panoBmp1   = null;
     private PanoView panoView   = null;
     private SharedPreferences prefs;
+    private Runnable panoramaLoop;
+    private Runnable splashLoop;
 
     private static final String[] SPLASHES = {
         "Swipe to Survive!", "Creeper? Aw man!", "Never dig down!",
@@ -154,7 +156,7 @@ public class MainActivity extends Activity {
 
         final float[] sc = {1.0f};
         final boolean[] grow = {true};
-        handler.post(new Runnable() {
+        splashLoop = new Runnable() {
             @Override public void run() {
                 sc[0] += grow[0] ? 0.012f : -0.012f;
                 if (sc[0] >= 1.1f) grow[0] = false;
@@ -162,7 +164,7 @@ public class MainActivity extends Activity {
                 splashTv.setScaleX(sc[0]); splashTv.setScaleY(sc[0]);
                 handler.postDelayed(this, 33);
             }
-        });
+        };
 
         col.addView(makeMcBtn("▶  Play Game", () -> startActivity(new Intent(this, GameActivity.class))));
         col.addView(makeMcBtn("⚙  Settings",  () -> startActivity(new Intent(this, SettingsActivity.class))));
@@ -179,19 +181,31 @@ public class MainActivity extends Activity {
         root.addView(col);
         setContentView(root);
 
-        handler.post(new Runnable() {
+        panoramaLoop = new Runnable() {
             @Override public void run() {
                 panoOffset += 0.0004f;
                 if (panoOffset >= 1.0f) panoOffset = 0.0f;
                 if (panoView != null) panoView.invalidate();
                 handler.postDelayed(this, 16);
             }
-        });
+        };
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (splashLoop != null) handler.post(splashLoop);
+        if (panoramaLoop != null) handler.post(panoramaLoop);
+    }
+
+    @Override protected void onPause() {
+        handler.removeCallbacks(splashLoop);
+        handler.removeCallbacks(panoramaLoop);
+        super.onPause();
     }
 
     @Override protected void onDestroy() {
-        super.onDestroy();
         handler.removeCallbacksAndMessages(null);
+        super.onDestroy();
     }
 
     private Button makeMcBtn(String label, Runnable action) {
