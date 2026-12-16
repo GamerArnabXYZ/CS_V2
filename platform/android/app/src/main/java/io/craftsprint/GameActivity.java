@@ -31,12 +31,9 @@ public class GameActivity extends Activity {
     private native void    init(int w, int h);
     private native void    step(float dt);
     private native void    handleSwipe(float dx, float dy);
-    private native int     getScore();
-    private native int     getDistance();
+    private native int[]   getUiState();
     private native void    setHighScore(int s);
     private native int     getHighScore();
-    private native int     getComboBonus();
-    private native boolean isGameOver();
     private native void    stopGame();
     private native void    restartGame();
 
@@ -206,10 +203,13 @@ public class GameActivity extends Activity {
 
     // ── syncUI ────────────────────────────────────────────────────
     private void syncUI() {
-        int score  = getScore();
-        int dist   = getDistance();
-        int combo  = getComboBonus();
-        boolean go = isGameOver();
+        // Read one consistent, synchronized snapshot from the native game thread.
+        int[] state = getUiState();
+        if (state == null || state.length < 4) return;
+        int score = state[0];
+        int dist = state[1];
+        int combo = state[2];
+        boolean go = state[3] != 0;
 
         if (score != lastScore) {
             scoreTv.setText("Score: " + score);
