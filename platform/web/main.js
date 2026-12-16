@@ -1,5 +1,26 @@
-// CraftSprint.IO — main.js v3.1.6 (Layering & Loop Fix)
+// CraftSprint.IO — main.js v3.1.7 (Lifecycle, Storage & Canvas Fixes)
 'use strict';
+
+// Storage can be unavailable in private/restricted browser contexts.
+function readStorageInt(key, fallback) {
+    try {
+        var value = window.localStorage.getItem('cs_' + key);
+        if (value === null || value === '') return fallback;
+        var parsed = Number.parseInt(value, 10);
+        return Number.isFinite(parsed) ? parsed : fallback;
+    } catch (e) {
+        return fallback;
+    }
+}
+
+function writeStorage(key, value) {
+    try {
+        window.localStorage.setItem('cs_' + key, String(value));
+        return true;
+    } catch (e) {
+        return false;
+    }
+}
 
 var Module = {
     canvas: (function() {
@@ -9,7 +30,7 @@ var Module = {
     })(),
     onRuntimeInitialized: function() {
         if (typeof Module._set_high_score === 'function')
-            Module._set_high_score(parseInt(localStorage.getItem('cs_best') || '0'));
+            Module._set_high_score(readStorageInt('best', 0));
         if (typeof Module._start_game === 'function') Module._start_game();
     }
 };
@@ -17,8 +38,8 @@ var Module = {
 // ── State ───────────────────────────────────────────────────────
 var startX = 0, startY = 0;
 var isGameOver = false;
-var lastBiome  = null;
-var bestScore  = parseInt(localStorage.getItem('cs_best') || '0');
+var lastBiome = null;
+var bestScore = readStorageInt('best', 0);
 
 var BIOME_NAMES = { 0:'🌿 Plains', 1:'🌵 Desert', 2:'🔥 Nether', 3:'❄ Snowy' };
 var DEATH_MSGS = [
@@ -30,15 +51,19 @@ var DEATH_MSGS = [
 // ── Restart / Stop ──────────────────────────────────────────────
 function doRestart() {
     isGameOver = false;
-    if(document.getElementById('game-over')) document.getElementById('game-over').style.display = 'none';
-    if(document.getElementById('combo-display')) document.getElementById('combo-display').style.display = 'none';
-    if(document.getElementById('dist-bar')) document.getElementById('dist-bar').style.width = '0%';
+    if (document.getElementById('game-over')) document.getElementById('game-over').style.display = 'none';
+    if (document.getElementById('combo-display')) document.getElementById('combo-display').style.display = 'none';
+    if (document.getElementById('dist-bar')) document.getElementById('dist-bar').style.width = '0%';
     if (typeof Module._restart_game === 'function') Module._restart_game();
 }
 
-function doStop() { if (typeof Module._stop_game === 'function') Module._stop_game(); }
+function doStop() {
+    if (typeof Module._stop_game === 'function') Module._stop_game();
+}
 
-document.addEventListener('visibilitychange', function() { if (document.hidden) doStop(); });
+document.addEventListener('visibilitychange', function() {
+    if (document.hidden) doStop();
+});
 
 // ── Touch input ─────────────────────────────────────────────────
 var activeTouchId = null;
@@ -84,7 +109,7 @@ document.addEventListener('touchend', function(e) {
         return;
     }
 
-    var sens = parseInt(localStorage.getItem('cs_sensitivity') || '50');
+    var sens = Math.max(0, Math.min(100, readStorageInt('sensitivity', 50)));
     var mult = 0.2 + (sens / 100) * 1.8;
     var scaledDx = dx * mult, scaledDy = dy * mult;
 
@@ -111,7 +136,10 @@ document.addEventListener('keydown', function(e) {
     var map = { ArrowLeft:[-200,0], ArrowRight:[200,0], ArrowUp:[0,200], ArrowDown:[0,-200],
                 KeyA:[-200,0], KeyD:[200,0], KeyW:[0,200], KeyS:[0,-200] };
     var v = map[e.code];
-    if (v && typeof Module._handle_swipe === 'function') Module._handle_swipe(v[0], v[1]);
+    if (v && typeof Module._handle_swipe === 'function') {
+        e.preventDefault();
+        Module._handle_swipe(v[0], v[1]);
+    }
 });
 
 // ── UI Sync ────────────────────────────────────────────────────
@@ -125,44 +153,51 @@ function updateUI(score, gameOverInt, combo, highScore, distance) {
         else { comboEl.style.display = 'none'; }
     }
 
-    var dist = distance || 0;
+    var dist = Number.isFinite(distance) ? distance : 0;
     var biomeIdx = 0;
-    if (dist > 2000) biomeIdx = 2; else if (dist > 1000) biomeIdx = 3; else if (dist > 400) biomeIdx = 1;
+    if (dist > 2000) biomeIdx = 2;
+    else if (dist > 1000) biomeIdx = 3;
+    else if (dist > 400) biomeIdx = 1;
 
     var biomeName = BIOME_NAMES[biomeIdx] || '🌿 Plains';
     var biomeEl = document.getElementById('biome-display');
     if (biomeEl) biomeEl.textContent = biomeName;
     if (lastBiome !== null && biomeName !== lastBiome) {
         var toast = document.getElementById('biome-toast');
-        if(toast) {
+        if (toast) {
             toast.textContent = 'Entering ' + biomeName + '!';
             toast.style.display = 'block';
-            setTimeout(function(){ toast.style.display = 'none'; }, 2500);
+            setTimeout(function() { toast.style.display = 'none'; }, 2500);
         }
     }
     lastBiome = biomeName;
 
     var bar = document.getElementById('dist-bar');
-    if (bar) bar.style.width = Math.min((dist / 2500) * 100, 100) + '%';
+    if (bar) bar.style.width = Math.max(0, Math.min((dist / 2500) * 100, 100)) + '%';
 
     if (gameOverInt && !isGameOver) {
         isGameOver = true;
         var isNewBest = score > bestScore;
         if (isNewBest) {
             bestScore = score;
-            localStorage.setItem('cs_best', score);
+            writeStorage('best', score);
         }
-        if(document.getElementById('death-msg')) document.getElementById('death-msg').textContent = DEATH_MSGS[Math.floor(Math.random()*DEATH_MSGS.length)];
-        if(document.getElementById('final-score')) document.getElementById('final-score').textContent = 'Score: ' + score;
-        if(document.getElementById('high-score-display'))
+        if (document.getElementById('death-msg'))
+            document.getElementById('death-msg').textContent = DEATH_MSGS[Math.floor(Math.random() * DEATH_MSGS.length)];
+        if (document.getElementById('final-score'))
+            document.getElementById('final-score').textContent = 'Score: ' + score;
+        if (document.getElementById('high-score-display'))
             document.getElementById('high-score-display').textContent = isNewBest ? '🏆 New Best!' : 'Best: ' + bestScore;
-        if(document.getElementById('game-over')) document.getElementById('game-over').style.display = 'flex';
+        if (document.getElementById('game-over'))
+            document.getElementById('game-over').style.display = 'flex';
     }
 }
 
 // ── Global Appliers ────────────────────────────────────────────
 window.applyDark = function(v) {
-    var opacity = (v / 100).toFixed(2);
+    var value = Number(v);
+    if (!Number.isFinite(value)) value = 45;
+    var opacity = (Math.max(0, Math.min(100, value)) / 100).toFixed(2);
     document.documentElement.style.setProperty('--bg-opacity', opacity);
     var overlays = document.querySelectorAll('.full-screen');
     overlays.forEach(function(el) { el.style.backgroundColor = 'rgba(0,0,0,' + opacity + ')'; });
@@ -172,43 +207,82 @@ window.applyDark = function(v) {
 function initPanorama() {
     var canvas = document.getElementById('menu-canvas');
     if (!canvas) {
-        window.applyDark(localStorage.getItem('cs_bg-darkness') || 45);
+        window.applyDark(readStorageInt('bg-darkness', 45));
         return;
     }
+
     var ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
     var p1 = new Image(), p2 = new Image();
     var l1 = false, l2 = false;
-    
-    p1.onload = function() { l1 = true; console.log("Pano1 loaded"); };
-    p2.onload = function() { l2 = true; console.log("Pano2 loaded"); };
-    p1.onerror = function() { console.error("Pano1 failed"); };
-    p2.onerror = function() { console.error("Pano2 failed"); };
+    var offset = 0;
+    var frameId = null;
+    var canvasWidth = 0, canvasHeight = 0;
 
+    p1.onload = function() { l1 = true; };
+    p2.onload = function() { l2 = true; };
+    p1.onerror = function() { console.error('Panorama image 1 failed to load'); };
+    p2.onerror = function() { console.error('Panorama image 2 failed to load'); };
     p1.src = 'assets/panorama_bg.png';
     p2.src = 'assets/panorama_bg1.png';
 
-    var offset = 0;
-    function loop() {
-        var vw = canvas.width = window.innerWidth, vh = canvas.height = window.innerHeight;
-        if (!l1 || !l2) {
-            requestAnimationFrame(loop);
-            return;
+    function resizeCanvasIfNeeded() {
+        var w = Math.max(1, window.innerWidth);
+        var h = Math.max(1, window.innerHeight);
+        // Assigning canvas dimensions resets its drawing buffer; do it only on actual resize.
+        if (w !== canvasWidth || h !== canvasHeight) {
+            canvas.width = w;
+            canvas.height = h;
+            canvasWidth = w;
+            canvasHeight = h;
         }
-        var s1 = vh / p1.height, s2 = vh / p2.height;
-        var w1 = p1.width * s1, w2 = p2.width * s2, totalW = w1 + w2;
-        offset = (offset + 0.8) % totalW;
-        var x = -offset;
-        ctx.clearRect(0, 0, vw, vh);
-        while (x < vw) {
-            if (x + w1 > 0) ctx.drawImage(p1, x, 0, w1, vh);
-            x += w1;
-            if (x < vw && x + w2 > 0) ctx.drawImage(p2, x, 0, w2, vh);
-            x += w2;
-        }
-        requestAnimationFrame(loop);
     }
-    requestAnimationFrame(loop);
-    window.applyDark(localStorage.getItem('cs_bg-darkness') || 45);
+
+    function drawFrame() {
+        frameId = null;
+        if (document.hidden) return;
+
+        resizeCanvasIfNeeded();
+        if (l1 && l2) {
+            var vw = canvasWidth, vh = canvasHeight;
+            var s1 = vh / p1.height, s2 = vh / p2.height;
+            var w1 = p1.width * s1, w2 = p2.width * s2;
+            var totalW = w1 + w2;
+            offset = (offset + 0.8) % totalW;
+
+            var x = -offset;
+            ctx.clearRect(0, 0, vw, vh);
+            while (x < vw) {
+                if (x + w1 > 0) ctx.drawImage(p1, x, 0, w1, vh);
+                x += w1;
+                if (x < vw && x + w2 > 0) ctx.drawImage(p2, x, 0, w2, vh);
+                x += w2;
+            }
+        }
+        frameId = window.requestAnimationFrame(drawFrame);
+    }
+
+    function startLoop() {
+        if (frameId === null && !document.hidden)
+            frameId = window.requestAnimationFrame(drawFrame);
+    }
+
+    function stopLoop() {
+        if (frameId !== null) {
+            window.cancelAnimationFrame(frameId);
+            frameId = null;
+        }
+    }
+
+    window.addEventListener('resize', resizeCanvasIfNeeded, { passive: true });
+    document.addEventListener('visibilitychange', function() {
+        if (document.hidden) stopLoop();
+        else startLoop();
+    });
+
+    window.applyDark(readStorageInt('bg-darkness', 45));
+    startLoop();
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initPanorama);
