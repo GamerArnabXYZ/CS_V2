@@ -58,10 +58,20 @@ document.addEventListener('touchend', function(e) {
     var dx = t.clientX - startX;
     var dy = startY - t.clientY;
     
+    if (Math.abs(dx) < 20 && Math.abs(dy) < 20) {
+        if (typeof Module._handle_swipe === 'function') Module._handle_swipe(0, 0);
+        e.preventDefault();
+        return;
+    }
+
     var sens = parseInt(localStorage.getItem('cs_sensitivity') || '50');
     var mult = 0.2 + (sens / 100) * 1.8;
+    var scaledDx = dx * mult, scaledDy = dy * mult;
 
-    if (typeof Module._handle_swipe === 'function') Module._handle_swipe(dx * mult, dy * mult);
+    // Low sensitivity should ignore tiny swipes, not reinterpret them as taps.
+    if (Math.abs(scaledDx) >= 20 || Math.abs(scaledDy) >= 20) {
+        if (typeof Module._handle_swipe === 'function') Module._handle_swipe(scaledDx, scaledDy);
+    }
     e.preventDefault();
 }, { passive: false });
 
