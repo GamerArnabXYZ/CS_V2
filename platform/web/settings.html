@@ -49,29 +49,41 @@
     function save(k,v){ try{localStorage.setItem('cs_'+k,v);}catch(e){} }
     function load(k,d){ try{return localStorage.getItem('cs_'+k)||d;}catch(e){return d;} }
     function upd(k,lbl,v,suf){ save(k,v); document.getElementById(lbl).textContent=v+suf; }
-    function applyDark(v){ document.documentElement.style.setProperty('--bg-opacity', (v/100).toFixed(2)); }
+    function applyDark(v){ window.applyDark(v); }
 
     var GFX_LABELS=['','Low','Medium','High'];
     function updGfx(v){ save('gfx-quality',v); document.getElementById('v-gfx').textContent=GFX_LABELS[v]||'High'; }
     function saveAll(){
-        save('music-vol',   document.getElementById('music-vol').value);
-        save('bg-darkness', document.getElementById('bg-darkness').value);
-        save('sensitivity', document.getElementById('sensitivity').value);
-        save('gfx-quality', document.getElementById('gfx-quality').value);
+        save('music-vol',document.getElementById('music-vol').value);
+        save('bg-darkness',document.getElementById('bg-darkness').value);
+        save('sensitivity',document.getElementById('sensitivity').value);
+        save('gfx-quality',document.getElementById('gfx-quality').value);
     }
-    function resetBest(){ localStorage.removeItem('cs_best'); document.getElementById('best-disp').textContent='0'; }
+    function resetBest(){
+        try { localStorage.removeItem('cs_best'); } catch(e) {}
+        document.getElementById('best-disp').textContent='0';
+    }
 
-    // Load on page open
-    var mv=load('music-vol',80), dv=load('bg-darkness',45), sv=load('sensitivity',50), gv=load('gfx-quality',3);
-    document.getElementById('music-vol').value  =mv;
+    // Load on page open; clamp malformed saved values to each control's range.
+    function loadRange(key, fallback, min, max) {
+        var value = Number.parseInt(load(key, fallback), 10);
+        if (!Number.isFinite(value)) value = fallback;
+        return Math.max(min, Math.min(max, value));
+    }
+    var mv=loadRange('music-vol',80,0,100);
+    var dv=loadRange('bg-darkness',45,0,100);
+    var sv=loadRange('sensitivity',50,0,100);
+    var gv=loadRange('gfx-quality',3,1,3);
+
+    document.getElementById('music-vol').value=mv;
     document.getElementById('bg-darkness').value=dv;
     document.getElementById('sensitivity').value=sv;
     document.getElementById('gfx-quality').value=gv;
-    document.getElementById('v-vol').textContent =mv+'%';
+    document.getElementById('v-vol').textContent=mv+'%';
     document.getElementById('v-dark').textContent=dv+'%';
     document.getElementById('v-sens').textContent=sv+'%';
-    document.getElementById('v-gfx').textContent =GFX_LABELS[gv]||'High';
-    document.getElementById('best-disp').textContent=load('best','0');
+    document.getElementById('v-gfx').textContent=GFX_LABELS[gv]||'High';
+    document.getElementById('best-disp').textContent=loadRange('best',0,0,2147483647);
     applyDark(dv);
     </script>
 </body>
