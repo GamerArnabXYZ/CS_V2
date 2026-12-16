@@ -20,6 +20,8 @@ public:
     }
 
     void handleSwipe(float dx, float dy) {
+        // A newer gesture replaces any unconsumed action.
+        currentAction = Action::NONE;
         float adx = std::abs(dx);
         float ady = std::abs(dy);
 
