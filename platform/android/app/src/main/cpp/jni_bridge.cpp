@@ -1,6 +1,7 @@
 #ifndef __EMSCRIPTEN__
 #include <jni.h>
 #include <android/log.h>
+#include <mutex>
 #endif
 
 #include "engine/core/Engine.hpp"
@@ -8,62 +9,92 @@
 // ─── Android ─────────────────────────────────────────────────────
 #ifndef __EMSCRIPTEN__
 static Engine* gEngine = nullptr;
+static std::mutex gEngineMutex;
 
 extern "C" {
 
 JNIEXPORT void JNICALL
 Java_io_craftsprint_GameActivity_init(JNIEnv*, jobject, jint w, jint h) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
     if (!gEngine) gEngine = new Engine();
     gEngine->init(w, h);
 }
 
 JNIEXPORT void JNICALL
 Java_io_craftsprint_GameActivity_step(JNIEnv*, jobject, jfloat dt) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
     if (gEngine) { gEngine->update(dt); gEngine->render(); }
 }
 
 JNIEXPORT void JNICALL
 Java_io_craftsprint_GameActivity_handleSwipe(JNIEnv*, jobject, jfloat dx, jfloat dy) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
     if (gEngine) InputManager::instance().handleSwipe(dx, dy);
+}
+
+JNIEXPORT jintArray JNICALL
+Java_io_craftsprint_GameActivity_getUiState(JNIEnv* env, jobject) {
+    jint values[4] = {0, 0, 1, 0};
+    {
+        std::lock_guard<std::mutex> lock(gEngineMutex);
+        if (gEngine) {
+            values[0] = (jint)gEngine->score;
+            values[1] = (jint)gEngine->getDistance();
+            values[2] = (jint)gEngine->comboBonus;
+            values[3] = gEngine->isGameOver ? 1 : 0;
+        }
+    }
+
+    jintArray result = env->NewIntArray(4);
+    if (result != nullptr) env->SetIntArrayRegion(result, 0, 4, values);
+    return result;
 }
 
 JNIEXPORT jint JNICALL
 Java_io_craftsprint_GameActivity_getScore(JNIEnv*, jobject) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
     return gEngine ? gEngine->score : 0;
 }
 
 JNIEXPORT jint JNICALL
 Java_io_craftsprint_GameActivity_getDistance(JNIEnv*, jobject) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
     return gEngine ? (jint)gEngine->getDistance() : 0;
 }
 
 JNIEXPORT void JNICALL
 Java_io_craftsprint_GameActivity_setHighScore(JNIEnv*, jobject, jint s) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
     if (gEngine) gEngine->setHighScore(s);
 }
 
 JNIEXPORT jint JNICALL
 Java_io_craftsprint_GameActivity_getHighScore(JNIEnv*, jobject) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
     return gEngine ? gEngine->highScore : 0;
 }
 
 JNIEXPORT jint JNICALL
 Java_io_craftsprint_GameActivity_getComboBonus(JNIEnv*, jobject) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
     return gEngine ? gEngine->comboBonus : 1;
 }
 
 JNIEXPORT jboolean JNICALL
 Java_io_craftsprint_GameActivity_isGameOver(JNIEnv*, jobject) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
     return gEngine ? (jboolean)gEngine->isGameOver : JNI_FALSE;
 }
 
 JNIEXPORT void JNICALL
 Java_io_craftsprint_GameActivity_stopGame(JNIEnv*, jobject) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
     if (gEngine) gEngine->stopGame();
 }
 
 JNIEXPORT void JNICALL
 Java_io_craftsprint_GameActivity_restartGame(JNIEnv*, jobject) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
     if (gEngine) gEngine->restartGame();
 }
 
