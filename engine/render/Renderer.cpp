@@ -11,7 +11,7 @@ void Renderer::init() {
     auto compile = [](GLenum type, const char* src) -> GLuint {
         GLuint shader = glCreateShader(type);
         if (!shader) {
-            std::fprintf(stderr, "CraftSprint: glCreateShader failed (%u)\\n", (unsigned)type);
+            std::fprintf(stderr, "CraftSprint: glCreateShader failed (%u)\n", (unsigned)type);
             return 0;
         }
 
@@ -24,7 +24,7 @@ void Renderer::init() {
             char log[1024] = {};
             GLsizei logLength = 0;
             glGetShaderInfoLog(shader, sizeof(log), &logLength, log);
-            std::fprintf(stderr, "CraftSprint: shader compile failed (%u): %s\\n",
+            std::fprintf(stderr, "CraftSprint: shader compile failed (%u): %s\n",
                          (unsigned)type, log);
             glDeleteShader(shader);
             return 0;
@@ -43,7 +43,7 @@ void Renderer::init() {
 
     GLuint candidate = glCreateProgram();
     if (!candidate) {
-        std::fprintf(stderr, "CraftSprint: glCreateProgram failed\\n");
+        std::fprintf(stderr, "CraftSprint: glCreateProgram failed\n");
         glDeleteShader(vs);
         glDeleteShader(fs);
         program = 0;
@@ -62,7 +62,7 @@ void Renderer::init() {
         char log[1024] = {};
         GLsizei logLength = 0;
         glGetProgramInfoLog(candidate, sizeof(log), &logLength, log);
-        std::fprintf(stderr, "CraftSprint: shader program link failed: %s\\n", log);
+        std::fprintf(stderr, "CraftSprint: shader program link failed: %s\n", log);
         glDeleteProgram(candidate);
         program = 0;
         return;
@@ -75,7 +75,7 @@ void Renderer::init() {
     vpUniform   = glGetUniformLocation(program, "uVP");
 
     if (posAttrib < 0 || colorAttrib < 0 || lightAttrib < 0 || vpUniform < 0) {
-        std::fprintf(stderr, "CraftSprint: required shader attribute/uniform missing\\n");
+        std::fprintf(stderr, "CraftSprint: required shader attribute/uniform missing\n");
         glDeleteProgram(program);
         program = 0;
         return;
@@ -84,7 +84,7 @@ void Renderer::init() {
     glGenBuffers(1, &vbo);
     glGenBuffers(1, &ebo);
     if (!vbo || !ebo) {
-        std::fprintf(stderr, "CraftSprint: failed to create render buffers\\n");
+        std::fprintf(stderr, "CraftSprint: failed to create render buffers\n");
         if (vbo) glDeleteBuffers(1, &vbo);
         if (ebo) glDeleteBuffers(1, &ebo);
         glDeleteProgram(program);
