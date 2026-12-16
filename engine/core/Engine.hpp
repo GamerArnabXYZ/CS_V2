@@ -8,6 +8,8 @@
 class Engine {
 public:
     void init(int width, int height);
+    void surfaceCreated();
+    void resize(int width, int height);
     void update(float dt);
     void render();
     void handleInput(Action a);
@@ -30,6 +32,7 @@ private:
     World    world;
     Mat4     projection;
     int      screenW = 0, screenH = 0;
+    bool     randomSeeded = false;
 
     // Accumulator for distance to avoid precision loss in score
     float distAccum   = 0.0f;
