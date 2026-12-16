@@ -37,8 +37,8 @@ jobs:
           cd platform/android
           gradle wrapper --gradle-version=8.2
 
-      # Generate Signed Release APKs
-      - name: Build Signed Release APKs
+      # Build the Release variant APKs
+      - name: Build Release APKs
         run: |
           cd platform/android
           chmod +x gradlew
@@ -52,25 +52,15 @@ jobs:
           cd release-apks
           for f in *.apk; do mv "$f" "CraftSprint_${f#app-}"; done
 
-      # Delete ALL old releases and tags to keep only the latest
-      - name: Delete Old Releases
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: dev-drprasad/delete-older-releases@v0.3.3
-        with:
-          keep_latest: 0
-          delete_tags: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      # Upload to 'Latest' Release
+      # Update only the rolling 'latest' release; preserve historical releases and tags
       - name: Update Latest Release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: "Latest Build (Auto-Signed)"
+          name: "Latest Android Build"
           files: release-apks/*.apk
-          body: "This release is automatically updated on every push. All old releases have been removed."
+          body: "Latest automatically generated Android build. Previous releases and tags are preserved."
           draft: false
           prerelease: false
         env:
