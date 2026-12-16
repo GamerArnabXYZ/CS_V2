@@ -88,11 +88,18 @@ public class GameActivity extends Activity {
         glView.setRenderer(new GLSurfaceView.Renderer() {
             private long lastNs = System.nanoTime();
             private long lastUiSyncNs = 0L;
+            private boolean freshRunStarted = false;
             public void onSurfaceCreated(GL10 gl, EGLConfig cfg) {
                 lastNs = System.nanoTime();
                 lastUiSyncNs = 0L;
             }
-            public void onSurfaceChanged(GL10 gl, int w, int h)  { init(w, h); }
+            public void onSurfaceChanged(GL10 gl, int w, int h) {
+                init(w, h);
+                if (!freshRunStarted) {
+                    restartGame();
+                    freshRunStarted = true;
+                }
+            }
             public void onDrawFrame(GL10 gl) {
                 long now = System.nanoTime();
                 float dt = (now - lastNs) / 1_000_000_000f;
@@ -290,7 +297,12 @@ public class GameActivity extends Activity {
             case MotionEvent.ACTION_DOWN:
                 startX = e.getX(); startY = e.getY(); break;
             case MotionEvent.ACTION_UP:
-                handleSwipe(e.getX() - startX, startY - e.getY()); break;
+                SharedPreferences prefs = getSharedPreferences("craftsprint", Context.MODE_PRIVATE);
+                int sensitivity = prefs.getInt("sensitivity", 50);
+                float multiplier = 0.2f + (sensitivity / 100.0f) * 1.8f;
+                handleSwipe((e.getX() - startX) * multiplier,
+                            (startY - e.getY()) * multiplier);
+                break;
         }
         return true;
     }
