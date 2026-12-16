@@ -62,9 +62,8 @@ function doStop() {
 }
 
 document.addEventListener('visibilitychange', function() {
+    // Backgrounding pauses rendering and simulation; it must not stop/reset the current run.
     if (document.hidden) {
-        // Preserve the game-over screen if the page is backgrounded after a run ends.
-        if (!isGameOver) doStop();
         if (typeof Module._pause_game_loop === 'function') Module._pause_game_loop();
     } else {
         if (typeof Module._resume_game_loop === 'function') Module._resume_game_loop();
