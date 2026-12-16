@@ -44,7 +44,8 @@ public:
         if (!switched) leanAngle += (0.0f - leanAngle) * 10.0f * dt; // spring back
 
         float targetX = lanes[targetLane];
-        pos.x += (targetX - pos.x) * 14.0f * dt;
+        float laneBlend = 1.0f - expf(-14.0f * dt);
+        pos.x += (targetX - pos.x) * laneBlend;
 
         // Jump
         if (action == Action::JUMP && !isJumping && !isSliding) {
