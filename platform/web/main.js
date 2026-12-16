@@ -41,23 +41,43 @@ function doStop() { if (typeof Module._stop_game === 'function') Module._stop_ga
 document.addEventListener('visibilitychange', function() { if (document.hidden) doStop(); });
 
 // ── Touch input ─────────────────────────────────────────────────
+var activeTouchId = null;
+
 document.addEventListener('touchstart', function(e) {
-    if (e.target.tagName === 'INPUT') return; 
+    if (e.target.tagName === 'INPUT') return;
     if (isGameOver) return;
     if (e.target.tagName === 'BUTTON' || e.target.tagName === 'A') return;
-    var t = e.touches[0];
-    startX = t.clientX; startY = t.clientY;
+    // Track only the first finger; extra fingers must not replace its origin.
+    if (activeTouchId !== null || e.changedTouches.length === 0) return;
+
+    var t = e.changedTouches[0];
+    activeTouchId = t.identifier;
+    startX = t.clientX;
+    startY = t.clientY;
     e.preventDefault();
 }, { passive: false });
 
 document.addEventListener('touchend', function(e) {
-    if (e.target.tagName === 'INPUT') return;
+    if (activeTouchId === null) return;
+
+    var t = null;
+    for (var i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === activeTouchId) {
+            t = e.changedTouches[i];
+            break;
+        }
+    }
+    // A secondary finger ending must not trigger or clear the active gesture.
+    if (!t) return;
+
+    activeTouchId = null;
     if (isGameOver) return;
+    if (e.target.tagName === 'INPUT') return;
     if (e.target.tagName === 'BUTTON' || e.target.tagName === 'A') return;
-    var t = e.changedTouches[0];
+
     var dx = t.clientX - startX;
     var dy = startY - t.clientY;
-    
+
     if (Math.abs(dx) < 20 && Math.abs(dy) < 20) {
         if (typeof Module._handle_swipe === 'function') Module._handle_swipe(0, 0);
         e.preventDefault();
@@ -74,6 +94,16 @@ document.addEventListener('touchend', function(e) {
     }
     e.preventDefault();
 }, { passive: false });
+
+document.addEventListener('touchcancel', function(e) {
+    if (activeTouchId === null) return;
+    for (var i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === activeTouchId) {
+            activeTouchId = null;
+            break;
+        }
+    }
+}, { passive: true });
 
 // ── Keyboard ───────────────────────────────────────────────────
 document.addEventListener('keydown', function(e) {
