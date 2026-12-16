@@ -3,19 +3,19 @@ name: Build & Deploy Web (WASM)
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
-# FIX: Explicit permissions required for peaceiris/actions-gh-pages
 permissions:
-  contents: write
-  pages: write
-  id-token: write
+  contents: read
 
 jobs:
-  build-and-deploy:
+  build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Install Emscripten
         uses: mymindstorm/setup-emsdk@v14
@@ -41,6 +41,27 @@ jobs:
           cp platform/web/style.css     dist/
           cp platform/web/main.js       dist/
           cp -r assets                  dist/
+
+      - name: Upload Web build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: craftsprint-web-dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download Web build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: craftsprint-web-dist
+          path: dist
 
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4

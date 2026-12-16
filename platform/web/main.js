@@ -117,11 +117,15 @@ function updateUI(score, gameOverInt, combo, highScore, distance) {
 
     if (gameOverInt && !isGameOver) {
         isGameOver = true;
-        if (score > bestScore) { bestScore = score; localStorage.setItem('cs_best', score); }
+        var isNewBest = score > bestScore;
+        if (isNewBest) {
+            bestScore = score;
+            localStorage.setItem('cs_best', score);
+        }
         if(document.getElementById('death-msg')) document.getElementById('death-msg').textContent = DEATH_MSGS[Math.floor(Math.random()*DEATH_MSGS.length)];
         if(document.getElementById('final-score')) document.getElementById('final-score').textContent = 'Score: ' + score;
-        if(document.getElementById('high-score-display')) 
-            document.getElementById('high-score-display').textContent = score >= bestScore ? '🏆 New Best!' : 'Best: ' + bestScore;
+        if(document.getElementById('high-score-display'))
+            document.getElementById('high-score-display').textContent = isNewBest ? '🏆 New Best!' : 'Best: ' + bestScore;
         if(document.getElementById('game-over')) document.getElementById('game-over').style.display = 'flex';
     }
 }
