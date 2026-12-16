@@ -119,6 +119,33 @@ static double  lastTime     = 0;
 static int     lastScore    = -1;
 static bool    lastGameOver = false;
 static int     lastCombo    = 1;
+static int     canvasPixelW = 1;
+static int     canvasPixelH = 1;
+
+// Keep the WebGL drawing buffer and engine projection in sync with viewport changes.
+static void update_canvas_size() {
+    int sw = EM_ASM_INT({ return Math.max(1, window.innerWidth | 0); });
+    int sh = EM_ASM_INT({ return Math.max(1, window.innerHeight | 0); });
+    double dpr = EM_ASM_DOUBLE({
+        return Math.min(Math.max(window.devicePixelRatio || 1.0, 1.0), 1.5);
+    });
+
+    canvasPixelW = (int)(sw * dpr);
+    canvasPixelH = (int)(sh * dpr);
+
+    EM_ASM_({
+        var c = document.getElementById('canvas');
+        if (!c) return;
+        c.style.position = 'fixed';
+        c.style.top = '0';
+        c.style.left = '0';
+        c.style.display = 'block';
+        c.style.width = $0 + 'px';
+        c.style.height = $1 + 'px';
+    }, sw, sh);
+
+    emscripten_set_canvas_element_size("#canvas", canvasPixelW, canvasPixelH);
+}
 
 static void main_loop() {
     double now = emscripten_get_now();
@@ -156,32 +183,7 @@ EMSCRIPTEN_KEEPALIVE void set_high_score(int s) { if (emEngine) emEngine->setHig
 
 EMSCRIPTEN_KEEPALIVE void start_game() {
     lastTime = emscripten_get_now();
-
-    // FIX: EM_ASM string concatenation issue — comma wale JS vars ko C side se pass karo
-    // Get dimensions on C side using EM_ASM_INT, then pass as params — NO comma vars in JS
-    int sw = EM_ASM_INT({ return window.innerWidth;  });
-    int sh = EM_ASM_INT({ return window.innerHeight; });
-
-    // devicePixelRatio — cap at 1.5
-    double dpr = EM_ASM_DOUBLE({ return Math.min(window.devicePixelRatio || 1.0, 1.5); });
-
-    int pw = (int)(sw * dpr);
-    int ph = (int)(sh * dpr);
-
-    // Now safe single-expression EM_ASM calls — no comma operator, no multi-var JS
-    EM_ASM_({ document.getElementById('canvas').style.position = 'fixed'; }, 0);
-    EM_ASM_({ document.getElementById('canvas').style.top      = '0';     }, 0);
-    EM_ASM_({ document.getElementById('canvas').style.left     = '0';     }, 0);
-    EM_ASM_({ document.getElementById('canvas').style.display  = 'block'; }, 0);
-
-    // Pass w/h/pw/ph from C as $0 $1 $2 $3
-    EM_ASM_({
-        var c = document.getElementById('canvas');
-        c.style.width  = $0 + 'px';
-        c.style.height = $1 + 'px';
-        c.width        = $2;
-        c.height       = $3;
-    }, sw, sh, pw, ph);
+    update_canvas_size();
 
     if (webglCtx <= 0) {
         EmscriptenWebGLContextAttributes attrs;
@@ -193,16 +195,32 @@ EMSCRIPTEN_KEEPALIVE void start_game() {
         attrs.powerPreference = EM_WEBGL_POWER_PREFERENCE_HIGH_PERFORMANCE;
         webglCtx = emscripten_webgl_create_context("#canvas", &attrs);
     }
-    emscripten_webgl_make_context_current(webglCtx);
+    if (webglCtx > 0) emscripten_webgl_make_context_current(webglCtx);
 
     if (!emEngine) emEngine = new Engine();
-    emEngine->init(pw, ph);
+    emEngine->init(canvasPixelW, canvasPixelH);
 
     static bool loopStarted = false;
     if (!loopStarted) {
         emscripten_set_main_loop(main_loop, 0, 1);
         loopStarted = true;
     }
+}
+
+EMSCRIPTEN_KEEPALIVE void resize_game() {
+    if (!emEngine || webglCtx <= 0) return;
+    if (emscripten_webgl_make_context_current(webglCtx) != EMSCRIPTEN_RESULT_SUCCESS) return;
+    update_canvas_size();
+    emEngine->resize(canvasPixelW, canvasPixelH);
+}
+
+EMSCRIPTEN_KEEPALIVE void pause_game_loop() {
+    emscripten_pause_main_loop();
+}
+
+EMSCRIPTEN_KEEPALIVE void resume_game_loop() {
+    lastTime = emscripten_get_now();
+    emscripten_resume_main_loop();
 }
 
 EMSCRIPTEN_KEEPALIVE void handle_swipe(float dx, float dy) {
