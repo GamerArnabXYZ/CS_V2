@@ -298,10 +298,18 @@ public class GameActivity extends Activity {
                 startX = e.getX(); startY = e.getY(); break;
             case MotionEvent.ACTION_UP:
                 SharedPreferences prefs = getSharedPreferences("craftsprint", Context.MODE_PRIVATE);
+                float rawDx = e.getX() - startX;
+                float rawDy = startY - e.getY();
+                if (Math.abs(rawDx) < 20.0f && Math.abs(rawDy) < 20.0f) {
+                    handleSwipe(0.0f, 0.0f);
+                    break;
+                }
                 int sensitivity = prefs.getInt("sensitivity", 50);
                 float multiplier = 0.2f + (sensitivity / 100.0f) * 1.8f;
-                handleSwipe((e.getX() - startX) * multiplier,
-                            (startY - e.getY()) * multiplier);
+                float scaledDx = rawDx * multiplier;
+                float scaledDy = rawDy * multiplier;
+                if (Math.abs(scaledDx) < 20.0f && Math.abs(scaledDy) < 20.0f) break;
+                handleSwipe(scaledDx, scaledDy);
                 break;
         }
         return true;
