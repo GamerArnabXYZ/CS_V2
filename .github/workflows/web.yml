@@ -17,6 +17,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: Validate Web JavaScript syntax
+        run: node --check platform/web/main.js
+
       - name: Install Emscripten
         uses: mymindstorm/setup-emsdk@v14
         with:
@@ -55,7 +58,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     steps:
       - name: Download Web build artifact
         uses: actions/download-artifact@v4
