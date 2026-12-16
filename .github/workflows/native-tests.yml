@@ -1,0 +1,24 @@
+name: Native Gameplay Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  native-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Configure native test build
+        run: cmake -S . -B build-native -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
+
+      - name: Build gameplay tests
+        run: cmake --build build-native --parallel
+
+      - name: Run gameplay tests
+        run: ctest --test-dir build-native --output-on-failure
