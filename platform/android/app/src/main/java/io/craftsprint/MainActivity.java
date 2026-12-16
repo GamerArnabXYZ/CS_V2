@@ -216,7 +216,9 @@ public class MainActivity extends Activity {
         b.setShadowLayer(3, 2, 2, Color.BLACK);
         b.setOnClickListener(v -> action.run());
         if (btnBmp != null) b.setBackground(new BitmapDrawable(getResources(), btnBmp));
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(270), dp(52));
+        int availableWidth = getResources().getDisplayMetrics().widthPixels - dp(32);
+        int buttonWidth = Math.max(dp(1), Math.min(dp(270), availableWidth));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(buttonWidth, dp(52));
         p.setMargins(0, dp(6), 0, dp(6));
         p.gravity = Gravity.CENTER_HORIZONTAL;
         b.setLayoutParams(p);
