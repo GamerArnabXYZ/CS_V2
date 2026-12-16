@@ -47,6 +47,8 @@ public class GameActivity extends Activity {
 
     // State
     private float   startX, startY;
+    private int     activePointerId = MotionEvent.INVALID_POINTER_ID;
+    private boolean trackingTouch = false;
     private boolean lastGameOver = false;
     private int     lastBiome   = -1;
     private int     lastScore   = -1;
@@ -294,24 +296,55 @@ public class GameActivity extends Activity {
     // ── Touch ─────────────────────────────────────────────────────
     @Override
     public boolean onTouchEvent(MotionEvent e) {
-        if (lastGameOver) return true;
-        switch (e.getAction()) {
+        if (lastGameOver) {
+            trackingTouch = false;
+            activePointerId = MotionEvent.INVALID_POINTER_ID;
+            return true;
+        }
+
+        int action = e.getActionMasked();
+        switch (action) {
             case MotionEvent.ACTION_DOWN:
-                startX = e.getX(); startY = e.getY(); break;
-            case MotionEvent.ACTION_UP:
-                SharedPreferences prefs = getSharedPreferences("craftsprint", Context.MODE_PRIVATE);
-                float rawDx = e.getX() - startX;
-                float rawDy = startY - e.getY();
-                if (Math.abs(rawDx) < 20.0f && Math.abs(rawDy) < 20.0f) {
-                    handleSwipe(0.0f, 0.0f);
-                    break;
+                activePointerId = e.getPointerId(0);
+                startX = e.getX(0);
+                startY = e.getY(0);
+                trackingTouch = true;
+                break;
+
+            case MotionEvent.ACTION_POINTER_UP:
+                // Do not transfer an in-progress gesture to another finger.
+                if (trackingTouch && e.getPointerId(e.getActionIndex()) == activePointerId) {
+                    trackingTouch = false;
+                    activePointerId = MotionEvent.INVALID_POINTER_ID;
                 }
-                int sensitivity = prefs.getInt("sensitivity", 50);
-                float multiplier = 0.2f + (sensitivity / 100.0f) * 1.8f;
-                float scaledDx = rawDx * multiplier;
-                float scaledDy = rawDy * multiplier;
-                if (Math.abs(scaledDx) < 20.0f && Math.abs(scaledDy) < 20.0f) break;
-                handleSwipe(scaledDx, scaledDy);
+                break;
+
+            case MotionEvent.ACTION_UP:
+                if (trackingTouch && e.getPointerId(0) == activePointerId) {
+                    float rawDx = e.getX(0) - startX;
+                    float rawDy = startY - e.getY(0);
+                    trackingTouch = false;
+                    activePointerId = MotionEvent.INVALID_POINTER_ID;
+
+                    if (Math.abs(rawDx) < 20.0f && Math.abs(rawDy) < 20.0f) {
+                        handleSwipe(0.0f, 0.0f);
+                        break;
+                    }
+
+                    SharedPreferences prefs = getSharedPreferences("craftsprint", Context.MODE_PRIVATE);
+                    int sensitivity = prefs.getInt("sensitivity", 50);
+                    float multiplier = 0.2f + (sensitivity / 100.0f) * 1.8f;
+                    float scaledDx = rawDx * multiplier;
+                    float scaledDy = rawDy * multiplier;
+                    if (Math.abs(scaledDx) >= 20.0f || Math.abs(scaledDy) >= 20.0f) {
+                        handleSwipe(scaledDx, scaledDy);
+                    }
+                }
+                break;
+
+            case MotionEvent.ACTION_CANCEL:
+                trackingTouch = false;
+                activePointerId = MotionEvent.INVALID_POINTER_ID;
                 break;
         }
         return true;
