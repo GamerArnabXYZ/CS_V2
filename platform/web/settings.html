@@ -19,7 +19,7 @@
             <div class="setting-row">
                 <label>Background Darkness <span class="setting-val" id="v-dark">45%</span></label>
                 <input type="range" id="bg-darkness" min="0" max="100" value="45"
-                       oninput="upd('bg-darkness','v-dark',this.value,'%');applyDark(this.value)">
+                       oninput="upd('bg-darkness','v-dark',this.value,'%');window.applyDark(this.value)">
             </div>
             <div class="setting-row">
                 <label>Swipe Sensitivity <span class="setting-val" id="v-sens">50%</span></label>
@@ -49,7 +49,6 @@
     function save(k,v){ try{localStorage.setItem('cs_'+k,v);}catch(e){} }
     function load(k,d){ try{return localStorage.getItem('cs_'+k)||d;}catch(e){return d;} }
     function upd(k,lbl,v,suf){ save(k,v); document.getElementById(lbl).textContent=v+suf; }
-    function applyDark(v){ window.applyDark(v); }
 
     var GFX_LABELS=['','Low','Medium','High'];
     function updGfx(v){ save('gfx-quality',v); document.getElementById('v-gfx').textContent=GFX_LABELS[v]||'High'; }
@@ -84,7 +83,7 @@
     document.getElementById('v-sens').textContent=sv+'%';
     document.getElementById('v-gfx').textContent=GFX_LABELS[gv]||'High';
     document.getElementById('best-disp').textContent=loadRange('best',0,0,2147483647);
-    applyDark(dv);
+    window.applyDark(dv);
     </script>
 </body>
 </html>
