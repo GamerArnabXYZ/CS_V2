@@ -49,6 +49,8 @@ public class GameActivity extends Activity {
     private float   startX, startY;
     private int     activePointerId = MotionEvent.INVALID_POINTER_ID;
     private boolean trackingTouch = false;
+    // Reset frame timing across Activity pauses so background time is never simulated.
+    private volatile boolean resetFrameClock = true;
     private boolean lastGameOver = false;
     private int     lastBiome   = -1;
     private int     lastScore   = -1;
@@ -95,6 +97,7 @@ public class GameActivity extends Activity {
             public void onSurfaceCreated(GL10 gl, EGLConfig cfg) {
                 surfaceCreated();
                 lastNs = System.nanoTime();
+                resetFrameClock = true;
                 lastUiSyncNs = 0L;
             }
             public void onSurfaceChanged(GL10 gl, int w, int h) {
@@ -106,6 +109,10 @@ public class GameActivity extends Activity {
             }
             public void onDrawFrame(GL10 gl) {
                 long now = System.nanoTime();
+                if (resetFrameClock) {
+                    lastNs = now;
+                    resetFrameClock = false;
+                }
                 float dt = (now - lastNs) / 1_000_000_000f;
                 if (dt > 0.1f) dt = 1f / 60f;
                 lastNs = now;
@@ -350,8 +357,17 @@ public class GameActivity extends Activity {
         return true;
     }
 
-    @Override protected void onPause()  { super.onPause();  glView.onPause();  }
-    @Override protected void onResume() { super.onResume(); glView.onResume(); }
+    @Override protected void onPause() {
+        resetFrameClock = true;
+        glView.onPause();
+        super.onPause();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        resetFrameClock = true;
+        glView.onResume();
+    }
 
     // ── Helpers ───────────────────────────────────────────────────
     private TextView makePillTv(String text, int sp, int color) {
