@@ -67,7 +67,9 @@ jobs:
         run: |
           cd platform/android
           chmod +x gradlew
-          ./gradlew assembleRelease --stacktrace
+          ./gradlew assembleRelease --stacktrace \
+            -PciVersionCode=${{ github.run_number }} \
+            -PciVersionName=3.1.0
 
       - name: Prepare APKs for Upload
         run: |
