@@ -32,6 +32,7 @@ public class SettingsActivity extends Activity {
     private PanoView         panoView;
     private SharedPreferences prefs;
     private Handler          handler = new Handler(Looper.getMainLooper());
+    private Runnable          panoramaLoop;
 
     class PanoView extends View {
         private android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG);
@@ -131,7 +132,7 @@ public class SettingsActivity extends Activity {
         root.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
 
-        Runnable loop = new Runnable() {
+        panoramaLoop = new Runnable() {
             public void run() {
                 panoOffset += 0.0004f;
                 if (panoOffset >= 1.0f) panoOffset = 0f;
@@ -139,7 +140,6 @@ public class SettingsActivity extends Activity {
                 handler.postDelayed(this, 16);
             }
         };
-        handler.post(loop);
     }
 
     private LinearLayout makeSlider(String label, String key, int def, int min, int max) {
@@ -198,6 +198,18 @@ public class SettingsActivity extends Activity {
         p.gravity = Gravity.CENTER_HORIZONTAL; p.topMargin = dp(8);
         b.setLayoutParams(p);
         return b;
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (panoramaLoop != null) handler.post(panoramaLoop);
+    }
+
+    @Override
+    protected void onPause() {
+        handler.removeCallbacks(panoramaLoop);
+        super.onPause();
     }
 
     @Override
