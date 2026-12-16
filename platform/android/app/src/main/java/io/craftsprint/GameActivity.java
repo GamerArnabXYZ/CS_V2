@@ -197,6 +197,7 @@ public class GameActivity extends Activity {
         LinearLayout btnRow = new LinearLayout(this);
         btnRow.setOrientation(LinearLayout.HORIZONTAL);
         btnRow.setGravity(Gravity.CENTER);
+        btnRow.setPadding(dp(8), 0, dp(8), 0);
         btnRow.addView(makeMcBtn("⚔ Respawn", dp(50), v -> {
             restartGame();
             gameOverLayout.setVisibility(View.GONE);
@@ -211,7 +212,7 @@ public class GameActivity extends Activity {
             stopGame();
             finish();
         }));
-        FrameLayout.LayoutParams brP = new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER);
+        FrameLayout.LayoutParams brP = new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER);
         brP.topMargin = dp(80);
         gameOverLayout.addView(btnRow, brP);
 
@@ -401,8 +402,11 @@ public class GameActivity extends Activity {
             gd.setStroke(dp(3), Color.BLACK);
             b.setBackground(gd);
         }
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(200), heightPx); // Sync width
-        p.setMargins(dp(8), dp(8), dp(8), dp(8));
+        // Share the available row width equally so both buttons fit on narrow phones.
+        b.setMinWidth(0);
+        b.setPadding(dp(4), 0, dp(4), 0);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, heightPx, 1f);
+        p.setMargins(dp(4), dp(8), dp(4), dp(8));
         b.setLayoutParams(p);
         return b;
     }
