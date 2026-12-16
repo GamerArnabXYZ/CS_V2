@@ -26,7 +26,6 @@ jobs:
         run: |
           sdkmanager "ndk;25.2.9519653" "cmake;3.22.1"
 
-      # Include Root Assets
       - name: Sync Root Assets to Android
         run: |
           mkdir -p platform/android/app/src/main/assets
@@ -37,14 +36,28 @@ jobs:
           cd platform/android
           gradle wrapper --gradle-version=8.2
 
-      # Build the Release variant APKs
+      - name: Configure Android signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/craftsprint-release.jks"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/craftsprint-release.jks" >> "$GITHUB_ENV"
+            echo "Persistent Android release keystore configured."
+          else
+            echo "::warning::ANDROID_KEYSTORE_BASE64 is not configured. This build will use the runner's debug key and is not suitable for stable app updates."
+          fi
+
       - name: Build Release APKs
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           cd platform/android
           chmod +x gradlew
           ./gradlew assembleRelease --stacktrace
 
-      # Rename APKs for clarity
       - name: Prepare APKs for Upload
         run: |
           mkdir -p release-apks
@@ -52,7 +65,7 @@ jobs:
           cd release-apks
           for f in *.apk; do mv "$f" "CraftSprint_${f#app-}"; done
 
-      # Update only the rolling 'latest' release; preserve historical releases and tags
+      # Update only the rolling 'latest' release; preserve historical releases and tags.
       - name: Update Latest Release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
