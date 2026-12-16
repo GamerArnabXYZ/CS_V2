@@ -1,6 +1,10 @@
 cmake_minimum_required(VERSION 3.10)
 project(CraftSprint)
 set(CMAKE_CXX_STANDARD 11)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+include(CTest)
+
 include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 file(GLOB_RECURSE ENGINE_SOURCES "engine/*.cpp")
 
@@ -16,8 +20,13 @@ if(EMSCRIPTEN)
         "-sEXPORTED_RUNTIME_METHODS=['ccall','cwrap']"
         "-sNO_EXIT_RUNTIME=1" "-sDISABLE_EXCEPTION_CATCHING=1"
         "-sFILESYSTEM=0" "--no-entry" "-fno-exceptions" "-O3")
-else()
+elseif(ANDROID)
     add_library(craftsprint SHARED ${ENGINE_SOURCES}
         "platform/android/app/src/main/cpp/jni_bridge.cpp")
     target_link_libraries(craftsprint GLESv2 log android)
+else()
+    # Host builds run logic-only tests; Android and Emscripten keep their own targets.
+    if(BUILD_TESTING)
+        add_subdirectory(tests)
+    endif()
 endif()
