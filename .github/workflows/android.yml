@@ -62,10 +62,19 @@ jobs:
 
       - name: Prepare APKs for Upload
         run: |
+          test -n "$(find platform/android/app/build/outputs/apk/release/ -name '*.apk' -print -quit)"
           mkdir -p release-apks
           find platform/android/app/build/outputs/apk/release/ -name "*.apk" -exec cp {} release-apks/ \;
           cd release-apks
           for f in *.apk; do mv "$f" "CraftSprint_${f#app-}"; done
+
+      - name: Upload Android APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: craftsprint-android-apks
+          path: release-apks/*.apk
+          if-no-files-found: error
+          retention-days: 14
 
       # Update only the rolling 'latest' release; preserve historical releases and tags.
       - name: Update Latest Release
