@@ -90,7 +90,11 @@ public class GameActivity extends Activity {
         glView.setEGLContextClientVersion(2);
         glView.setRenderer(new GLSurfaceView.Renderer() {
             private long lastNs = System.nanoTime();
-            public void onSurfaceCreated(GL10 gl, EGLConfig cfg) { lastNs = System.nanoTime(); }
+            private long lastUiSyncNs = 0L;
+            public void onSurfaceCreated(GL10 gl, EGLConfig cfg) {
+                lastNs = System.nanoTime();
+                lastUiSyncNs = 0L;
+            }
             public void onSurfaceChanged(GL10 gl, int w, int h)  { init(w, h); }
             public void onDrawFrame(GL10 gl) {
                 long now = System.nanoTime();
@@ -98,7 +102,11 @@ public class GameActivity extends Activity {
                 if (dt > 0.1f) dt = 1f / 60f;
                 lastNs = now;
                 step(dt);
-                runOnUiThread(GameActivity.this::syncUI);
+                // HUD values do not need 60 updates per second; cap UI sync at 10 Hz.
+                if (now - lastUiSyncNs >= 100_000_000L) {
+                    lastUiSyncNs = now;
+                    runOnUiThread(GameActivity.this::syncUI);
+                }
             }
         });
         root.addView(glView, new FrameLayout.LayoutParams(-1, -1)); // MATCH_PARENT both
