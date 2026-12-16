@@ -28,7 +28,8 @@ public class GameActivity extends Activity {
 
     static { System.loadLibrary("craftsprint"); }
 
-    private native void    init(int w, int h);
+    private native void    surfaceCreated();
+    private native void    resize(int w, int h);
     private native void    step(float dt);
     private native void    handleSwipe(float dx, float dy);
     private native int[]   getUiState();
@@ -90,11 +91,12 @@ public class GameActivity extends Activity {
             private long lastUiSyncNs = 0L;
             private boolean freshRunStarted = false;
             public void onSurfaceCreated(GL10 gl, EGLConfig cfg) {
+                surfaceCreated();
                 lastNs = System.nanoTime();
                 lastUiSyncNs = 0L;
             }
             public void onSurfaceChanged(GL10 gl, int w, int h) {
-                init(w, h);
+                resize(w, h);
                 if (!freshRunStarted) {
                     restartGame();
                     freshRunStarted = true;

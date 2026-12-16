@@ -14,10 +14,16 @@ static std::mutex gEngineMutex;
 extern "C" {
 
 JNIEXPORT void JNICALL
-Java_io_craftsprint_GameActivity_init(JNIEnv*, jobject, jint w, jint h) {
+Java_io_craftsprint_GameActivity_surfaceCreated(JNIEnv*, jobject) {
     std::lock_guard<std::mutex> lock(gEngineMutex);
     if (!gEngine) gEngine = new Engine();
-    gEngine->init(w, h);
+    gEngine->surfaceCreated();
+}
+
+JNIEXPORT void JNICALL
+Java_io_craftsprint_GameActivity_resize(JNIEnv*, jobject, jint w, jint h) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    if (gEngine) gEngine->resize(w, h);
 }
 
 JNIEXPORT void JNICALL

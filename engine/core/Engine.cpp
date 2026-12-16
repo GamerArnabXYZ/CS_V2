@@ -10,15 +10,29 @@ static inline Vec3 lerpV(Vec3 a, Vec3 b, float t) {
     return {lerp(a.x,b.x,t), lerp(a.y,b.y,t), lerp(a.z,b.z,t)};
 }
 
-void Engine::init(int width, int height) {
-    std::srand((unsigned)std::time(nullptr));
-    screenW = width; screenH = height;
+void Engine::surfaceCreated() {
+    // Called only when the platform creates or recreates the GL context.
+    if (!randomSeeded) {
+        std::srand((unsigned)std::time(nullptr));
+        randomSeeded = true;
+    }
     renderer.init();
+}
+
+void Engine::resize(int width, int height) {
+    screenW = width;
+    screenH = height;
     renderer.setViewport(width, height);
     float aspect = (height > 0) ? (float)width / (float)height : 1.0f;
     float fovDeg = (aspect < 1.0f) ? 72.0f : 62.0f;
-    projection   = Mat4::perspective(fovDeg * PI / 180.0f, aspect, 0.1f, 250.0f);
-    isStarted    = true;  // AUTO-START: Start moving as soon as initialized
+    projection = Mat4::perspective(fovDeg * PI / 180.0f, aspect, 0.1f, 250.0f);
+}
+
+void Engine::init(int width, int height) {
+    // Web entry point: create graphics resources and configure the initial viewport.
+    surfaceCreated();
+    resize(width, height);
+    isStarted = true;  // Preserve the Web build's existing auto-start behavior.
 }
 
 void Engine::stopGame() {
