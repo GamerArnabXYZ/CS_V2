@@ -2,6 +2,8 @@ apply plugin: 'com.android.application'
 
 def releaseKeystorePath = System.getenv('ANDROID_KEYSTORE_PATH')
 def hasReleaseSigning = releaseKeystorePath != null && !releaseKeystorePath.trim().isEmpty()
+def ciVersionCode = project.findProperty('ciVersionCode')
+def ciVersionName = project.findProperty('ciVersionName') ?: '3.1.0'
 
 android {
     namespace 'io.craftsprint'
@@ -11,8 +13,8 @@ android {
         applicationId "io.craftsprint"
         minSdk 21
         targetSdk 34
-        versionCode 1
-        versionName "1.0"
+        versionCode ciVersionCode != null ? ciVersionCode.toInteger() : 1
+        versionName ciVersionName.toString()
 
         externalNativeBuild {
             cmake {
