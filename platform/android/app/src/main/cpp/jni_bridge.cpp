@@ -160,7 +160,7 @@ static EM_BOOL on_webgl_context_lost(int, const void*, void*) {
     return EM_TRUE;
 }
 
-static EM_BOOL on_webgl_context_restored(int, const EmscriptenWebGLContextEvent*, void*) {
+static EM_BOOL on_webgl_context_restored(int, const void*, void*) {
     if (!emEngine || webglCtx <= 0) return EM_TRUE;
     if (emscripten_webgl_make_context_current(webglCtx) != EMSCRIPTEN_RESULT_SUCCESS)
         return EM_TRUE;
