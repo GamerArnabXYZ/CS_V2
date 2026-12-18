@@ -121,6 +121,8 @@ static bool    lastGameOver = false;
 static int     lastCombo    = 1;
 static int     canvasPixelW = 1;
 static int     canvasPixelH = 1;
+static bool    loopStarted  = false;
+static bool    loopPaused   = false;
 
 // Keep the WebGL drawing buffer and engine projection in sync with viewport changes.
 static void update_canvas_size() {
@@ -148,6 +150,8 @@ static void update_canvas_size() {
 }
 
 static void main_loop() {
+    if (!emEngine) return;
+
     double now = emscripten_get_now();
     float dt   = (float)((now - lastTime) / 1000.0);
     lastTime   = now;
@@ -200,10 +204,14 @@ EMSCRIPTEN_KEEPALIVE void start_game() {
     if (!emEngine) emEngine = new Engine();
     emEngine->init(canvasPixelW, canvasPixelH);
 
-    static bool loopStarted = false;
     if (!loopStarted) {
-        emscripten_set_main_loop(main_loop, 0, 1);
+        // Return to C++ so we can safely pause immediately if startup happened in a hidden tab.
+        emscripten_set_main_loop(main_loop, 0, 0);
         loopStarted = true;
+        if (EM_ASM_INT({ return document.hidden ? 1 : 0; })) {
+            emscripten_pause_main_loop();
+            loopPaused = true;
+        }
     }
 }
 
@@ -215,12 +223,18 @@ EMSCRIPTEN_KEEPALIVE void resize_game() {
 }
 
 EMSCRIPTEN_KEEPALIVE void pause_game_loop() {
-    emscripten_pause_main_loop();
+    if (loopStarted && !loopPaused) {
+        emscripten_pause_main_loop();
+        loopPaused = true;
+    }
 }
 
 EMSCRIPTEN_KEEPALIVE void resume_game_loop() {
-    lastTime = emscripten_get_now();
-    emscripten_resume_main_loop();
+    if (loopStarted && loopPaused) {
+        lastTime = emscripten_get_now();
+        loopPaused = false;
+        emscripten_resume_main_loop();
+    }
 }
 
 EMSCRIPTEN_KEEPALIVE void handle_swipe(float dx, float dy) {
