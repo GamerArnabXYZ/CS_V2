@@ -84,7 +84,12 @@ void Engine::update(float dt) {
         return;
     }
     if (isGameOver) {
-        if (action != Action::NONE) restartGame();
+        if (action != Action::NONE) {
+            restartGame();
+        } else {
+            // Keep death particles moving and fading behind the game-over screen.
+            world.updateParticles(dt);
+        }
         return;
     }
 

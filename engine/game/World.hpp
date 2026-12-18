@@ -89,7 +89,11 @@ public:
                 [](const GameObject& o){ return !o.active; }), objects.end());
         }
 
-        // Update particles
+        updateParticles(dt);
+    }
+
+    // Particle effects also need to advance while gameplay is in the game-over state.
+    void updateParticles(float dt) {
         for (auto& p : particles) {
             if (!p.active) continue;
             p.pos.x += p.vel.x * dt;

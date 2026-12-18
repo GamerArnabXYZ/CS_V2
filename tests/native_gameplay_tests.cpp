@@ -134,6 +134,16 @@ void testWorldProgressionAndParticles() {
 
     world.update(-401.0f, 2.0f);
     check(activeParticles(world) == 0, "Expired particles become inactive");
+
+    const std::size_t deathParticleStart = world.particles.size();
+    world.spawnDeathParticles(Vec3(0.0f, 1.0f, -5.0f));
+    const float startY = world.particles[deathParticleStart].pos.y;
+    world.updateParticles(0.1f);
+    check(world.particles[deathParticleStart].pos.y > startY,
+          "Particle effects continue moving when updated independently of world spawning");
+    world.updateParticles(2.0f);
+    check(activeParticles(world) == 0,
+          "Death particles expire when the game-over state continues updating effects");
 }
 } // namespace
 
