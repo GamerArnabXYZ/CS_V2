@@ -123,6 +123,7 @@ static int     canvasPixelW = 1;
 static int     canvasPixelH = 1;
 static bool    loopStarted  = false;
 static bool    loopPaused   = false;
+static bool    contextCallbacksRegistered = false;
 
 // Keep the WebGL drawing buffer and engine projection in sync with viewport changes.
 static void update_canvas_size() {
@@ -147,6 +148,45 @@ static void update_canvas_size() {
     }, sw, sh);
 
     emscripten_set_canvas_element_size("#canvas", canvasPixelW, canvasPixelH);
+}
+
+static EM_BOOL on_webgl_context_lost(int, const EmscriptenWebGLContextEvent*, void*) {
+    // Stop issuing GL commands while the browser has invalidated the context.
+    if (loopStarted && !loopPaused) {
+        emscripten_pause_main_loop();
+        loopPaused = true;
+    }
+    // Prevent the default handler so the browser is allowed to restore this context.
+    return EM_TRUE;
+}
+
+static EM_BOOL on_webgl_context_restored(int, const EmscriptenWebGLContextEvent*, void*) {
+    if (!emEngine || webglCtx <= 0) return EM_TRUE;
+    if (emscripten_webgl_make_context_current(webglCtx) != EMSCRIPTEN_RESULT_SUCCESS)
+        return EM_TRUE;
+
+    // All GL object handles from the lost context are invalid; rebuild them.
+    update_canvas_size();
+    emEngine->surfaceCreated();
+    emEngine->resize(canvasPixelW, canvasPixelH);
+    lastTime = emscripten_get_now();
+
+    // A restored context must remain paused if its page is still backgrounded.
+    if (loopStarted && loopPaused && !EM_ASM_INT({ return document.hidden ? 1 : 0; })) {
+        loopPaused = false;
+        emscripten_resume_main_loop();
+    }
+    return EM_TRUE;
+}
+
+static void register_webgl_context_callbacks() {
+    if (contextCallbacksRegistered) return;
+    EM_BOOL lost = emscripten_set_webglcontextlost_callback(
+        "#canvas", nullptr, EM_FALSE, on_webgl_context_lost);
+    EM_BOOL restored = emscripten_set_webglcontextrestored_callback(
+        "#canvas", nullptr, EM_FALSE, on_webgl_context_restored);
+    contextCallbacksRegistered = (lost == EMSCRIPTEN_RESULT_SUCCESS &&
+                                  restored == EMSCRIPTEN_RESULT_SUCCESS);
 }
 
 static void main_loop() {
@@ -199,7 +239,10 @@ EMSCRIPTEN_KEEPALIVE void start_game() {
         attrs.powerPreference = EM_WEBGL_POWER_PREFERENCE_HIGH_PERFORMANCE;
         webglCtx = emscripten_webgl_create_context("#canvas", &attrs);
     }
-    if (webglCtx > 0) emscripten_webgl_make_context_current(webglCtx);
+    if (webglCtx > 0) {
+        emscripten_webgl_make_context_current(webglCtx);
+        register_webgl_context_callbacks();
+    }
 
     if (!emEngine) emEngine = new Engine();
     emEngine->init(canvasPixelW, canvasPixelH);
