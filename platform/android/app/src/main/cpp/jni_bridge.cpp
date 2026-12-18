@@ -150,7 +150,7 @@ static void update_canvas_size() {
     emscripten_set_canvas_element_size("#canvas", canvasPixelW, canvasPixelH);
 }
 
-static EM_BOOL on_webgl_context_lost(int, const EmscriptenWebGLContextEvent*, void*) {
+static EM_BOOL on_webgl_context_lost(int, const void*, void*) {
     // Stop issuing GL commands while the browser has invalidated the context.
     if (loopStarted && !loopPaused) {
         emscripten_pause_main_loop();
@@ -181,9 +181,9 @@ static EM_BOOL on_webgl_context_restored(int, const EmscriptenWebGLContextEvent*
 
 static void register_webgl_context_callbacks() {
     if (contextCallbacksRegistered) return;
-    EM_BOOL lost = emscripten_set_webglcontextlost_callback(
+    EMSCRIPTEN_RESULT lost = emscripten_set_webglcontextlost_callback(
         "#canvas", nullptr, EM_FALSE, on_webgl_context_lost);
-    EM_BOOL restored = emscripten_set_webglcontextrestored_callback(
+    EMSCRIPTEN_RESULT restored = emscripten_set_webglcontextrestored_callback(
         "#canvas", nullptr, EM_FALSE, on_webgl_context_restored);
     contextCallbacksRegistered = (lost == EMSCRIPTEN_RESULT_SUCCESS &&
                                   restored == EMSCRIPTEN_RESULT_SUCCESS);
