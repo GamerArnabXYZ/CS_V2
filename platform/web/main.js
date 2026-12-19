@@ -32,6 +32,8 @@ var Module = {
         if (typeof Module._set_high_score === 'function')
             Module._set_high_score(readStorageInt('best', 0));
         if (typeof Module._start_game === 'function') Module._start_game();
+        if (typeof Module._set_graphics_quality === 'function')
+            Module._set_graphics_quality(readStorageInt('gfx-quality', 3));
     }
 };
 
