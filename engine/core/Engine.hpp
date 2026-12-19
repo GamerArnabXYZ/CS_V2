@@ -15,6 +15,7 @@ public:
     void handleInput(Action a);
     void restartGame();
     void stopGame();
+    void setGraphicsQuality(int quality);
 
     float getDistance() const { return -player.pos.z; }
     void  setHighScore(int s) { highScore = s; }
@@ -33,6 +34,7 @@ private:
     Mat4     projection;
     int      screenW = 0, screenH = 0;
     bool     randomSeeded = false;
+    int      graphicsQuality = 3; // 1=low, 2=medium, 3=high
 
     // Accumulator for distance to avoid precision loss in score
     float distAccum   = 0.0f;

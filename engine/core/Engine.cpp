@@ -10,6 +10,12 @@ static inline Vec3 lerpV(Vec3 a, Vec3 b, float t) {
     return {lerp(a.x,b.x,t), lerp(a.y,b.y,t), lerp(a.z,b.z,t)};
 }
 
+void Engine::setGraphicsQuality(int quality) {
+    if (quality < 1) quality = 1;
+    if (quality > 3) quality = 3;
+    graphicsQuality = quality;
+}
+
 void Engine::surfaceCreated() {
     // Called only when the platform creates or recreates the GL context.
     if (!randomSeeded) {
@@ -161,7 +167,8 @@ void Engine::renderBiomeGround(float pz) {
     Vec3 g2  = lerpV(theme.ground2, prev.ground2, bf);
 
     float baseZ = floorf(pz / 10.0f) * 10.0f;
-    for (int i = -1; i < 10; i++) {
+    const int groundSegments = graphicsQuality == 1 ? 6 : (graphicsQuality == 2 ? 8 : 10);
+    for (int i = -1; i < groundSegments; i++) {
         float z = baseZ - (float)i * 10.0f + 10.0f;
         renderer.addCubeToBatch({0.0f, -0.5f, z}, {10.0f, 1.0f, 10.0f}, g1);
         renderer.addCubeToBatch({0.0f, -1.5f, z}, {10.0f, 1.0f, 10.0f}, g2);
@@ -169,7 +176,7 @@ void Engine::renderBiomeGround(float pz) {
 
     Vec3 divCol = (world.currentBiome == Biome::NETHER)
                   ? Vec3{0.8f, 0.2f, 0.1f} : Vec3{0.85f, 0.85f, 0.85f};
-    for (int i = -1; i < 10; i++) {
+    for (int i = -1; i < groundSegments; i++) {
         float z = baseZ - (float)i * 10.0f + 10.0f;
         renderer.addCubeToBatch({-1.0f, 0.02f, z}, {0.1f, 0.03f, 10.0f}, divCol);
         renderer.addCubeToBatch({ 1.0f, 0.02f, z}, {0.1f, 0.03f, 10.0f}, divCol);
@@ -249,9 +256,11 @@ void Engine::render() {
 
     // FIX: Clouds — anchored to world Z grid, spacing 120 units, NOT time-based
     // They appear fixed in sky and player runs under them
-    if (world.currentBiome == Biome::PLAINS || world.currentBiome == Biome::SNOWY) {
+    if (graphicsQuality >= 2 &&
+        (world.currentBiome == Biome::PLAINS || world.currentBiome == Biome::SNOWY)) {
         float cloudBaseZ = floorf(player.pos.z / 120.0f) * 120.0f;
-        for (int i = -1; i <= 3; i++) {
+        const int lastCloudRow = graphicsQuality == 3 ? 3 : 1;
+        for (int i = -1; i <= lastCloudRow; i++) {
             addCloudRow(cloudBaseZ - (float)i * 120.0f);
         }
     }
