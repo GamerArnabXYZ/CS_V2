@@ -60,7 +60,7 @@ public class SettingsActivity extends Activity {
                 }
                 x += w2;
             }
-            int darkVal = prefs.getInt("bg-darkness", 45);
+            int darkVal = Math.max(0, Math.min(100, prefs.getInt("bg-darkness", 45)));
             canvas.drawColor(Color.argb(Math.round(darkVal*2.55f), 0, 0, 0));
         }
     }

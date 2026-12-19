@@ -2,6 +2,7 @@ package io.craftsprint;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
@@ -23,6 +24,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 import java.io.InputStream;
 
 public class AboutActivity extends Activity {
@@ -60,7 +62,7 @@ public class AboutActivity extends Activity {
                 }
                 x += w2;
             }
-            int darkVal = prefs.getInt("bg-darkness", 45);
+            int darkVal = Math.max(0, Math.min(100, prefs.getInt("bg-darkness", 45)));
             canvas.drawColor(Color.argb(Math.round(darkVal*2.55f), 0, 0, 0));
         }
     }
@@ -130,8 +132,14 @@ public class AboutActivity extends Activity {
         ytBtn.setTextColor(Color.parseColor("#ff5555")); ytBtn.setTextSize(15);
         ytBtn.setBackgroundColor(Color.parseColor("#44000000"));
         ytBtn.setOnClickListener(v -> {
-            startActivity(new Intent(Intent.ACTION_VIEW,
-                Uri.parse("https://www.youtube.com/@Gamer_Arnab_XYZ")));
+            Intent intent = new Intent(Intent.ACTION_VIEW,
+                Uri.parse("https://www.youtube.com/@Gamer_Arnab_XYZ"));
+            try {
+                startActivity(intent);
+            } catch (ActivityNotFoundException | SecurityException e) {
+                Toast.makeText(this, "No app available to open this link.",
+                    Toast.LENGTH_LONG).show();
+            }
         });
         LinearLayout.LayoutParams ytP = new LinearLayout.LayoutParams(dp(240), dp(48));
         ytP.topMargin = dp(16); ytP.gravity = Gravity.CENTER_HORIZONTAL;
