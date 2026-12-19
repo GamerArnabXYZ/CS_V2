@@ -21,6 +21,7 @@ import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import java.io.InputStream;
 
@@ -31,6 +32,7 @@ public class AboutActivity extends Activity {
     private PanoView panoView;
     private Handler handler = new Handler(Looper.getMainLooper());
     private SharedPreferences prefs;
+    private Runnable panoramaLoop;
 
     class PanoView extends View {
         private Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
@@ -145,26 +147,41 @@ public class AboutActivity extends Activity {
         bP.topMargin = dp(12); bP.gravity = Gravity.CENTER_HORIZONTAL;
         col.addView(back, bP);
 
-        // Center content
+        // Scrollable content keeps the About actions reachable on short screens.
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        FrameLayout content = new FrameLayout(this);
+        content.setMinimumHeight(getResources().getDisplayMetrics().heightPixels);
         FrameLayout.LayoutParams colP = new FrameLayout.LayoutParams(dp(320), -2, Gravity.CENTER);
-        root.addView(col, colP);
+        content.addView(col, colP);
+        scroll.addView(content, new ScrollView.LayoutParams(-1, -2));
+        root.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
 
         setContentView(root);
 
-        // Animation Loop
-        handler.post(new Runnable() {
+        panoramaLoop = new Runnable() {
             @Override public void run() {
                 panoOffset += 0.0004f;
                 if (panoOffset >= 1.0f) panoOffset = 0.0f;
                 if (panoView != null) panoView.invalidate();
                 handler.postDelayed(this, 16);
             }
-        });
+        };
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (panoramaLoop != null) handler.post(panoramaLoop);
+    }
+
+    @Override protected void onPause() {
+        handler.removeCallbacks(panoramaLoop);
+        super.onPause();
     }
 
     @Override protected void onDestroy() {
-        super.onDestroy();
         handler.removeCallbacksAndMessages(null);
+        super.onDestroy();
     }
 
     private int dp(int v) {
