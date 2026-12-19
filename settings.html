@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" class="settings-document">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+    <title>CraftSprint.IO - Settings</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="menu-body settings-page">
+    <canvas id="menu-canvas"></canvas>
+    <div class="full-screen">
+        <div class="settings-box">
+            <h2>⚙ Settings</h2>
+            <p class="setting-row" style="color:#bbb;font-size:12px;">Music audio is not implemented yet.</p>
+            <div class="setting-row">
+                <label>Background Darkness <span class="setting-val" id="v-dark">45%</span></label>
+                <input type="range" id="bg-darkness" min="0" max="100" value="45"
+                       oninput="upd('bg-darkness','v-dark',this.value,'%');window.applyDark(this.value)">
+            </div>
+            <div class="setting-row">
+                <label>Swipe Sensitivity <span class="setting-val" id="v-sens">50%</span></label>
+                <input type="range" id="sensitivity" min="0" max="100" value="50"
+                       oninput="upd('sensitivity','v-sens',this.value,'%')">
+            </div>
+            <div class="setting-row">
+                <label>Graphics Quality <span class="setting-val" id="v-gfx">High</span></label>
+                <input type="range" id="gfx-quality" min="1" max="3" value="3" step="1"
+                       oninput="updGfx(this.value)">
+            </div>
+            <hr style="border-color:#333;margin:18px 0;">
+            <p style="color:#555;font-size:12px;margin:0;">
+                Best Score: <span id="best-disp" style="color:#55ff55;">0</span>
+            </p>
+            <button class="minecraft-btn" onclick="resetBest()"
+                    style="margin:14px auto 0;display:block;font-size:13px;height:42px;line-height:42px;">
+                Reset Best Score
+            </button>
+            <p style="color:#333;font-size:11px;margin:14px 0 0;">v3.1.0-Stable</p>
+        </div>
+        <a href="index.html" class="minecraft-btn" onclick="saveAll()">✔ Save &amp; Back</a>
+    </div>
+
+    <script src="main.js"></script>
+    <script>
+    function save(k,v){ try{localStorage.setItem('cs_'+k,v);}catch(e){} }
+    function load(k,d){ try{return localStorage.getItem('cs_'+k)||d;}catch(e){return d;} }
+    function upd(k,lbl,v,suf){ save(k,v); document.getElementById(lbl).textContent=v+suf; }
+
+    var GFX_LABELS=['','Low','Medium','High'];
+    function updGfx(v){ save('gfx-quality',v); document.getElementById('v-gfx').textContent=GFX_LABELS[v]||'High'; }
+    function saveAll(){
+        save('bg-darkness',document.getElementById('bg-darkness').value);
+        save('sensitivity',document.getElementById('sensitivity').value);
+        save('gfx-quality',document.getElementById('gfx-quality').value);
+    }
+    function resetBest(){
+        try { localStorage.removeItem('cs_best'); } catch(e) {}
+        document.getElementById('best-disp').textContent='0';
+    }
+
+    // Load on page open; clamp malformed saved values to each control's range.
+    function loadRange(key, fallback, min, max) {
+        var raw = String(load(key, fallback)).trim();
+        // Reject partially numeric or fractional values instead of silently parsing a prefix.
+        if (!/^-?\d+$/.test(raw)) return fallback;
+        var value = Number(raw);
+        if (!Number.isSafeInteger(value)) return fallback;
+        return Math.max(min, Math.min(max, value));
+    }
+    var dv=loadRange('bg-darkness',45,0,100);
+    var sv=loadRange('sensitivity',50,0,100);
+    var gv=loadRange('gfx-quality',3,1,3);
+
+    document.getElementById('bg-darkness').value=dv;
+    document.getElementById('sensitivity').value=sv;
+    document.getElementById('gfx-quality').value=gv;
+    document.getElementById('v-dark').textContent=dv+'%';
+    document.getElementById('v-sens').textContent=sv+'%';
+    document.getElementById('v-gfx').textContent=GFX_LABELS[gv]||'High';
+    document.getElementById('best-disp').textContent=loadRange('best',0,0,2147483647);
+    window.applyDark(dv);
+    </script>
+</body>
+</html>
