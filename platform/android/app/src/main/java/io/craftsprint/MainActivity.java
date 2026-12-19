@@ -96,7 +96,7 @@ public class MainActivity extends Activity {
                 x += w2;
             }
 
-            int darkVal = prefs.getInt("bg-darkness", 45);
+            int darkVal = Math.max(0, Math.min(100, prefs.getInt("bg-darkness", 45)));
             int alpha = Math.round(darkVal * 2.55f);
             canvas.drawColor(Color.argb(alpha, 0, 0, 0));
         }
@@ -126,7 +126,6 @@ public class MainActivity extends Activity {
 
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.CENTER_VERTICAL);
         col.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.CENTER_VERTICAL);
 
         Bitmap logoBmp = null;
