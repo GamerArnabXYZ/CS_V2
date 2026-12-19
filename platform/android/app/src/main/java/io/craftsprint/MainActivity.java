@@ -28,6 +28,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import java.io.IOException;
 import java.io.InputStream;
 
 public class MainActivity extends Activity {
@@ -112,11 +113,12 @@ public class MainActivity extends Activity {
 
         try {
             mcFont = Typeface.createFromAsset(getAssets(), "fonts/Minecraft.ttf");
-            InputStream bi = getAssets().open("button_bg.png");
-            btnBmp  = BitmapFactory.decodeStream(bi);
-            panoBmp  = BitmapFactory.decodeStream(getAssets().open("panorama_bg.png"));
-            panoBmp1 = BitmapFactory.decodeStream(getAssets().open("panorama_bg1.png"));
-        } catch (Exception e) { mcFont = Typeface.DEFAULT_BOLD; }
+        } catch (RuntimeException e) {
+            mcFont = Typeface.DEFAULT_BOLD;
+        }
+        btnBmp = decodeAssetBitmap("button_bg.png");
+        panoBmp = decodeAssetBitmap("panorama_bg.png");
+        panoBmp1 = decodeAssetBitmap("panorama_bg1.png");
 
         FrameLayout root = new FrameLayout(this);
         root.setLayoutParams(new ViewGroup.LayoutParams(-1, -1));
@@ -128,11 +130,7 @@ public class MainActivity extends Activity {
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.CENTER_VERTICAL);
 
-        Bitmap logoBmp = null;
-        try {
-            InputStream li = getAssets().open("header_logo.png");
-            logoBmp = BitmapFactory.decodeStream(li);
-        } catch (Exception ignored) {}
+        Bitmap logoBmp = decodeAssetBitmap("header_logo.png");
 
         if (logoBmp != null) {
             ImageView logo = new ImageView(this);
@@ -231,6 +229,14 @@ public class MainActivity extends Activity {
         p.gravity = Gravity.CENTER_HORIZONTAL;
         b.setLayoutParams(p);
         return b;
+    }
+
+    private Bitmap decodeAssetBitmap(String assetName) {
+        try (InputStream input = getAssets().open(assetName)) {
+            return BitmapFactory.decodeStream(input);
+        } catch (IOException e) {
+            return null;
+        }
     }
 
     private int dp(int v) {
