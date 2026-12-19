@@ -24,6 +24,20 @@ html, body {
     touch-action: none;
 }
 
+/* Home and About pages remain reachable on short mobile viewports. */
+html.menu-document, body.menu-page {
+    height: auto;
+    min-height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    touch-action: pan-y;
+}
+body.menu-page .full-screen {
+    min-height: 100vh;
+    height: auto;
+    padding: 24px 0;
+}
+
 /* ── Panorama background ────────────────────────────────────── */
 .menu-body {
     background: #000;
