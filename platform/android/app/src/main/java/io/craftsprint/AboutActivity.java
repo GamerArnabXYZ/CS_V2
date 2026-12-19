@@ -25,6 +25,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import java.io.IOException;
 import java.io.InputStream;
 
 public class AboutActivity extends Activity {
@@ -74,11 +75,13 @@ public class AboutActivity extends Activity {
         
         prefs = getSharedPreferences("craftsprint", Context.MODE_PRIVATE);
 
-        try { 
-            mcFont = Typeface.createFromAsset(getAssets(),"fonts/Minecraft.ttf");
-            panoBmp  = BitmapFactory.decodeStream(getAssets().open("panorama_bg.png"));
-            panoBmp1 = BitmapFactory.decodeStream(getAssets().open("panorama_bg1.png"));
-        } catch (Exception e) { mcFont = Typeface.DEFAULT_BOLD; }
+        try {
+            mcFont = Typeface.createFromAsset(getAssets(), "fonts/Minecraft.ttf");
+        } catch (RuntimeException e) {
+            mcFont = Typeface.DEFAULT_BOLD;
+        }
+        panoBmp = decodeAssetBitmap("panorama_bg.png");
+        panoBmp1 = decodeAssetBitmap("panorama_bg1.png");
 
         FrameLayout root = new FrameLayout(this);
         
@@ -190,6 +193,14 @@ public class AboutActivity extends Activity {
     @Override protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
         super.onDestroy();
+    }
+
+    private Bitmap decodeAssetBitmap(String assetName) {
+        try (InputStream input = getAssets().open(assetName)) {
+            return BitmapFactory.decodeStream(input);
+        } catch (IOException e) {
+            return null;
+        }
     }
 
     private int dp(int v) {

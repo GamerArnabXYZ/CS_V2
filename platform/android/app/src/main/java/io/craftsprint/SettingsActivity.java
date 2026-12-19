@@ -21,6 +21,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
+import java.io.IOException;
 import java.io.InputStream;
 
 public class SettingsActivity extends Activity {
@@ -74,11 +75,12 @@ public class SettingsActivity extends Activity {
 
         try {
             mcFont = Typeface.createFromAsset(getAssets(), "fonts/Minecraft.ttf");
-            InputStream bi = getAssets().open("button_bg.png");
-            btnBmp = BitmapFactory.decodeStream(bi);
-            panoBmp  = BitmapFactory.decodeStream(getAssets().open("panorama_bg.png"));
-            panoBmp1 = BitmapFactory.decodeStream(getAssets().open("panorama_bg1.png"));
-        } catch (Exception e) { mcFont = Typeface.DEFAULT_BOLD; }
+        } catch (RuntimeException e) {
+            mcFont = Typeface.DEFAULT_BOLD;
+        }
+        btnBmp = decodeAssetBitmap("button_bg.png");
+        panoBmp = decodeAssetBitmap("panorama_bg.png");
+        panoBmp1 = decodeAssetBitmap("panorama_bg1.png");
 
         FrameLayout root = new FrameLayout(this);
         
@@ -229,6 +231,14 @@ public class SettingsActivity extends Activity {
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
         super.onDestroy();
+    }
+
+    private Bitmap decodeAssetBitmap(String assetName) {
+        try (InputStream input = getAssets().open(assetName)) {
+            return BitmapFactory.decodeStream(input);
+        } catch (IOException e) {
+            return null;
+        }
     }
 
     private int dp(int v) {
