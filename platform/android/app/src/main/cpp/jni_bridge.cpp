@@ -104,6 +104,12 @@ Java_io_craftsprint_GameActivity_restartGame(JNIEnv*, jobject) {
     if (gEngine) gEngine->restartGame();
 }
 
+JNIEXPORT void JNICALL
+Java_io_craftsprint_GameActivity_setGraphicsQuality(JNIEnv*, jobject, jint quality) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    if (gEngine) gEngine->setGraphicsQuality((int)quality);
+}
+
 } // extern "C"
 #endif // !__EMSCRIPTEN__
 
@@ -224,6 +230,9 @@ EMSCRIPTEN_KEEPALIVE void stop_game()    { if (emEngine) emEngine->stopGame();  
 EMSCRIPTEN_KEEPALIVE void restart_game() { if (emEngine) emEngine->restartGame(); }
 EMSCRIPTEN_KEEPALIVE int  get_distance() { return emEngine ? (int)emEngine->getDistance() : 0; }
 EMSCRIPTEN_KEEPALIVE void set_high_score(int s) { if (emEngine) emEngine->setHighScore(s); }
+EMSCRIPTEN_KEEPALIVE void set_graphics_quality(int quality) {
+    if (emEngine) emEngine->setGraphicsQuality(quality);
+}
 
 EMSCRIPTEN_KEEPALIVE void start_game() {
     lastTime = emscripten_get_now();
