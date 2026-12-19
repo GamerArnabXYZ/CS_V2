@@ -26,6 +26,7 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import java.io.InputStream;
 
@@ -104,8 +105,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Keep the menu screen eligible for normal device screen-timeout behavior.
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         prefs = getSharedPreferences("craftsprint", Context.MODE_PRIVATE);
 
@@ -126,7 +127,7 @@ public class MainActivity extends Activity {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.CENTER_VERTICAL);
-        col.setLayoutParams(new FrameLayout.LayoutParams(-1, -1));
+        col.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.CENTER_VERTICAL);
 
         Bitmap logoBmp = null;
         try {
@@ -178,7 +179,15 @@ public class MainActivity extends Activity {
         vP.topMargin = dp(22);
         col.addView(verTv, vP);
 
-        root.addView(col);
+        // Scroll the menu on short displays instead of clipping the lower actions.
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        FrameLayout content = new FrameLayout(this);
+        content.setMinimumHeight(getResources().getDisplayMetrics().heightPixels);
+        FrameLayout.LayoutParams colParams = new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER);
+        content.addView(col, colParams);
+        scroll.addView(content, new ScrollView.LayoutParams(-1, -2));
+        root.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
 
         panoramaLoop = new Runnable() {
