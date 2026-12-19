@@ -95,7 +95,7 @@ public class SettingsActivity extends Activity {
         col.setPadding(dp(24), dp(36), dp(24), dp(36));
 
         col.addView(makeTitleTv("⚙  Settings"));
-        col.addView(makeSlider("Music Volume",          "music-vol",    80,  0, 100));
+        col.addView(makeInfoLabel("Music: Audio is not implemented yet"));
         col.addView(makeSlider("Swipe Sensitivity",     "sensitivity",  50,  0, 100));
         col.addView(makeSlider("Background Darkness",   "bg-darkness",  45,  0, 100));
         col.addView(makeSlider("Graphics Quality (1-3)","gfx-quality",   3,  1,   3));
@@ -140,6 +140,19 @@ public class SettingsActivity extends Activity {
                 handler.postDelayed(this, 16);
             }
         };
+    }
+
+    private TextView makeInfoLabel(String text) {
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextColor(Color.LTGRAY);
+        tv.setTextSize(12);
+        tv.setTypeface(mcFont);
+        tv.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.bottomMargin = dp(20);
+        tv.setLayoutParams(params);
+        return tv;
     }
 
     private LinearLayout makeSlider(String label, String key, int def, int min, int max) {
