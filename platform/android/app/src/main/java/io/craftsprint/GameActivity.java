@@ -37,6 +37,7 @@ public class GameActivity extends Activity {
     private native int     getHighScore();
     private native void    stopGame();
     private native void    restartGame();
+    private native void    setGraphicsQuality(int quality);
 
     // Views
     private GLSurfaceView glView;
@@ -96,6 +97,8 @@ public class GameActivity extends Activity {
             private boolean freshRunStarted = false;
             public void onSurfaceCreated(GL10 gl, EGLConfig cfg) {
                 surfaceCreated();
+                SharedPreferences prefs = getSharedPreferences("craftsprint", Context.MODE_PRIVATE);
+                setGraphicsQuality(prefs.getInt("gfx-quality", 3));
                 lastNs = System.nanoTime();
                 resetFrameClock = true;
                 lastUiSyncNs = 0L;
