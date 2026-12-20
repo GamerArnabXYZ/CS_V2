@@ -56,6 +56,15 @@ static cgltf_data* parseValidatedGlb(const void* bytes, std::size_t byteCount,
         return nullptr;
     }
 
+    // cgltf_parse reads the GLB container, while cgltf_load_buffers attaches
+    // its embedded BIN chunk to the buffer accessors before data extraction.
+    result = cgltf_load_buffers(&options, data, nullptr);
+    if (result != cgltf_result_success) {
+        setError(error, errorCapacity, resultMessage(result));
+        cgltf_free(data);
+        return nullptr;
+    }
+
     result = cgltf_validate(data);
     if (result != cgltf_result_success) {
         setError(error, errorCapacity, resultMessage(result));
