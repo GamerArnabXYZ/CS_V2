@@ -260,19 +260,24 @@ public class SettingsActivity extends Activity {
 
     // Decode oversized menu textures near their maximum on-screen size to reduce heap use.
     private Bitmap decodeAssetBitmap(String assetName, int reqWidth, int reqHeight) {
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
         try (InputStream input = getAssets().open(assetName)) {
-            BitmapFactory.Options bounds = new BitmapFactory.Options();
-            bounds.inJustDecodeBounds = true;
             BitmapFactory.decodeStream(input, null, bounds);
-            int sampleSize = 1;
-            while (bounds.outWidth / (sampleSize * 2) >= reqWidth
-                    && bounds.outHeight / (sampleSize * 2) >= reqHeight) {
-                sampleSize *= 2;
-            }
+        } catch (IOException e) {
+            return null;
+        }
 
-            BitmapFactory.Options options = new BitmapFactory.Options();
-            options.inSampleSize = sampleSize;
-            return BitmapFactory.decodeStream(getAssets().open(assetName), null, options);
+        int sampleSize = 1;
+        while (bounds.outWidth / (sampleSize * 2) >= reqWidth
+                && bounds.outHeight / (sampleSize * 2) >= reqHeight) {
+            sampleSize *= 2;
+        }
+
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inSampleSize = sampleSize;
+        try (InputStream input = getAssets().open(assetName)) {
+            return BitmapFactory.decodeStream(input, null, options);
         } catch (IOException e) {
             return null;
         }
