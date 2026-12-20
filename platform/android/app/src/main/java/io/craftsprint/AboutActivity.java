@@ -163,7 +163,9 @@ public class AboutActivity extends Activity {
         scroll.setFillViewport(true);
         FrameLayout content = new FrameLayout(this);
         content.setMinimumHeight(getResources().getDisplayMetrics().heightPixels);
-        FrameLayout.LayoutParams colP = new FrameLayout.LayoutParams(dp(320), -2, Gravity.CENTER);
+        int screenWidth = getResources().getDisplayMetrics().widthPixels;
+        int contentWidth = Math.min(dp(320), Math.max(dp(1), screenWidth - dp(32)));
+        FrameLayout.LayoutParams colP = new FrameLayout.LayoutParams(contentWidth, -2, Gravity.CENTER);
         content.addView(col, colP);
         scroll.addView(content, new ScrollView.LayoutParams(-1, -2));
         root.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
