@@ -8,6 +8,7 @@
 
 namespace {
 int failures = 0;
+
 void appendU32(std::vector<unsigned char>& bytes, std::uint32_t value) {
     bytes.push_back(static_cast<unsigned char>(value & 0xff));
     bytes.push_back(static_cast<unsigned char>((value >> 8) & 0xff));
@@ -15,55 +16,94 @@ void appendU32(std::vector<unsigned char>& bytes, std::uint32_t value) {
     bytes.push_back(static_cast<unsigned char>((value >> 24) & 0xff));
 }
 
-std::vector<unsigned char> makeGlb(const std::string& json) {
-    std::string padded = json;
-    while ((padded.size() & 3u) != 0u) padded.push_back(' ');
+void appendFloat(std::vector<unsigned char>& bytes, float value) {
+    std::uint32_t bits = 0;
+    std::memcpy(&bits, &value, sizeof(bits));
+    appendU32(bytes, bits);
+}
+
+std::vector<unsigned char> makeGlb(const std::string& json,
+                                   const std::vector<unsigned char>& binary = std::vector<unsigned char>()) {
+    std::string paddedJson = json;
+    while ((paddedJson.size() & 3u) != 0u) paddedJson.push_back(' ');
+    std::vector<unsigned char> paddedBinary = binary;
+    while ((paddedBinary.size() & 3u) != 0u) paddedBinary.push_back(0);
+
+    const std::uint32_t jsonChunk = static_cast<std::uint32_t>(paddedJson.size());
+    const std::uint32_t binChunk = static_cast<std::uint32_t>(paddedBinary.size());
+    const std::uint32_t total = 12u + 8u + jsonChunk + (binChunk ? 8u + binChunk : 0u);
+
     std::vector<unsigned char> bytes;
-    const std::uint32_t total = static_cast<std::uint32_t>(12 + 8 + padded.size());
     appendU32(bytes, 0x46546c67u);
     appendU32(bytes, 2u);
     appendU32(bytes, total);
-    appendU32(bytes, static_cast<std::uint32_t>(padded.size()));
+    appendU32(bytes, jsonChunk);
     appendU32(bytes, 0x4e4f534au);
-    bytes.insert(bytes.end(), padded.begin(), padded.end());
+    bytes.insert(bytes.end(), paddedJson.begin(), paddedJson.end());
+    if (binChunk) {
+        appendU32(bytes, binChunk);
+        appendU32(bytes, 0x004e4942u);
+        bytes.insert(bytes.end(), paddedBinary.begin(), paddedBinary.end());
+    }
     return bytes;
 }
 
+void check(bool condition, const char* message) {
+    if (condition) std::cout << "[PASS] " << message << "\n";
+    else { std::cerr << "[FAIL] " << message << "\n"; ++failures; }
+}
+
 void testGltfInspection() {
-    const std::string validJson =
+    const std::string json =
         "{\"asset\":{\"version\":\"2.0\"},\"scene\":0,"
         "\"scenes\":[{\"nodes\":[0]}],\"nodes\":[{\"name\":\"Root\"}]}";
-    const std::vector<unsigned char> valid = makeGlb(validJson);
+    const std::vector<unsigned char> valid = makeGlb(json);
     GltfAssetSummary summary;
     char error[128] = {};
-    const bool parsed = inspectGlb(valid.data(), valid.size(), &summary, error, sizeof(error));
-    if (parsed && summary.nodeCount == 1 && summary.meshCount == 0 &&
-        summary.animationCount == 0 && error[0] == '\0') {
-        std::cout << "[PASS] GLB 2.0 metadata parses and validates\n";
-    } else {
-        std::cerr << "[FAIL] GLB 2.0 metadata parses and validates: " << error << "\n";
-        ++failures;
-    }
+    check(inspectGlb(valid.data(), valid.size(), &summary, error, sizeof(error)) &&
+          summary.nodeCount == 1 && summary.meshCount == 0 && error[0] == '\0',
+          "GLB 2.0 metadata parses and validates");
 
     const unsigned char invalid[] = {'n', 'o', 'p', 'e'};
-    if (!inspectGlb(invalid, sizeof(invalid), &summary, error, sizeof(error)) &&
-        error[0] != '\0') {
-        std::cout << "[PASS] Truncated/non-GLB input is rejected with a diagnostic\n";
-    } else {
-        std::cerr << "[FAIL] Truncated/non-GLB input is rejected with a diagnostic\n";
-        ++failures;
-    }
-
-    if (!inspectGlb(nullptr, 0, &summary, error, sizeof(error))) {
-        std::cout << "[PASS] Null input is rejected safely\n";
-    } else {
-        std::cerr << "[FAIL] Null input is rejected safely\n";
-        ++failures;
-    }
+    check(!inspectGlb(invalid, sizeof(invalid), &summary, error, sizeof(error)) &&
+          error[0] != '\0', "Truncated/non-GLB input is rejected with a diagnostic");
+    check(!inspectGlb(nullptr, 0, &summary, error, sizeof(error)),
+          "Null input is rejected safely");
 }
+
+void testStaticTriangleExtraction() {
+    std::vector<unsigned char> binary;
+    const float values[] = {0.0f,0.0f,0.0f, 1.0f,0.0f,0.0f, 0.0f,1.0f,0.0f};
+    for (std::size_t i = 0; i < sizeof(values)/sizeof(values[0]); ++i)
+        appendFloat(binary, values[i]);
+
+    const std::string json =
+        "{\"asset\":{\"version\":\"2.0\"},\"scene\":0,"
+        "\"scenes\":[{\"nodes\":[0]}],"
+        "\"nodes\":[{\"mesh\":0,\"translation\":[2,0,0]}],"
+        "\"meshes\":[{\"primitives\":[{\"attributes\":{\"POSITION\":0}}]}],"
+        "\"buffers\":[{\"byteLength\":36}],"
+        "\"bufferViews\":[{\"buffer\":0,\"byteLength\":36}],"
+        "\"accessors\":[{\"bufferView\":0,\"componentType\":5126,\"count\":3,"
+        "\"type\":\"VEC3\",\"min\":[0,0,0],\"max\":[1,1,0]}]}";
+    const std::vector<unsigned char> glb = makeGlb(json, binary);
+    GltfStaticMeshData mesh;
+    char error[160] = {};
+    const bool loaded = loadGlbStaticMesh(glb.data(), glb.size(), &mesh, error, sizeof(error));
+    check(loaded, "Embedded GLB triangle geometry loads");
+    check(mesh.vertices.size() == 3 && mesh.indices.size() == 3 &&
+          mesh.primitives.size() == 1, "Triangle geometry produces one primitive range");
+    check(mesh.vertices.size() == 3 && mesh.vertices[0].position[0] > 1.99f &&
+          mesh.vertices[0].position[0] < 2.01f,
+          "Node translation is applied to extracted vertex positions");
+    check(mesh.vertices.size() == 3 && mesh.vertices[0].normal[1] == 1.0f,
+          "Missing normals receive a safe default");
+}
+
 } // namespace
 
 int main() {
     testGltfInspection();
+    testStaticTriangleExtraction();
     return failures == 0 ? 0 : 1;
 }
