@@ -12,6 +12,8 @@
         <div class="settings-box">
             <h2>⚙ Settings</h2>
             <p class="setting-row" style="color:#bbb;font-size:12px;">Music audio is not implemented yet.</p>
+            <p id="storage-status" role="status" aria-live="polite"
+               style="color:#ffcc55;font-size:12px;min-height:16px;margin:0 0 12px;"></p>
             <div class="setting-row">
                 <label>Background Darkness <span class="setting-val" id="v-dark">45%</span></label>
                 <input type="range" id="bg-darkness" min="0" max="100" value="45"
@@ -37,25 +39,48 @@
             </button>
             <p style="color:#333;font-size:11px;margin:14px 0 0;">v3.1.0-Stable</p>
         </div>
-        <a href="index.html" class="minecraft-btn" onclick="saveAll()">✔ Save &amp; Back</a>
+        <a href="index.html" class="minecraft-btn" onclick="return saveAll()">✔ Save &amp; Back</a>
     </div>
 
     <script src="main.js"></script>
     <script>
-    function save(k,v){ try{localStorage.setItem('cs_'+k,v);}catch(e){} }
+    function showStorageStatus(message, failed) {
+        var status = document.getElementById('storage-status');
+        status.textContent = message;
+        status.style.color = failed ? '#ff7777' : '#88ff88';
+    }
+    function save(k,v){
+        var ok = typeof writeStorage === 'function'
+            ? writeStorage(k,v)
+            : (function(){ try { localStorage.setItem('cs_'+k,String(v)); return true; } catch(e) { return false; } })();
+        if (!ok) showStorageStatus('Storage is unavailable. Changes may not be saved after leaving this page.', true);
+        else showStorageStatus('', false);
+        return ok;
+    }
     function load(k,d){ try{return localStorage.getItem('cs_'+k)||d;}catch(e){return d;} }
     function upd(k,lbl,v,suf){ save(k,v); document.getElementById(lbl).textContent=v+suf; }
 
     var GFX_LABELS=['','Low','Medium','High'];
     function updGfx(v){ save('gfx-quality',v); document.getElementById('v-gfx').textContent=GFX_LABELS[v]||'High'; }
     function saveAll(){
-        save('bg-darkness',document.getElementById('bg-darkness').value);
-        save('sensitivity',document.getElementById('sensitivity').value);
-        save('gfx-quality',document.getElementById('gfx-quality').value);
+        var ok = true;
+        ok = save('bg-darkness',document.getElementById('bg-darkness').value) && ok;
+        ok = save('sensitivity',document.getElementById('sensitivity').value) && ok;
+        ok = save('gfx-quality',document.getElementById('gfx-quality').value) && ok;
+        if (!ok) {
+            showStorageStatus('Could not save settings. Allow site storage, then try again.', true);
+            return false;
+        }
+        return true;
     }
     function resetBest(){
-        try { localStorage.removeItem('cs_best'); } catch(e) {}
-        document.getElementById('best-disp').textContent='0';
+        try {
+            localStorage.removeItem('cs_best');
+            document.getElementById('best-disp').textContent='0';
+            showStorageStatus('', false);
+        } catch(e) {
+            showStorageStatus('Could not reset Best Score because site storage is unavailable.', true);
+        }
     }
 
     // Load on page open; clamp malformed saved values to each control's range.
