@@ -79,8 +79,8 @@ public class SettingsActivity extends Activity {
             mcFont = Typeface.DEFAULT_BOLD;
         }
         btnBmp = decodeAssetBitmap("button_bg.png");
-        panoBmp = decodeAssetBitmap("panorama_bg.png");
-        panoBmp1 = decodeAssetBitmap("panorama_bg1.png");
+        panoBmp = decodeAssetBitmap("panorama_bg.jpg");
+        panoBmp1 = decodeAssetBitmap("panorama_bg1.jpg");
 
         FrameLayout root = new FrameLayout(this);
         
