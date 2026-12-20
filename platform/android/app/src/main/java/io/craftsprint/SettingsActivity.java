@@ -100,7 +100,7 @@ public class SettingsActivity extends Activity {
         col.addView(makeInfoLabel("Music: Audio is not implemented yet"));
         col.addView(makeSlider("Swipe Sensitivity",     "sensitivity",  50,  0, 100));
         col.addView(makeSlider("Background Darkness",   "bg-darkness",  45,  0, 100));
-        col.addView(makeSlider("Graphics Quality (1-3)","gfx-quality",   3,  1,   3));
+        col.addView(makeSlider("Graphics Quality",      "gfx-quality",   3,  1,   3));
 
         int best = prefs.getInt("cs_best", 0);
         TextView bestTv = new TextView(this);
@@ -164,9 +164,10 @@ public class SettingsActivity extends Activity {
         rP.bottomMargin = dp(20);
         row.setLayoutParams(rP);
 
-        int saved = Math.max(min, Math.min(max, prefs.getInt(key, def)));
+        int rawSaved = prefs.getInt(key, def);
+        int saved = Math.max(min, Math.min(max, rawSaved));
         TextView lbl = new TextView(this);
-        lbl.setText(label + ": " + saved);
+        lbl.setText(formatSettingValue(label, saved));
         lbl.setTextColor(Color.WHITE);
         lbl.setTextSize(13);
         lbl.setTypeface(mcFont);
@@ -182,7 +183,7 @@ public class SettingsActivity extends Activity {
         sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             public void onProgressChanged(SeekBar s, int progress, boolean fromUser) {
                 int val = progress + min;
-                lbl.setText(label + ": " + val);
+                lbl.setText(formatSettingValue(label, val));
                 prefs.edit().putInt(key, val).apply();
             }
             public void onStartTrackingTouch(SeekBar s) {}
@@ -190,6 +191,20 @@ public class SettingsActivity extends Activity {
         });
         row.addView(sb);
         return row;
+    }
+
+    private String formatSettingValue(String label, int value) {
+        if ("Graphics Quality".equals(label)) {
+            switch (value) {
+                case 1: return label + ": Low";
+                case 2: return label + ": Medium";
+                default: return label + ": High";
+            }
+        }
+        if ("Swipe Sensitivity".equals(label) || "Background Darkness".equals(label)) {
+            return label + ": " + value + "%";
+        }
+        return label + ": " + value;
     }
 
     private TextView makeTitleTv(String text) {
