@@ -2,6 +2,7 @@
 #define CRAFTSPRINT_GLTF_ASSET_HPP
 
 #include <cstddef>
+#include <vector>
 
 struct GltfAssetSummary {
     std::size_t nodeCount;
@@ -25,10 +26,35 @@ struct GltfAssetSummary {
     GltfAssetSummary();
 };
 
+struct GltfStaticVertex {
+    float position[3];
+    float normal[3];
+    float uv[2];
+};
+
+struct GltfPrimitiveRange {
+    std::size_t firstIndex;
+    std::size_t indexCount;
+    std::size_t materialIndex;
+};
+
+struct GltfStaticMeshData {
+    std::vector<GltfStaticVertex> vertices;
+    std::vector<unsigned int> indices;
+    std::vector<GltfPrimitiveRange> primitives;
+
+    void clear();
+};
+
 // Parses and validates a GLB 2.0 byte buffer without loading external files.
-// Returns false and writes a short diagnostic when the container or glTF data
-// is invalid. The caller retains ownership of the input bytes.
 bool inspectGlb(const void* bytes, std::size_t byteCount,
                 GltfAssetSummary* summary, char* error, std::size_t errorCapacity);
+
+// Extracts triangle-list geometry from embedded GLB buffers and flattens node
+// transforms. Missing normals/UVs receive safe defaults. Textures/material
+// decoding and animated/skinned meshes are intentionally separate stages.
+bool loadGlbStaticMesh(const void* bytes, std::size_t byteCount,
+                       GltfStaticMeshData* mesh, char* error,
+                       std::size_t errorCapacity);
 
 #endif
