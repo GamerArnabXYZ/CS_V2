@@ -20,7 +20,7 @@ GitHub Actions is the recommended build path:
 3. Open a successful run and download its artifact.
 
 Available artifacts:
-- `craft sprint-android-apks` — Android APK variants.
+- `craftsprint-android-apks` — Android APK variants.
 - `craftsprint-web-dist` — browser-ready WebAssembly distribution.
 
 The Android workflow creates a Gradle wrapper in the runner, syncs the root `assets/` directory into the Android app assets, and builds APK variants. Pull-request and ordinary development builds do not require a persistent release keystore. The workflow only publishes/updates the Android `latest` GitHub Release when the release keystore secret is configured on a push to `main`. Release signing is a separate public-release setup task.
