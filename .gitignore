@@ -10,4 +10,8 @@ craftsprint.wasm
 GEMINI.md
 .qwen/
 memory/
-
+# Local CMake build outputs
+/build_web/
+/build-native/
+/cmake-build-*/
+/release-apks/
