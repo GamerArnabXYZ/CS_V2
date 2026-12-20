@@ -135,6 +135,7 @@ public class MainActivity extends Activity {
         if (logoBmp != null) {
             ImageView logo = new ImageView(this);
             logo.setImageBitmap(logoBmp);
+            logo.setContentDescription("CraftSprint.IO");
             logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 (int)(getResources().getDisplayMetrics().widthPixels * 0.78f), dp(90));
