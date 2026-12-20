@@ -174,6 +174,8 @@ public class SettingsActivity extends Activity {
         row.addView(lbl);
 
         SeekBar sb = new SeekBar(this);
+        sb.setId(View.generateViewId());
+        lbl.setLabelFor(sb.getId());
         // Custom Minecraft-like look
         sb.getProgressDrawable().setColorFilter(Color.parseColor("#555555"), android.graphics.PorterDuff.Mode.SRC_IN);
         sb.getThumb().setColorFilter(Color.parseColor("#AAAAAA"), android.graphics.PorterDuff.Mode.SRC_IN);
