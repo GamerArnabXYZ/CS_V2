@@ -10,7 +10,7 @@
 - **Hardware:** Mobile device, 3GB RAM. No heavy commands.
 - **Language:** All AI responses in **Hinglish**.
 - **Build:** GitHub Actions (Emscripten for Web, Gradle for Android).
--**Note:** Must Push to github and update gemini.md every response.
+- **Documentation:** Update this guide when project architecture, build steps, or engineering rules materially change. Do not create commits solely to log a conversational response.
 
 ## Core Engineering Rules
 1. **Batch Renderer:** All geometry goes through `Renderer::addCubeToBatch()`. Never add raw GL calls in Engine.cpp.
