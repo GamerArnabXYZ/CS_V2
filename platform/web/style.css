@@ -30,7 +30,7 @@ html.menu-document, body.menu-page {
     min-height: 100%;
     overflow-x: hidden;
     overflow-y: auto;
-    touch-action: pan-y;
+    touch-action: pan-y pinch-zoom;
 }
 body.menu-page .full-screen {
     min-height: 100vh;
