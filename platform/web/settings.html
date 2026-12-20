@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body class="menu-body settings-page">
-    <canvas id="menu-canvas"></canvas>
+    <canvas id="menu-canvas" aria-hidden="true"></canvas>
     <div class="full-screen">
         <div class="settings-box">
             <h2>⚙ Settings</h2>
@@ -15,17 +15,17 @@
             <p id="storage-status" role="status" aria-live="polite"
                style="color:#ffcc55;font-size:12px;min-height:16px;margin:0 0 12px;"></p>
             <div class="setting-row">
-                <label>Background Darkness <span class="setting-val" id="v-dark">45%</span></label>
+                <label for="bg-darkness">Background Darkness <span class="setting-val" id="v-dark">45%</span></label>
                 <input type="range" id="bg-darkness" min="0" max="100" value="45"
                        oninput="upd('bg-darkness','v-dark',this.value,'%');window.applyDark(this.value)">
             </div>
             <div class="setting-row">
-                <label>Swipe Sensitivity <span class="setting-val" id="v-sens">50%</span></label>
+                <label for="sensitivity">Swipe Sensitivity <span class="setting-val" id="v-sens">50%</span></label>
                 <input type="range" id="sensitivity" min="0" max="100" value="50"
                        oninput="upd('sensitivity','v-sens',this.value,'%')">
             </div>
             <div class="setting-row">
-                <label>Graphics Quality <span class="setting-val" id="v-gfx">High</span></label>
+                <label for="gfx-quality">Graphics Quality <span class="setting-val" id="v-gfx">High</span></label>
                 <input type="range" id="gfx-quality" min="1" max="3" value="3" step="1"
                        oninput="updGfx(this.value)">
             </div>
