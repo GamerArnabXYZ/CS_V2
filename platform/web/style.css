@@ -115,6 +115,10 @@ body.menu-page .full-screen {
 }
 .minecraft-btn:hover  { filter: brightness(1.25); color: #ffffa0; }
 .minecraft-btn:active { transform: scale(0.94); filter: brightness(0.8); }
+.minecraft-btn:focus-visible {
+    outline: 3px solid #ffff55;
+    outline-offset: 4px;
+}
 
 /* ── Menu button group ──────────────────────────────────────── */
 .menu-btns { display: flex; flex-direction: column; align-items: center; }
