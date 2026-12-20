@@ -1,3 +1,9 @@
+> **Current repository status (verified 20 December 2026):** The active CI version is **3.1.0** (see `platform/android/app/build.gradle` and `.github/workflows/android.yml`). The repository currently contains the paths listed below only where they are present in the checked-in tree. Older changelog and roadmap entries later in this file are historical records; do not assume every roadmap item or historical implementation detail is still current without checking source.
+>
+> **Build/release distinction:** CI can build development APK artifacts without a persistent release keystore. The Android workflow only updates the public `latest` release when its persistent keystore secret is configured. Release signing setup is intentionally deferred until the public-release milestone.
+>
+> **Current collaboration scope:** During the current maintenance pass, restrict changes to non-game systems (home/settings/about UI, navigation, persistence helpers only when safely isolated, platform packaging, documentation, assets, and CI). Do not change engine/gameplay mechanics, gameplay rendering, player controls, obstacle behavior, scoring/game loop, or game callbacks unless the project owner explicitly reopens gameplay work. Never modify the original repository when working in a copied repository.
+
 # CraftSprint.IO Project Mandates
 
 ## Environment Context
