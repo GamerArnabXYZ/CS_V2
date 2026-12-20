@@ -81,6 +81,8 @@ window.addEventListener('resize', function() {
 var activeTouchId = null;
 
 document.addEventListener('touchstart', function(e) {
+    // Swipe gestures belong to the game page; menu pages must keep native touch scrolling.
+    if (!Module.canvas) return;
     if (e.target.tagName === 'INPUT') return;
     if (isGameOver) return;
     if (e.target.tagName === 'BUTTON' || e.target.tagName === 'A') return;
@@ -218,10 +220,9 @@ window.applyDark = function(v) {
 // ── Sequential Panorama Animation ─────────────────────────────
 function initPanorama() {
     var canvas = document.getElementById('menu-canvas');
-    if (!canvas) {
-        window.applyDark(readStorageInt('bg-darkness', 45));
-        return;
-    }
+    // Apply the saved overlay even when the menu canvas is missing or unavailable.
+    window.applyDark(readStorageInt('bg-darkness', 45));
+    if (!canvas) return;
 
     var ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -293,7 +294,6 @@ function initPanorama() {
         else startLoop();
     });
 
-    window.applyDark(readStorageInt('bg-darkness', 45));
     startLoop();
 }
 
