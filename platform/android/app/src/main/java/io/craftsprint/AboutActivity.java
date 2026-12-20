@@ -97,7 +97,7 @@ public class AboutActivity extends Activity {
         col.setBackgroundColor(Color.parseColor("#88000000"));
 
         String[] lines = {
-            "★  CraftSprint.IO  v3.1",
+            "★  CraftSprint.IO  v3.1.0",
             "",
             "The block-world endless runner!",
             "",
