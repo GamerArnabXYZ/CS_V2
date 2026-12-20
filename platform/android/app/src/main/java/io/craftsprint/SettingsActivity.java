@@ -78,7 +78,7 @@ public class SettingsActivity extends Activity {
         } catch (RuntimeException e) {
             mcFont = Typeface.DEFAULT_BOLD;
         }
-        btnBmp = decodeAssetBitmap("button_bg.png");
+        btnBmp = decodeAssetBitmap("button_bg.png", 900, 250);
         panoBmp = decodeAssetBitmap("panorama_bg.jpg");
         panoBmp1 = decodeAssetBitmap("panorama_bg1.jpg");
 
@@ -253,6 +253,26 @@ public class SettingsActivity extends Activity {
     private Bitmap decodeAssetBitmap(String assetName) {
         try (InputStream input = getAssets().open(assetName)) {
             return BitmapFactory.decodeStream(input);
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    // Decode oversized menu textures near their maximum on-screen size to reduce heap use.
+    private Bitmap decodeAssetBitmap(String assetName, int reqWidth, int reqHeight) {
+        try (InputStream input = getAssets().open(assetName)) {
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeStream(input, null, bounds);
+            int sampleSize = 1;
+            while (bounds.outWidth / (sampleSize * 2) >= reqWidth
+                    && bounds.outHeight / (sampleSize * 2) >= reqHeight) {
+                sampleSize *= 2;
+            }
+
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inSampleSize = sampleSize;
+            return BitmapFactory.decodeStream(getAssets().open(assetName), null, options);
         } catch (IOException e) {
             return null;
         }
