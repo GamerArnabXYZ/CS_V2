@@ -236,8 +236,8 @@ function initPanorama() {
     p2.onload = function() { l2 = true; };
     p1.onerror = function() { console.error('Panorama image 1 failed to load'); };
     p2.onerror = function() { console.error('Panorama image 2 failed to load'); };
-    p1.src = 'assets/panorama_bg.png';
-    p2.src = 'assets/panorama_bg1.png';
+    p1.src = 'assets/panorama_bg.jpg';
+    p2.src = 'assets/panorama_bg1.jpg';
 
     function resizeCanvasIfNeeded() {
         var w = Math.max(1, window.innerWidth);

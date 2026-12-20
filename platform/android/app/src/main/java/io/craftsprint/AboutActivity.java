@@ -80,8 +80,8 @@ public class AboutActivity extends Activity {
         } catch (RuntimeException e) {
             mcFont = Typeface.DEFAULT_BOLD;
         }
-        panoBmp = decodeAssetBitmap("panorama_bg.png");
-        panoBmp1 = decodeAssetBitmap("panorama_bg1.png");
+        panoBmp = decodeAssetBitmap("panorama_bg.jpg");
+        panoBmp1 = decodeAssetBitmap("panorama_bg1.jpg");
 
         FrameLayout root = new FrameLayout(this);
         
