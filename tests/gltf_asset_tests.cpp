@@ -90,6 +90,7 @@ void testStaticTriangleExtraction() {
     GltfStaticMeshData mesh;
     char error[160] = {};
     const bool loaded = loadGlbStaticMesh(glb.data(), glb.size(), &mesh, error, sizeof(error));
+    if (!loaded) std::cerr << "[INFO] GLB extraction diagnostic: " << error << "\\n";
     check(loaded, "Embedded GLB triangle geometry loads");
     check(mesh.vertices.size() == 3 && mesh.indices.size() == 3 &&
           mesh.primitives.size() == 1, "Triangle geometry produces one primitive range");
