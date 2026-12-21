@@ -13,6 +13,7 @@ public:
     bool initialize();
     bool upload(const PlayerModelAsset& asset, char* error, std::size_t errorCapacity);
     void draw(const Mat4& viewProjection) const;
+    void draw(const Mat4& viewProjection, const Mat4& model) const;
     void invalidateContext();
     void release();
 
@@ -26,6 +27,7 @@ private:
     GLint positionAttribute;
     GLint uvAttribute;
     GLint viewProjectionUniform;
+    GLint modelUniform;
     GLint textureUniform;
     GLint alphaMaskUniform;
     GLint alphaCutoffUniform;
