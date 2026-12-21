@@ -21,6 +21,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
 import javax.microedition.khronos.egl.EGLConfig;
 import javax.microedition.khronos.opengles.GL10;
 
@@ -29,6 +30,7 @@ public class GameActivity extends Activity {
     static { System.loadLibrary("craftsprint"); }
 
     private native void    surfaceCreated();
+    private native boolean loadPlayerModel(byte[] data);
     private native void    resize(int w, int h);
     private native void    step(float dt);
     private native void    handleSwipe(float dx, float dy);
@@ -97,6 +99,7 @@ public class GameActivity extends Activity {
             private boolean freshRunStarted = false;
             public void onSurfaceCreated(GL10 gl, EGLConfig cfg) {
                 surfaceCreated();
+                loadBundledPlayerModel();
                 SharedPreferences prefs = getSharedPreferences("craftsprint", Context.MODE_PRIVATE);
                 setGraphicsQuality(prefs.getInt("gfx-quality", 3));
                 lastNs = System.nanoTime();
@@ -221,6 +224,21 @@ public class GameActivity extends Activity {
 
         root.addView(gameOverLayout, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
+    }
+
+    // Load the bundled GLB on the GL thread after the context is ready.
+    private void loadBundledPlayerModel() {
+        try (InputStream input = getAssets().open("player/steve.glb");
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[8192];
+            int count;
+            while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+            if (!loadPlayerModel(output.toByteArray())) {
+                android.util.Log.w("CraftSprint", "Bundled Steve model was rejected; cube fallback remains active.");
+            }
+        } catch (Exception error) {
+            android.util.Log.w("CraftSprint", "Unable to read bundled Steve model; cube fallback remains active.", error);
+        }
     }
 
     // ── syncUI ────────────────────────────────────────────────────
