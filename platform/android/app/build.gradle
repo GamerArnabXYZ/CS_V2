@@ -5,7 +5,8 @@ def hasReleaseSigning = releaseKeystorePath != null && !releaseKeystorePath.trim
 def ciVersionCode = project.findProperty('ciVersionCode')
 def ciVersionName = project.findProperty('ciVersionName') ?: '3.1.0'
 
-android {namespace 'io.craftsprint'
+android {
+    namespace 'io.craftsprint'
     compileSdk 34
 
     defaultConfig {
