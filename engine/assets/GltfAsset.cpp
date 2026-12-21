@@ -13,7 +13,7 @@ GltfAssetSummary::GltfAssetSummary()
       textureCount(0), imageCount(0), animationCount(0), skinCount(0),
       hasPosition(false), hasNormal(false), hasTexcoord0(false),
       hasAdditionalTexcoords(false), hasMorphTargets(false),
-      hasDracoCompression(false), hasAlphaMask(false),
+      hasDracoCompression(false), hasAlphaMask(false), hasAlphaBlend(false),
       hasExternalBuffers(false), hasExternalImages(false) {}
 
 void GltfEmbeddedImageData::clear() {
@@ -51,7 +51,6 @@ static cgltf_data* parseValidatedGlb(const void* bytes, std::size_t byteCount,
         setError(error, errorCapacity, "GLB input is required");
         return nullptr;
     }
-
     cgltf_options options = {};
     options.type = cgltf_file_type_glb;
     cgltf_data* data = nullptr;
@@ -60,16 +59,12 @@ static cgltf_data* parseValidatedGlb(const void* bytes, std::size_t byteCount,
         setError(error, errorCapacity, resultMessage(result));
         return nullptr;
     }
-
-    // cgltf_parse reads the GLB container, while cgltf_load_buffers attaches
-    // its embedded BIN chunk to the buffer accessors before data extraction.
     result = cgltf_load_buffers(&options, data, nullptr);
     if (result != cgltf_result_success) {
         setError(error, errorCapacity, resultMessage(result));
         cgltf_free(data);
         return nullptr;
     }
-
     result = cgltf_validate(data);
     if (result != cgltf_result_success) {
         setError(error, errorCapacity, resultMessage(result));
@@ -87,15 +82,16 @@ static void summarize(const cgltf_data* data, GltfAssetSummary* summary) {
     summary->imageCount = data->images_count;
     summary->animationCount = data->animations_count;
     summary->skinCount = data->skins_count;
-
     for (cgltf_size i = 0; i < data->buffers_count; ++i)
         if (data->buffers[i].uri) summary->hasExternalBuffers = true;
     for (cgltf_size i = 0; i < data->images_count; ++i)
         if (data->images[i].uri) summary->hasExternalImages = true;
-    for (cgltf_size i = 0; i < data->materials_count; ++i)
+    for (cgltf_size i = 0; i < data->materials_count; ++i) {
         if (data->materials[i].alpha_mode == cgltf_alpha_mode_mask)
             summary->hasAlphaMask = true;
-
+        else if (data->materials[i].alpha_mode == cgltf_alpha_mode_blend)
+            summary->hasAlphaBlend = true;
+    }
     for (cgltf_size i = 0; i < data->meshes_count; ++i) {
         const cgltf_mesh& mesh = data->meshes[i];
         for (cgltf_size p = 0; p < mesh.primitives_count; ++p) {
@@ -126,14 +122,12 @@ bool inspectGlb(const void* bytes, std::size_t byteCount,
         setError(error, errorCapacity, "Summary output is required");
         return false;
     }
-
     cgltf_data* data = parseValidatedGlb(bytes, byteCount, error, errorCapacity);
     if (!data) return false;
     summarize(data, summary);
     cgltf_free(data);
     return true;
 }
-
 
 bool loadGlbEmbeddedImage(const void* bytes, std::size_t byteCount,
                           std::size_t imageIndex, GltfEmbeddedImageData* image,
@@ -144,7 +138,6 @@ bool loadGlbEmbeddedImage(const void* bytes, std::size_t byteCount,
         setError(error, errorCapacity, "Image output is required");
         return false;
     }
-
     cgltf_data* data = parseValidatedGlb(bytes, byteCount, error, errorCapacity);
     if (!data) return false;
     if (imageIndex >= data->images_count) {
@@ -152,7 +145,6 @@ bool loadGlbEmbeddedImage(const void* bytes, std::size_t byteCount,
         cgltf_free(data);
         return false;
     }
-
     const cgltf_image& source = data->images[imageIndex];
     if (source.uri) {
         setError(error, errorCapacity, "External image URIs are not supported");
@@ -171,7 +163,6 @@ bool loadGlbEmbeddedImage(const void* bytes, std::size_t byteCount,
         cgltf_free(data);
         return false;
     }
-
     const cgltf_buffer_view* view = source.buffer_view;
     const cgltf_buffer* buffer = view->buffer;
     if (view->offset > buffer->size || view->size > buffer->size - view->offset) {
@@ -187,7 +178,6 @@ bool loadGlbEmbeddedImage(const void* bytes, std::size_t byteCount,
     const unsigned char* sourceBytes = view->data
         ? static_cast<const unsigned char*>(view->data)
         : static_cast<const unsigned char*>(buffer->data) + view->offset;
-
     image->mimeType = source.mime_type;
     image->bytes.assign(sourceBytes, sourceBytes + view->size);
     cgltf_free(data);
@@ -236,7 +226,6 @@ static bool appendPrimitive(const cgltf_data* data, const cgltf_node* node,
         cgltf_find_accessor(&primitive, cgltf_attribute_type_normal, 0);
     const cgltf_accessor* texcoords =
         cgltf_find_accessor(&primitive, cgltf_attribute_type_texcoord, 0);
-
     if (!positions || positions->type != cgltf_type_vec3 || positions->count == 0) {
         setError(error, errorCapacity, "Primitive is missing a valid POSITION VEC3 accessor");
         return false;
@@ -254,14 +243,12 @@ static bool appendPrimitive(const cgltf_data* data, const cgltf_node* node,
         setError(error, errorCapacity, "GLB mesh exceeds supported vertex index range");
         return false;
     }
-
     const cgltf_size positionFloats = positions->count * 3;
     std::vector<float> positionData(positionFloats);
     if (cgltf_accessor_unpack_floats(positions, positionData.data(), positionFloats) != positionFloats) {
         setError(error, errorCapacity, "Could not decode POSITION accessor data");
         return false;
     }
-
     std::vector<float> normalData;
     if (normals) {
         normalData.resize(normals->count * 3);
@@ -270,7 +257,6 @@ static bool appendPrimitive(const cgltf_data* data, const cgltf_node* node,
             return false;
         }
     }
-
     std::vector<float> uvData;
     if (texcoords) {
         uvData.resize(texcoords->count * 2);
@@ -279,14 +265,12 @@ static bool appendPrimitive(const cgltf_data* data, const cgltf_node* node,
             return false;
         }
     }
-
     cgltf_float world[16];
     if (node) cgltf_node_transform_world(node, world);
     else {
         std::memset(world, 0, sizeof(world));
         world[0]=world[5]=world[10]=world[15]=1.0f;
     }
-
     const unsigned int baseVertex = static_cast<unsigned int>(output->vertices.size());
     for (cgltf_size i = 0; i < positions->count; ++i) {
         GltfStaticVertex vertex = {};
@@ -299,13 +283,11 @@ static bool appendPrimitive(const cgltf_data* data, const cgltf_node* node,
         }
         output->vertices.push_back(vertex);
     }
-
     GltfPrimitiveRange range;
     range.firstIndex = output->indices.size();
     range.materialIndex = primitive.material
         ? cgltf_material_index(data, primitive.material)
         : static_cast<std::size_t>(-1);
-
     if (primitive.indices) {
         const cgltf_size count = primitive.indices->count;
         std::vector<cgltf_uint> unpacked(count);
@@ -325,7 +307,6 @@ static bool appendPrimitive(const cgltf_data* data, const cgltf_node* node,
         for (cgltf_size i = 0; i < positions->count; ++i)
             output->indices.push_back(baseVertex + static_cast<unsigned int>(i));
     }
-
     range.indexCount = output->indices.size() - range.firstIndex;
     if (range.indexCount % 3 != 0) {
         setError(error, errorCapacity, "Triangle-list index count is not divisible by three");
@@ -344,10 +325,8 @@ bool loadGlbStaticMesh(const void* bytes, std::size_t byteCount,
         setError(error, errorCapacity, "Mesh output is required");
         return false;
     }
-
     cgltf_data* data = parseValidatedGlb(bytes, byteCount, error, errorCapacity);
     if (!data) return false;
-
     for (cgltf_size i = 0; i < data->buffers_count; ++i) {
         if (!data->buffers[i].data && data->buffers[i].size > 0) {
             setError(error, errorCapacity, "GLB buffer data is unavailable or external");
@@ -356,7 +335,6 @@ bool loadGlbStaticMesh(const void* bytes, std::size_t byteCount,
             return false;
         }
     }
-
     for (cgltf_size n = 0; n < data->nodes_count; ++n) {
         const cgltf_node* node = &data->nodes[n];
         if (!node->mesh) continue;
@@ -369,7 +347,6 @@ bool loadGlbStaticMesh(const void* bytes, std::size_t byteCount,
             }
         }
     }
-
     cgltf_free(data);
     if (mesh->vertices.empty() || mesh->indices.empty()) {
         setError(error, errorCapacity, "GLB contains no supported triangle mesh");
