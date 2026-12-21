@@ -25,10 +25,11 @@ const char* FRAGMENT_SHADER =
     "precision mediump float;"
     "uniform sampler2D uTexture;"
     "uniform float uAlphaMask;"
+    "uniform float uAlphaCutoff;"
     "varying vec2 vUv;"
     "void main(){"
     "  vec4 texel = texture2D(uTexture, vUv);"
-    "  if (uAlphaMask > 0.5 && texel.a < 0.5) discard;"
+    "  if (uAlphaMask > 0.5 && texel.a < uAlphaCutoff) discard;"
     "  gl_FragColor = texel;"
     "}";
 
@@ -61,8 +62,8 @@ GLuint compileShader(GLenum type, const char* source, char* error, std::size_t c
 TexturedMeshRenderer::TexturedMeshRenderer()
     : program(0), vertexBuffer(0), indexBuffer(0), texture(0),
       positionAttribute(-1), uvAttribute(-1), viewProjectionUniform(-1),
-      textureUniform(-1), alphaMaskUniform(-1), indexCount(0),
-      alphaMasked(false), ready(false) {}
+      textureUniform(-1), alphaMaskUniform(-1), alphaCutoffUniform(-1), indexCount(0),
+      alphaMasked(false), assetAlphaCutoff(0.5f), ready(false) {}
 
 bool TexturedMeshRenderer::initialize() {
     // Context recreation invalidates old names; never delete them in the new context.
@@ -108,8 +109,9 @@ bool TexturedMeshRenderer::initialize() {
     viewProjectionUniform = glGetUniformLocation(program, "uViewProjection");
     textureUniform = glGetUniformLocation(program, "uTexture");
     alphaMaskUniform = glGetUniformLocation(program, "uAlphaMask");
+    alphaCutoffUniform = glGetUniformLocation(program, "uAlphaCutoff");
     if (positionAttribute < 0 || uvAttribute < 0 || viewProjectionUniform < 0 ||
-        textureUniform < 0 || alphaMaskUniform < 0) {
+        textureUniform < 0 || alphaMaskUniform < 0 || alphaCutoffUniform < 0) {
         release();
         return false;
     }
@@ -200,6 +202,7 @@ bool TexturedMeshRenderer::upload(const PlayerModelAsset& asset,
 
     indexCount = static_cast<GLsizei>(indices.size());
     alphaMasked = asset.alphaMasked;
+    assetAlphaCutoff = asset.alphaCutoff;
     return true;
 }
 
@@ -210,6 +213,7 @@ void TexturedMeshRenderer::draw(const Mat4& viewProjection) const {
     glUniformMatrix4fv(viewProjectionUniform, 1, GL_FALSE, viewProjection.m);
     glUniform1i(textureUniform, 0);
     glUniform1f(alphaMaskUniform, alphaMasked ? 1.0f : 0.0f);
+    glUniform1f(alphaCutoffUniform, assetAlphaCutoff);
 
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, texture);
@@ -231,7 +235,7 @@ void TexturedMeshRenderer::invalidateContext() {
     // Do not call glDelete* here: this is also used after context loss.
     program = vertexBuffer = indexBuffer = texture = 0;
     positionAttribute = uvAttribute = -1;
-    viewProjectionUniform = textureUniform = alphaMaskUniform = -1;
+    viewProjectionUniform = textureUniform = alphaMaskUniform = alphaCutoffUniform = -1;
     indexCount = 0;
     ready = false;
 }
