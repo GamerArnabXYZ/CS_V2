@@ -30,9 +30,10 @@ bool loadPlayerModelAsset(const void* bytes, std::size_t byteCount,
     GltfAssetSummary summary;
     if (!inspectGlb(bytes, byteCount, &summary, error, errorCapacity)) return false;
     if (summary.imageCount != 1 || summary.hasExternalImages ||
-        summary.hasExternalBuffers || !summary.hasAlphaMask) {
+        summary.hasExternalBuffers || !summary.hasAlphaMask ||
+        summary.hasAlphaBlend) {
         setPlayerAssetError(error, errorCapacity,
-            "Player GLB must contain one embedded image, embedded geometry, and alpha-mask material");
+            "Player GLB must contain one embedded PNG image and alpha-mask materials only");
         return false;
     }
     if (summary.animationCount != 0 || summary.skinCount != 0) {
@@ -45,7 +46,6 @@ bool loadPlayerModelAsset(const void* bytes, std::size_t byteCount,
         asset->clear();
         return false;
     }
-
     GltfEmbeddedImageData embedded;
     if (!loadGlbEmbeddedImage(bytes, byteCount, 0, &embedded, error, errorCapacity)) {
         asset->clear();
@@ -61,7 +61,6 @@ bool loadPlayerModelAsset(const void* bytes, std::size_t byteCount,
         asset->clear();
         return false;
     }
-
     asset->alphaMasked = true;
     return true;
 }
