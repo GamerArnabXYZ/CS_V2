@@ -1,4 +1,8 @@
 #include "engine/assets/GltfAsset.hpp"
+#include "engine/assets/PlayerModelAsset.hpp"
+
+#include <fstream>
+#include <iterator>
 
 #include <cstdint>
 #include <cstring>
@@ -119,11 +123,40 @@ void testEmbeddedImageExtraction() {
           image.bytes.empty(), "Out-of-range image index is rejected and output cleared");
 }
 
+
+void testLegacyTexturedPlayerModels() {
+    const char* names[] = {"steve.glb", "alex.glb"};
+    for (std::size_t i = 0; i < sizeof(names) / sizeof(names[0]); ++i) {
+        const std::string path = std::string(CRAFTSPRINT_SOURCE_DIR) +
+                                 "/assets/player/" + names[i];
+        std::ifstream input(path.c_str(), std::ios::binary);
+        const std::vector<unsigned char> bytes(
+            (std::istreambuf_iterator<char>(input)),
+            std::istreambuf_iterator<char>());
+        check(!bytes.empty(), "Legacy player GLB fixture opens");
+        PlayerModelAsset asset;
+        char error[192] = {};
+        const bool loaded = !bytes.empty() &&
+            loadPlayerModelAsset(bytes.data(), bytes.size(), &asset, error, sizeof(error));
+        if (!loaded) std::cerr << "[INFO] Player asset load: " << names[i]
+                               << ": " << error << "\n";
+        check(loaded, "Legacy player GLB loads as textured CPU asset");
+        check(asset.mesh.vertices.size() > 0 && asset.mesh.indices.size() > 0 &&
+              asset.mesh.primitives.size() == 12,
+              "Legacy player retains all twelve mesh primitives");
+        check(asset.skin.width == 64 && asset.skin.height == 64 &&
+              asset.skin.pixels.size() == 64u * 64u * 4u,
+              "Legacy player skin decodes to RGBA8");
+        check(asset.alphaMasked, "Legacy player alpha-mask material is preserved");
+    }
+}
+
 } // namespace
 
 int main() {
     testGltfInspection();
     testStaticTriangleExtraction();
     testEmbeddedImageExtraction();
+    testLegacyTexturedPlayerModels();
     return failures == 0 ? 0 : 1;
 }
