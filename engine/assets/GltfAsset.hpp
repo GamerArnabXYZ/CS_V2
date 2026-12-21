@@ -21,6 +21,9 @@ struct GltfAssetSummary {
     bool hasMorphTargets;
     bool hasDracoCompression;
     bool hasAlphaMask;
+    bool hasAlphaOpaque;
+    bool hasMultipleAlphaCutoffs;
+    float alphaCutoff;
     bool hasAlphaBlend;
     bool hasExternalBuffers;
     bool hasExternalImages;

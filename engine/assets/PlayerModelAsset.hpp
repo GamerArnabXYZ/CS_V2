@@ -9,6 +9,7 @@ struct PlayerModelAsset {
     GltfStaticMeshData mesh;
     DecodedImageRGBA skin;
     bool alphaMasked;
+    float alphaCutoff;
 
     PlayerModelAsset();
     void clear();
