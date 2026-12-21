@@ -101,10 +101,29 @@ void testStaticTriangleExtraction() {
           "Missing normals receive a safe default");
 }
 
+
+void testEmbeddedImageExtraction() {
+    const std::vector<unsigned char> png = {0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a};
+    const std::string json =
+        "{\"asset\":{\"version\":\"2.0\"},"
+        "\"images\":[{\"bufferView\":0,\"mimeType\":\"image/png\"}],"
+        "\"buffers\":[{\"byteLength\":8}],"
+        "\"bufferViews\":[{\"buffer\":0,\"byteLength\":8}]}";
+    const std::vector<unsigned char> glb = makeGlb(json, png);
+    GltfEmbeddedImageData image;
+    char error[160] = {};
+    const bool loaded = loadGlbEmbeddedImage(glb.data(), glb.size(), 0, &image, error, sizeof(error));
+    check(loaded && image.mimeType == "image/png" && image.bytes == png,
+          "Embedded PNG image bytes and MIME type are extracted exactly");
+    check(!loadGlbEmbeddedImage(glb.data(), glb.size(), 1, &image, error, sizeof(error)) &&
+          image.bytes.empty(), "Out-of-range image index is rejected and output cleared");
+}
+
 } // namespace
 
 int main() {
     testGltfInspection();
     testStaticTriangleExtraction();
+    testEmbeddedImageExtraction();
     return failures == 0 ? 0 : 1;
 }

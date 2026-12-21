@@ -2,6 +2,7 @@
 #define CRAFTSPRINT_GLTF_ASSET_HPP
 
 #include <cstddef>
+#include <string>
 #include <vector>
 
 struct GltfAssetSummary {
@@ -38,6 +39,13 @@ struct GltfPrimitiveRange {
     std::size_t materialIndex;
 };
 
+struct GltfEmbeddedImageData {
+    std::string mimeType;
+    std::vector<unsigned char> bytes;
+
+    void clear();
+};
+
 struct GltfStaticMeshData {
     std::vector<GltfStaticVertex> vertices;
     std::vector<unsigned int> indices;
@@ -45,6 +53,12 @@ struct GltfStaticMeshData {
 
     void clear();
 };
+
+// Copies one embedded GLB image (PNG/JPEG) without decoding or uploading it.
+// External image URIs and unsupported MIME types are rejected explicitly.
+bool loadGlbEmbeddedImage(const void* bytes, std::size_t byteCount,
+                          std::size_t imageIndex, GltfEmbeddedImageData* image,
+                          char* error, std::size_t errorCapacity);
 
 // Parses and validates a GLB 2.0 byte buffer without loading external files.
 bool inspectGlb(const void* bytes, std::size_t byteCount,
