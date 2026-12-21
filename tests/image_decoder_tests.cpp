@@ -1,0 +1,64 @@
+#include "engine/assets/ImageDecoder.hpp"
+
+#include <cstdio>
+#include <vector>
+
+namespace {
+int failures = 0;
+
+void check(bool condition, const char* message) {
+    if (!condition) {
+        std::fprintf(stderr, "FAIL: %s\n", message);
+        ++failures;
+    }
+}
+
+void testPngRgbaDecode() {
+    // A valid 2x2 RGBA PNG: red, half-alpha green, blue, transparent white.
+    const unsigned char png[] = {
+        0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,
+        0x00,0x00,0x00,0x0d,0x49,0x48,0x44,0x52,
+        0x00,0x00,0x00,0x02,0x00,0x00,0x00,0x02,
+        0x08,0x06,0x00,0x00,0x00,0x72,0xb6,0x0d,0x24,
+        0x00,0x00,0x00,0x15,0x49,0x44,0x41,0x54,
+        0x78,0x9c,0x63,0xf8,0xcf,0xc0,0xf0,0x1f,
+        0x08,0x1b,0x18,0x80,0x34,0x08,0x30,0x00,
+        0x43,0xd3,0x08,0x79,0xc9,0x15,0x1c,0x0f,
+        0x00,0x00,0x00,0x00,0x49,0x45,0x4e,0x44,
+        0xae,0x42,0x60,0x82
+    };
+    DecodedImageRGBA image;
+    char error[160] = {};
+    const bool decoded = decodePngRgba(png, sizeof(png), &image, error, sizeof(error));
+    check(decoded, "Valid PNG decodes");
+    check(image.width == 2 && image.height == 2, "PNG dimensions are preserved");
+    check(image.pixels.size() == 16, "PNG output is tightly packed RGBA8");
+    if (image.pixels.size() == 16) {
+        check(image.pixels[0] == 255 && image.pixels[1] == 0 &&
+              image.pixels[2] == 0 && image.pixels[3] == 255,
+              "First pixel RGBA channels are preserved");
+        check(image.pixels[7] == 128, "PNG alpha channel is preserved");
+        check(image.pixels[11] == 255, "Blue pixel alpha is preserved");
+        check(image.pixels[15] == 0, "Transparent pixel alpha is preserved");
+    }
+}
+
+void testInvalidInputClearsOutput() {
+    DecodedImageRGBA image;
+    image.width = 10;
+    image.height = 10;
+    image.pixels.push_back(42);
+    char error[160] = {};
+    check(!decodePngRgba(nullptr, 0, &image, error, sizeof(error)),
+          "Null PNG input is rejected");
+    check(image.width == 0 && image.height == 0 && image.pixels.empty(),
+          "Failed decode clears previous output");
+    check(error[0] != '\0', "Decode failure provides a diagnostic");
+}
+}
+
+int main() {
+    testPngRgbaDecode();
+    testInvalidInputClearsOutput();
+    return failures == 0 ? 0 : 1;
+}
