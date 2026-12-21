@@ -13,7 +13,8 @@ GltfAssetSummary::GltfAssetSummary()
       textureCount(0), imageCount(0), animationCount(0), skinCount(0),
       hasPosition(false), hasNormal(false), hasTexcoord0(false),
       hasAdditionalTexcoords(false), hasMorphTargets(false),
-      hasDracoCompression(false), hasAlphaMask(false), hasAlphaBlend(false),
+      hasDracoCompression(false), hasAlphaMask(false), hasAlphaOpaque(false),
+      hasMultipleAlphaCutoffs(false), alphaCutoff(0.5f), hasAlphaBlend(false),
       hasExternalBuffers(false), hasExternalImages(false) {}
 
 void GltfEmbeddedImageData::clear() {
@@ -87,10 +88,17 @@ static void summarize(const cgltf_data* data, GltfAssetSummary* summary) {
     for (cgltf_size i = 0; i < data->images_count; ++i)
         if (data->images[i].uri) summary->hasExternalImages = true;
     for (cgltf_size i = 0; i < data->materials_count; ++i) {
-        if (data->materials[i].alpha_mode == cgltf_alpha_mode_mask)
+        const cgltf_material& material = data->materials[i];
+        if (material.alpha_mode == cgltf_alpha_mode_mask) {
+            if (!summary->hasAlphaMask) summary->alphaCutoff = material.alpha_cutoff;
+            else if (std::fabs(summary->alphaCutoff - material.alpha_cutoff) > 0.00001f)
+                summary->hasMultipleAlphaCutoffs = true;
             summary->hasAlphaMask = true;
-        else if (data->materials[i].alpha_mode == cgltf_alpha_mode_blend)
+        } else if (material.alpha_mode == cgltf_alpha_mode_blend) {
             summary->hasAlphaBlend = true;
+        } else {
+            summary->hasAlphaOpaque = true;
+        }
     }
     for (cgltf_size i = 0; i < data->meshes_count; ++i) {
         const cgltf_mesh& mesh = data->meshes[i];
