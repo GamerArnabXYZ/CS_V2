@@ -15,6 +15,13 @@ bool PlayerModelRuntime::load(const void* bytes, std::size_t byteCount,
         return false;
     }
 
+    // Keep this guard even though the asset loader currently rejects empty meshes.
+    if (candidate.mesh.vertices.empty()) {
+        if (error && errorCapacity)
+            std::snprintf(error, errorCapacity, "%s", "Player model contains no vertices");
+        return false;
+    }
+
     // Normalize Blockbench exports to a consistent 1.6-unit player height.
     float minX = candidate.mesh.vertices[0].position[0], maxX = minX;
     float minY = candidate.mesh.vertices[0].position[1], maxY = minY;
