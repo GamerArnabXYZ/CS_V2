@@ -16,6 +16,11 @@ GltfAssetSummary::GltfAssetSummary()
       hasDracoCompression(false), hasAlphaMask(false),
       hasExternalBuffers(false), hasExternalImages(false) {}
 
+void GltfEmbeddedImageData::clear() {
+    mimeType.clear();
+    bytes.clear();
+}
+
 void GltfStaticMeshData::clear() {
     vertices.clear();
     indices.clear();
@@ -125,6 +130,66 @@ bool inspectGlb(const void* bytes, std::size_t byteCount,
     cgltf_data* data = parseValidatedGlb(bytes, byteCount, error, errorCapacity);
     if (!data) return false;
     summarize(data, summary);
+    cgltf_free(data);
+    return true;
+}
+
+
+bool loadGlbEmbeddedImage(const void* bytes, std::size_t byteCount,
+                          std::size_t imageIndex, GltfEmbeddedImageData* image,
+                          char* error, std::size_t errorCapacity) {
+    if (image) image->clear();
+    setError(error, errorCapacity, "");
+    if (!image) {
+        setError(error, errorCapacity, "Image output is required");
+        return false;
+    }
+
+    cgltf_data* data = parseValidatedGlb(bytes, byteCount, error, errorCapacity);
+    if (!data) return false;
+    if (imageIndex >= data->images_count) {
+        setError(error, errorCapacity, "GLB image index is out of range");
+        cgltf_free(data);
+        return false;
+    }
+
+    const cgltf_image& source = data->images[imageIndex];
+    if (source.uri) {
+        setError(error, errorCapacity, "External image URIs are not supported");
+        cgltf_free(data);
+        return false;
+    }
+    if (!source.buffer_view || !source.buffer_view->buffer) {
+        setError(error, errorCapacity, "GLB image has no embedded buffer view");
+        cgltf_free(data);
+        return false;
+    }
+    if (!source.mime_type ||
+        (std::strcmp(source.mime_type, "image/png") != 0 &&
+         std::strcmp(source.mime_type, "image/jpeg") != 0)) {
+        setError(error, errorCapacity, "Only embedded PNG and JPEG images are supported");
+        cgltf_free(data);
+        return false;
+    }
+
+    const cgltf_buffer_view* view = source.buffer_view;
+    const cgltf_buffer* buffer = view->buffer;
+    if (view->offset > buffer->size || view->size > buffer->size - view->offset) {
+        setError(error, errorCapacity, "Embedded image buffer view is out of bounds");
+        cgltf_free(data);
+        return false;
+    }
+    const unsigned char* sourceBytes = view->data
+        ? static_cast<const unsigned char*>(view->data)
+        : static_cast<const unsigned char*>(buffer->data) + view->offset;
+    if (!sourceBytes || view->size == 0) {
+        setError(error, errorCapacity, "Embedded image data is empty or unavailable");
+        cgltf_free(data);
+        return false;
+    }
+
+    image->mimeType = source.mime_type;
+    image->bytes.assign(sourceBytes, sourceBytes + view->size);
     cgltf_free(data);
     return true;
 }
