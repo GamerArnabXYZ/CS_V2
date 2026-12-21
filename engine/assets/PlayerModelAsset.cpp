@@ -9,12 +9,13 @@ void setPlayerAssetError(char* output, std::size_t capacity, const char* message
 }
 }
 
-PlayerModelAsset::PlayerModelAsset() : alphaMasked(false) {}
+PlayerModelAsset::PlayerModelAsset() : alphaMasked(false), alphaCutoff(0.5f) {}
 
 void PlayerModelAsset::clear() {
     mesh.clear();
     skin.clear();
     alphaMasked = false;
+    alphaCutoff = 0.5f;
 }
 
 bool loadPlayerModelAsset(const void* bytes, std::size_t byteCount,
@@ -31,7 +32,8 @@ bool loadPlayerModelAsset(const void* bytes, std::size_t byteCount,
     if (!inspectGlb(bytes, byteCount, &summary, error, errorCapacity)) return false;
     if (summary.imageCount != 1 || summary.hasExternalImages ||
         summary.hasExternalBuffers || !summary.hasAlphaMask ||
-        summary.hasAlphaBlend) {
+        summary.hasAlphaBlend || summary.hasAlphaOpaque ||
+        summary.hasMultipleAlphaCutoffs) {
         setPlayerAssetError(error, errorCapacity,
             "Player GLB must contain one embedded PNG image and alpha-mask materials only");
         return false;
@@ -62,5 +64,6 @@ bool loadPlayerModelAsset(const void* bytes, std::size_t byteCount,
         return false;
     }
     asset->alphaMasked = true;
+    asset->alphaCutoff = summary.alphaCutoff;
     return true;
 }
