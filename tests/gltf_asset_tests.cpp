@@ -32,11 +32,9 @@ std::vector<unsigned char> makeGlb(const std::string& json,
     while ((paddedJson.size() & 3u) != 0u) paddedJson.push_back(' ');
     std::vector<unsigned char> paddedBinary = binary;
     while ((paddedBinary.size() & 3u) != 0u) paddedBinary.push_back(0);
-
     const std::uint32_t jsonChunk = static_cast<std::uint32_t>(paddedJson.size());
     const std::uint32_t binChunk = static_cast<std::uint32_t>(paddedBinary.size());
     const std::uint32_t total = 12u + 8u + jsonChunk + (binChunk ? 8u + binChunk : 0u);
-
     std::vector<unsigned char> bytes;
     appendU32(bytes, 0x46546c67u);
     appendU32(bytes, 2u);
@@ -68,6 +66,14 @@ void testGltfInspection() {
           summary.nodeCount == 1 && summary.meshCount == 0 && error[0] == '\0',
           "GLB 2.0 metadata parses and validates");
 
+    const std::string mixedMaterials =
+        "{\"asset\":{\"version\":\"2.0\"},"
+        "\"materials\":[{\"alphaMode\":\"MASK\"},{\"alphaMode\":\"BLEND\"}]}";
+    const std::vector<unsigned char> mixed = makeGlb(mixedMaterials);
+    check(inspectGlb(mixed.data(), mixed.size(), &summary, error, sizeof(error)) &&
+          summary.hasAlphaMask && summary.hasAlphaBlend,
+          "GLB inspection detects mixed MASK and BLEND materials");
+
     const unsigned char invalid[] = {'n', 'o', 'p', 'e'};
     check(!inspectGlb(invalid, sizeof(invalid), &summary, error, sizeof(error)) &&
           error[0] != '\0', "Truncated/non-GLB input is rejected with a diagnostic");
@@ -80,7 +86,6 @@ void testStaticTriangleExtraction() {
     const float values[] = {0.0f,0.0f,0.0f, 1.0f,0.0f,0.0f, 0.0f,1.0f,0.0f};
     for (std::size_t i = 0; i < sizeof(values)/sizeof(values[0]); ++i)
         appendFloat(binary, values[i]);
-
     const std::string json =
         "{\"asset\":{\"version\":\"2.0\"},\"scene\":0,"
         "\"scenes\":[{\"nodes\":[0]}],"
@@ -94,7 +99,7 @@ void testStaticTriangleExtraction() {
     GltfStaticMeshData mesh;
     char error[160] = {};
     const bool loaded = loadGlbStaticMesh(glb.data(), glb.size(), &mesh, error, sizeof(error));
-    if (!loaded) std::cerr << "[INFO] GLB extraction diagnostic: " << error << "\\n";
+    if (!loaded) std::cerr << "[INFO] GLB extraction diagnostic: " << error << "\n";
     check(loaded, "Embedded GLB triangle geometry loads");
     check(mesh.vertices.size() == 3 && mesh.indices.size() == 3 &&
           mesh.primitives.size() == 1, "Triangle geometry produces one primitive range");
@@ -104,7 +109,6 @@ void testStaticTriangleExtraction() {
     check(mesh.vertices.size() == 3 && mesh.vertices[0].normal[1] == 1.0f,
           "Missing normals receive a safe default");
 }
-
 
 void testEmbeddedImageExtraction() {
     const std::vector<unsigned char> png = {0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a};
@@ -123,7 +127,6 @@ void testEmbeddedImageExtraction() {
           image.bytes.empty(), "Out-of-range image index is rejected and output cleared");
 }
 
-
 void testLegacyTexturedPlayerModels() {
     const char* names[] = {"steve.glb", "alex.glb"};
     for (std::size_t i = 0; i < sizeof(names) / sizeof(names[0]); ++i) {
@@ -131,8 +134,7 @@ void testLegacyTexturedPlayerModels() {
                                  "/assets/player/" + names[i];
         std::ifstream input(path.c_str(), std::ios::binary);
         const std::vector<unsigned char> bytes(
-            (std::istreambuf_iterator<char>(input)),
-            std::istreambuf_iterator<char>());
+            (std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
         check(!bytes.empty(), "Legacy player GLB fixture opens");
         PlayerModelAsset asset;
         char error[192] = {};
@@ -150,7 +152,6 @@ void testLegacyTexturedPlayerModels() {
         check(asset.alphaMasked, "Legacy player alpha-mask material is preserved");
     }
 }
-
 } // namespace
 
 int main() {
