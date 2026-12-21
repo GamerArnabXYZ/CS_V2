@@ -21,6 +21,7 @@ struct GltfAssetSummary {
     bool hasMorphTargets;
     bool hasDracoCompression;
     bool hasAlphaMask;
+    bool hasAlphaBlend;
     bool hasExternalBuffers;
     bool hasExternalImages;
 
@@ -54,19 +55,13 @@ struct GltfStaticMeshData {
     void clear();
 };
 
-// Copies one embedded GLB image (PNG/JPEG) without decoding or uploading it.
-// External image URIs and unsupported MIME types are rejected explicitly.
 bool loadGlbEmbeddedImage(const void* bytes, std::size_t byteCount,
                           std::size_t imageIndex, GltfEmbeddedImageData* image,
                           char* error, std::size_t errorCapacity);
 
-// Parses and validates a GLB 2.0 byte buffer without loading external files.
 bool inspectGlb(const void* bytes, std::size_t byteCount,
                 GltfAssetSummary* summary, char* error, std::size_t errorCapacity);
 
-// Extracts triangle-list geometry from embedded GLB buffers and flattens node
-// transforms. Missing normals/UVs receive safe defaults. Textures/material
-// decoding and animated/skinned meshes are intentionally separate stages.
 bool loadGlbStaticMesh(const void* bytes, std::size_t byteCount,
                        GltfStaticMeshData* mesh, char* error,
                        std::size_t errorCapacity);
