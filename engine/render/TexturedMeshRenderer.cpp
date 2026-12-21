@@ -15,9 +15,10 @@ const char* VERTEX_SHADER =
     "attribute vec3 aPosition;"
     "attribute vec2 aUv;"
     "uniform mat4 uViewProjection;"
+    "uniform mat4 uModel;"
     "varying vec2 vUv;"
     "void main(){"
-    "  gl_Position = uViewProjection * vec4(aPosition, 1.0);"
+    "  gl_Position = uViewProjection * uModel * vec4(aPosition, 1.0);"
     "  vUv = aUv;"
     "}";
 
@@ -61,7 +62,7 @@ GLuint compileShader(GLenum type, const char* source, char* error, std::size_t c
 
 TexturedMeshRenderer::TexturedMeshRenderer()
     : program(0), vertexBuffer(0), indexBuffer(0), texture(0),
-      positionAttribute(-1), uvAttribute(-1), viewProjectionUniform(-1),
+      positionAttribute(-1), uvAttribute(-1), viewProjectionUniform(-1), modelUniform(-1),
       textureUniform(-1), alphaMaskUniform(-1), alphaCutoffUniform(-1), indexCount(0),
       alphaMasked(false), assetAlphaCutoff(0.5f), ready(false) {}
 
@@ -107,11 +108,12 @@ bool TexturedMeshRenderer::initialize() {
     positionAttribute = glGetAttribLocation(program, "aPosition");
     uvAttribute = glGetAttribLocation(program, "aUv");
     viewProjectionUniform = glGetUniformLocation(program, "uViewProjection");
+    modelUniform = glGetUniformLocation(program, "uModel");
     textureUniform = glGetUniformLocation(program, "uTexture");
     alphaMaskUniform = glGetUniformLocation(program, "uAlphaMask");
     alphaCutoffUniform = glGetUniformLocation(program, "uAlphaCutoff");
     if (positionAttribute < 0 || uvAttribute < 0 || viewProjectionUniform < 0 ||
-        textureUniform < 0 || alphaMaskUniform < 0 || alphaCutoffUniform < 0) {
+        textureUniform < 0 || modelUniform < 0 || alphaMaskUniform < 0 || alphaCutoffUniform < 0) {
         release();
         return false;
     }
@@ -207,10 +209,16 @@ bool TexturedMeshRenderer::upload(const PlayerModelAsset& asset,
 }
 
 void TexturedMeshRenderer::draw(const Mat4& viewProjection) const {
+    Mat4 identity;
+    draw(viewProjection, identity);
+}
+
+void TexturedMeshRenderer::draw(const Mat4& viewProjection, const Mat4& model) const {
     if (!ready || !vertexBuffer || !indexBuffer || !texture || indexCount <= 0) return;
 
     glUseProgram(program);
     glUniformMatrix4fv(viewProjectionUniform, 1, GL_FALSE, viewProjection.m);
+    glUniformMatrix4fv(modelUniform, 1, GL_FALSE, model.m);
     glUniform1i(textureUniform, 0);
     glUniform1f(alphaMaskUniform, alphaMasked ? 1.0f : 0.0f);
     glUniform1f(alphaCutoffUniform, assetAlphaCutoff);
@@ -235,7 +243,7 @@ void TexturedMeshRenderer::invalidateContext() {
     // Do not call glDelete* here: this is also used after context loss.
     program = vertexBuffer = indexBuffer = texture = 0;
     positionAttribute = uvAttribute = -1;
-    viewProjectionUniform = textureUniform = alphaMaskUniform = alphaCutoffUniform = -1;
+    viewProjectionUniform = modelUniform = textureUniform = alphaMaskUniform = alphaCutoffUniform = -1;
     indexCount = 0;
     ready = false;
 }
