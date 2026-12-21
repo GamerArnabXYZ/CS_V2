@@ -2,6 +2,7 @@
 #include <jni.h>
 #include <android/log.h>
 #include <mutex>
+#include <vector>
 #endif
 
 #include "engine/core/Engine.hpp"
@@ -18,6 +19,21 @@ Java_io_craftsprint_GameActivity_surfaceCreated(JNIEnv*, jobject) {
     std::lock_guard<std::mutex> lock(gEngineMutex);
     if (!gEngine) gEngine = new Engine();
     gEngine->surfaceCreated();
+}
+
+JNIEXPORT jboolean JNICALL
+Java_io_craftsprint_GameActivity_loadPlayerModel(JNIEnv* env, jobject, jbyteArray data) {
+    if (!data) return JNI_FALSE;
+    const jsize length = env->GetArrayLength(data);
+    if (length <= 0) return JNI_FALSE;
+    jbyte* bytes = env->GetByteArrayElements(data, nullptr);
+    if (!bytes) return JNI_FALSE;
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    char error[256] = {};
+    bool loaded = gEngine && gEngine->loadPlayerModel(bytes, (std::size_t)length, error, sizeof(error));
+    env->ReleaseByteArrayElements(data, bytes, JNI_ABORT);
+    if (!loaded) __android_log_print(ANDROID_LOG_WARN, "CraftSprint", "Player GLB load failed: %s", error);
+    return loaded ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT void JNICALL
@@ -118,6 +134,8 @@ Java_io_craftsprint_GameActivity_setGraphicsQuality(JNIEnv*, jobject, jint quali
 #include <emscripten.h>
 #include <emscripten/html5.h>
 #include <GLES2/gl2.h>
+#include <cstdio>
+#include <vector>
 
 static Engine* emEngine     = nullptr;
 static EMSCRIPTEN_WEBGL_CONTEXT_HANDLE webglCtx = 0;
@@ -255,6 +273,22 @@ EMSCRIPTEN_KEEPALIVE void start_game() {
 
     if (!emEngine) emEngine = new Engine();
     emEngine->init(canvasPixelW, canvasPixelH);
+    // The GLB is embedded by Emscripten so the web build needs no extra network request.
+    FILE* modelFile = std::fopen("/assets/player/steve.glb", "rb");
+    if (modelFile) {
+        std::fseek(modelFile, 0, SEEK_END);
+        long modelSize = std::ftell(modelFile);
+        std::rewind(modelFile);
+        if (modelSize > 0 && modelSize <= 16 * 1024 * 1024) {
+            std::vector<unsigned char> modelBytes((std::size_t)modelSize);
+            if (std::fread(modelBytes.data(), 1, modelBytes.size(), modelFile) == modelBytes.size()) {
+                char error[256] = {};
+                if (!emEngine->loadPlayerModel(modelBytes.data(), modelBytes.size(), error, sizeof(error)))
+                    std::fprintf(stderr, "CraftSprint: Web player GLB load failed: %s\\n", error);
+            }
+        }
+        std::fclose(modelFile);
+    }
 
     if (!loopStarted) {
         // Return to C++ so we can safely pause immediately if startup happened in a hidden tab.

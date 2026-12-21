@@ -16,6 +16,11 @@ void Engine::setGraphicsQuality(int quality) {
     graphicsQuality = quality;
 }
 
+bool Engine::loadPlayerModel(const void* bytes, std::size_t byteCount,
+                             char* error, std::size_t errorCapacity) {
+    return playerModel.load(bytes, byteCount, error, errorCapacity);
+}
+
 void Engine::surfaceCreated() {
     // Called only when the platform creates or recreates the GL context.
     if (!randomSeeded) {
@@ -23,6 +28,7 @@ void Engine::surfaceCreated() {
         randomSeeded = true;
     }
     renderer.init();
+    playerModel.surfaceCreated();
 }
 
 void Engine::resize(int width, int height) {
@@ -299,7 +305,8 @@ void Engine::render() {
         renderer.addCubeToBatch(p.pos, {0.18f, 0.18f, 0.18f}, fadedCol);
     }
 
-    // Player model: Steve (2 cubes)
+    // Keep the original cube player as a safe fallback until the GLB is ready.
+    if (!playerModel.isReady()) {
     bool invFlash = (player.iframes > 0.0f) && ((int)(player.iframes * 10) % 2 == 0);
     Vec3 skinCol  = invFlash ? Vec3{1.0f, 1.0f, 0.0f} : Vec3{0.9f, 0.7f, 0.5f};
     Vec3 shirtCol = invFlash ? Vec3{1.0f, 1.0f, 0.0f} : Vec3{0.2f, 0.3f, 0.8f};
@@ -316,6 +323,7 @@ void Engine::render() {
     // Head (Skin)
     Vec3 headPos = {bodyPos.x, bodyPos.y + 0.75f, bodyPos.z};
     renderer.addCubeToBatch(headPos, {0.45f, 0.45f, 0.45f}, skinCol);
+    }
 
     // Death bg
     if (isGameOver) {
@@ -325,4 +333,9 @@ void Engine::render() {
     }
 
     renderer.endBatch(vp);
+
+    if (playerModel.isReady()) {
+        float modelY = player.pos.y + player.bobY + (player.isSliding ? -0.2f : 0.0f);
+        playerModel.draw(vp, Vec3(player.pos.x, modelY, player.pos.z), 1.0f);
+    }
 }
