@@ -6,6 +6,13 @@ def ciVersionCode = project.findProperty('ciVersionCode')
 def ciVersionName = project.findProperty('ciVersionName') ?: '3.1.0'
 
 android {
+    // Share the repository-level assets/player GLB with Android AssetManager.
+    sourceSets {
+        main {
+            assets.srcDirs += ["../../../assets"]
+        }
+    }
+
     namespace 'io.craftsprint'
     compileSdk 34
 
