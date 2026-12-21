@@ -2,7 +2,7 @@
 #define CRAFTSPRINT_TEXTURED_MESH_RENDERER_HPP
 
 #include <GLES2/gl2.h>
-#include "PlayerModelAsset.hpp"
+#include "../assets/PlayerModelAsset.hpp"
 #include "../math/Math.hpp"
 
 // Owns GLES2 resources for one static, single-texture player mesh.
@@ -28,8 +28,10 @@ private:
     GLint viewProjectionUniform;
     GLint textureUniform;
     GLint alphaMaskUniform;
+    GLint alphaCutoffUniform;
     GLsizei indexCount;
     bool alphaMasked;
+    float assetAlphaCutoff;
     bool ready;
 };
 
