@@ -179,14 +179,14 @@ bool loadGlbEmbeddedImage(const void* bytes, std::size_t byteCount,
         cgltf_free(data);
         return false;
     }
-    const unsigned char* sourceBytes = view->data
-        ? static_cast<const unsigned char*>(view->data)
-        : static_cast<const unsigned char*>(buffer->data) + view->offset;
-    if (!sourceBytes || view->size == 0) {
+    if (view->size == 0 || (!view->data && !buffer->data)) {
         setError(error, errorCapacity, "Embedded image data is empty or unavailable");
         cgltf_free(data);
         return false;
     }
+    const unsigned char* sourceBytes = view->data
+        ? static_cast<const unsigned char*>(view->data)
+        : static_cast<const unsigned char*>(buffer->data) + view->offset;
 
     image->mimeType = source.mime_type;
     image->bytes.assign(sourceBytes, sourceBytes + view->size);
