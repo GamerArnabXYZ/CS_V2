@@ -106,5 +106,6 @@ void testStaticTriangleExtraction() {
 int main() {
     testGltfInspection();
     testStaticTriangleExtraction();
+    testEmbeddedImageExtraction();
     return failures == 0 ? 0 : 1;
 }
