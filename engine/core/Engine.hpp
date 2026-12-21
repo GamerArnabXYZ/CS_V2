@@ -4,6 +4,7 @@
 #include "../render/Renderer.hpp"
 #include "../game/Player.hpp"
 #include "../game/World.hpp"
+#include "../assets/PlayerModelRuntime.hpp"
 
 class Engine {
 public:
@@ -16,6 +17,7 @@ public:
     void restartGame();
     void stopGame();
     void setGraphicsQuality(int quality);
+    bool loadPlayerModel(const void* bytes, std::size_t byteCount, char* error, std::size_t errorCapacity);
 
     float getDistance() const { return -player.pos.z; }
     void  setHighScore(int s) { highScore = s; }
@@ -29,6 +31,7 @@ public:
 
 private:
     Renderer renderer;
+    PlayerModelRuntime playerModel;
     Player   player;
     World    world;
     Mat4     projection;
