@@ -268,6 +268,14 @@ EMSCRIPTEN_KEEPALIVE void set_graphics_quality(int quality) {
     if (emEngine) emEngine->setGraphicsQuality(quality);
 }
 
+EMSCRIPTEN_KEEPALIVE int set_player_skin(const unsigned char* bytes, int length) {
+    if (!emEngine || !bytes || length <= 0) return 0;
+    char error[256] = {};
+    const bool loaded = emEngine->setPlayerSkinTexture(bytes, (std::size_t)length, error, sizeof(error));
+    if (!loaded) std::fprintf(stderr, "CraftSprint: external player skin load failed: %s\n", error);
+    return loaded ? 1 : 0;
+}
+
 EMSCRIPTEN_KEEPALIVE void start_game() {
     lastTime = emscripten_get_now();
     update_canvas_size();
