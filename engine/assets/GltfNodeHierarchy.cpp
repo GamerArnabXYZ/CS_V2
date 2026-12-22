@@ -193,7 +193,7 @@ bool validateNodeObject(JsonCursor* c, std::size_t meshCount, bool* hasMesh, std
 bool validateEncodedNodeMeshIndices(const char* json, std::size_t jsonSize,
                                     std::size_t nodeCount, std::size_t meshCount,
                                     const cgltf_data* data) {
-    if (!json || !data) return false;
+    if (!json) return false;
     JsonCursor c = {json, jsonSize, 0};
     skipWhitespace(&c);
     if (c.pos >= c.size || c.data[c.pos++] != '{') return false;
