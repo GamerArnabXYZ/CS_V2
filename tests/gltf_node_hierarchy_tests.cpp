@@ -69,9 +69,28 @@ int main() {
           hierarchy.nodes.empty(), "Invalid input fails safely and clears output");
 
     check(loadsMeshReference("0"), "Valid integer mesh index is preserved");
+    check(!loadsMeshReference("00"), "Leading-zero mesh index is rejected");
+    check(!loadsMeshReference("2147483648"), "Mesh index above cgltf integer range is rejected before parsing");
     check(!loadsMeshReference("-1"), "Negative mesh index is rejected");
     check(!loadsMeshReference("0.5"), "Fractional mesh index is rejected instead of truncated");
     check(!loadsMeshReference("1"), "Out-of-range mesh index is rejected");
+    const std::vector<unsigned char> escapedValid = makeGlb(
+        "{\\"asset\\":{\\"version\\":\\"2.0\\"},\\"meshes\\":[{}],\\"nodes\\":[{\\"m\\\\u0065sh\\":0}],\\"scenes\\":[{\\"nodes\\":[0]}],\\"scene\\":0}");
+    check(extractGlbNodeHierarchy(escapedValid.data(), escapedValid.size(), &hierarchy, error, sizeof(error)) &&
+          hierarchy.nodes.size() == 1 && hierarchy.nodes[0].meshIndex == 0,
+          "Escaped JSON spelling of mesh is decoded and validated");
+    const std::vector<unsigned char> escapedOutOfRange = makeGlb(
+        "{\\"asset\\":{\\"version\\":\\"2.0\\"},\\"meshes\\":[{}],\\"nodes\\":[{\\"m\\\\u0065sh\\":1}],\\"scenes\\":[{\\"nodes\\":[0]}],\\"scene\\":0}");
+    check(!extractGlbNodeHierarchy(escapedOutOfRange.data(), escapedOutOfRange.size(), &hierarchy, error, sizeof(error)),
+          "Escaped mesh key cannot bypass out-of-range validation");
+    std::string deeplyNested = "{\\"asset\\":{\\"version\\":\\"2.0\\"},\\"nodes\\":[],\\"extras\\":";
+    for (int depth = 0; depth < 80; ++depth) deeplyNested += "[";
+    deeplyNested += "0";
+    for (int depth = 0; depth < 80; ++depth) deeplyNested += "]";
+    deeplyNested += "}";
+    const std::vector<unsigned char> deepGlb = makeGlb(deeplyNested);
+    check(!extractGlbNodeHierarchy(deepGlb.data(), deepGlb.size(), &hierarchy, error, sizeof(error)),
+          "Excessive JSON nesting is rejected without recursive stack exhaustion");
     check(!loadsMeshReference("999999999999999999999999999999999999"),
           "Mesh index integer overflow is rejected");
 
