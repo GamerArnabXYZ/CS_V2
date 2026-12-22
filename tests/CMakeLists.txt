@@ -46,3 +46,12 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(craftsprint_node_hierarchy_tests PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 add_test(NAME craftsprint_node_hierarchy_tests COMMAND craftsprint_node_hierarchy_tests)
+
+add_executable(craftsprint_ui_screen_tests
+    ui_screen_manager_tests.cpp
+    ../engine/ui/ScreenManager.cpp)
+target_include_directories(craftsprint_ui_screen_tests PRIVATE ${PROJECT_SOURCE_DIR})
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(craftsprint_ui_screen_tests PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_test(NAME craftsprint_ui_screen_tests COMMAND craftsprint_ui_screen_tests)
