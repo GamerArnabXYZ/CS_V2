@@ -99,5 +99,17 @@ int main() {
     check(!inspectGlbAnimations(invalidTimeGlb.data(), invalidTimeGlb.size(), &metadata, error, sizeof(error)) &&
           metadata.clips.empty(), "Non-scalar animation timestamp accessors are rejected");
 
+    std::string invalidOutputTypeJson = validJson;
+    const std::string floatVec3 = "\\\"componentType\\\":5126,\\\"count\\\":2,\\\"type\\\":\\\"VEC3\\\"";
+    const std::string integerVec3 = "\\\"componentType\\\":5123,\\\"count\\\":2,\\\"type\\\":\\\"VEC3\\\"";
+    const std::size_t outputTypePosition = invalidOutputTypeJson.find(floatVec3);
+    if (outputTypePosition != std::string::npos) {
+        invalidOutputTypeJson.replace(outputTypePosition, floatVec3.size(), integerVec3);
+    }
+    const std::vector<unsigned char> invalidOutputTypeGlb = makeGlb(invalidOutputTypeJson, bin);
+    check(outputTypePosition != std::string::npos &&
+          !inspectGlbAnimations(invalidOutputTypeGlb.data(), invalidOutputTypeGlb.size(), &metadata, error, sizeof(error)) &&
+          metadata.clips.empty(), "Integer animation output accessors are rejected");
+
     return failures == 0 ? 0 : 1;
 }
