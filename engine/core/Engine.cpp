@@ -21,6 +21,11 @@ bool Engine::loadPlayerModel(const void* bytes, std::size_t byteCount,
     return playerModel.load(bytes, byteCount, error, errorCapacity);
 }
 
+bool Engine::setPlayerSkinTexture(const unsigned char* bytes, std::size_t byteCount,
+                                  char* error, std::size_t errorCapacity) {
+    return playerModel.setSkinTexturePng(bytes, byteCount, error, errorCapacity);
+}
+
 void Engine::surfaceCreated() {
     // Called only when the platform creates or recreates the GL context.
     if (!randomSeeded) {
