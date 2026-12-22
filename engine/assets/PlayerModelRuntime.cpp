@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cstdio>
 
-PlayerModelRuntime::PlayerModelRuntime() : hasAsset(false) {}
+PlayerModelRuntime::PlayerModelRuntime() : hasAsset(false), hasExternalSkin(false) {}
 
 bool PlayerModelRuntime::load(const void* bytes, std::size_t byteCount,
                               char* error, std::size_t errorCapacity) {
@@ -14,15 +14,11 @@ bool PlayerModelRuntime::load(const void* bytes, std::size_t byteCount,
         renderer.invalidateContext();
         return false;
     }
-
-    // Keep this guard even though the asset loader currently rejects empty meshes.
     if (candidate.mesh.vertices.empty()) {
         if (error && errorCapacity)
             std::snprintf(error, errorCapacity, "%s", "Player model contains no vertices");
         return false;
     }
-
-    // Normalize Blockbench exports to a consistent 1.6-unit player height.
     float minX = candidate.mesh.vertices[0].position[0], maxX = minX;
     float minY = candidate.mesh.vertices[0].position[1], maxY = minY;
     float minZ = candidate.mesh.vertices[0].position[2], maxZ = minZ;
@@ -46,10 +42,33 @@ bool PlayerModelRuntime::load(const void* bytes, std::size_t byteCount,
         v.position[1] = (v.position[1] - minY) * normalization;
         v.position[2] = (v.position[2] - centerZ) * normalization;
     }
-
+    if (hasExternalSkin &&
+        !copyCompatibleTextureOverride(externalSkin, &candidate.skin)) {
+        hasExternalSkin = false;
+        externalSkin.clear();
+    }
     asset = candidate;
     hasAsset = true;
     if (renderer.isReady()) return renderer.upload(asset, error, errorCapacity);
+    return true;
+}
+
+bool PlayerModelRuntime::setSkinTexturePng(const unsigned char* bytes,
+                                           std::size_t byteCount,
+                                           char* error, std::size_t errorCapacity) {
+    if (!hasAsset) {
+        if (error && errorCapacity)
+            std::snprintf(error, errorCapacity, "%s", "Load the player model before its skin texture");
+        return false;
+    }
+    TextureAsset candidate;
+    if (!loadExternalPngTexture(bytes, byteCount, asset.skin.width, asset.skin.height,
+                                &candidate, error, errorCapacity)) return false;
+    if (renderer.isReady() &&
+        !renderer.replaceTexture(candidate.image, error, errorCapacity)) return false;
+    asset.skin = candidate.image;
+    externalSkin = candidate.image;
+    hasExternalSkin = true;
     return true;
 }
 

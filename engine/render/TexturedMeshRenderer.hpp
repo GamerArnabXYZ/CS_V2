@@ -5,13 +5,18 @@
 #include "../assets/PlayerModelAsset.hpp"
 #include "../math/Math.hpp"
 
-// Owns GLES2 resources for one static, single-texture player mesh.
-// Keep the CPU PlayerModelAsset alive so resources can be rebuilt after context loss.
+// Owns GLES2 resources for a static mesh and one replaceable texture.
+// Keep CPU mesh/texture data alive so resources can be rebuilt after context loss.
 class TexturedMeshRenderer {
 public:
     TexturedMeshRenderer();
     bool initialize();
     bool upload(const PlayerModelAsset& asset, char* error, std::size_t errorCapacity);
+    bool upload(const GltfStaticMeshData& mesh, const DecodedImageRGBA& image,
+                bool alphaMasked, float alphaCutoff,
+                char* error, std::size_t errorCapacity);
+    bool replaceTexture(const DecodedImageRGBA& image,
+                        char* error, std::size_t errorCapacity);
     void draw(const Mat4& viewProjection) const;
     void draw(const Mat4& viewProjection, const Mat4& model) const;
     void invalidateContext();

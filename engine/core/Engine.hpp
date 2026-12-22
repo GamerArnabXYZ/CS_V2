@@ -18,6 +18,7 @@ public:
     void stopGame();
     void setGraphicsQuality(int quality);
     bool loadPlayerModel(const void* bytes, std::size_t byteCount, char* error, std::size_t errorCapacity);
+    bool setPlayerSkinTexture(const unsigned char* bytes, std::size_t byteCount, char* error, std::size_t errorCapacity);
 
     float getDistance() const { return -player.pos.z; }
     void  setHighScore(int s) { highScore = s; }

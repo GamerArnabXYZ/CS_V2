@@ -36,6 +36,22 @@ Java_io_craftsprint_GameActivity_loadPlayerModel(JNIEnv* env, jobject, jbyteArra
     return loaded ? JNI_TRUE : JNI_FALSE;
 }
 
+JNIEXPORT jboolean JNICALL
+Java_io_craftsprint_GameActivity_loadPlayerSkinTextureOnGlThread(JNIEnv* env, jobject, jbyteArray data) {
+    if (!data) return JNI_FALSE;
+    const jsize length = env->GetArrayLength(data);
+    if (length <= 0) return JNI_FALSE;
+    jbyte* bytes = env->GetByteArrayElements(data, nullptr);
+    if (!bytes) return JNI_FALSE;
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    char error[256] = {};
+    bool loaded = gEngine && gEngine->setPlayerSkinTexture(
+        reinterpret_cast<const unsigned char*>(bytes), (std::size_t)length, error, sizeof(error));
+    env->ReleaseByteArrayElements(data, bytes, JNI_ABORT);
+    if (!loaded) __android_log_print(ANDROID_LOG_WARN, "CraftSprint", "External player skin load failed: %s", error);
+    return loaded ? JNI_TRUE : JNI_FALSE;
+}
+
 JNIEXPORT void JNICALL
 Java_io_craftsprint_GameActivity_resize(JNIEnv*, jobject, jint w, jint h) {
     std::lock_guard<std::mutex> lock(gEngineMutex);
@@ -250,6 +266,14 @@ EMSCRIPTEN_KEEPALIVE int  get_distance() { return emEngine ? (int)emEngine->getD
 EMSCRIPTEN_KEEPALIVE void set_high_score(int s) { if (emEngine) emEngine->setHighScore(s); }
 EMSCRIPTEN_KEEPALIVE void set_graphics_quality(int quality) {
     if (emEngine) emEngine->setGraphicsQuality(quality);
+}
+
+EMSCRIPTEN_KEEPALIVE int set_player_skin(const unsigned char* bytes, int length) {
+    if (!emEngine || !bytes || length <= 0) return 0;
+    char error[256] = {};
+    const bool loaded = emEngine->setPlayerSkinTexture(bytes, (std::size_t)length, error, sizeof(error));
+    if (!loaded) std::fprintf(stderr, "CraftSprint: external player skin load failed: %s\n", error);
+    return loaded ? 1 : 0;
 }
 
 EMSCRIPTEN_KEEPALIVE void start_game() {
