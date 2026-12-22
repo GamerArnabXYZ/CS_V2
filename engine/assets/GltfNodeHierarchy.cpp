@@ -239,7 +239,7 @@ bool validateEncodedNodeMeshIndices(const char* json, std::size_t jsonSize,
         skipWhitespace(&c);
     }
     skipWhitespace(&c);
-    return (foundNodes || nodeCount == 0) && c.pos < c.size && c.data[c.pos] == '}';
+    return (foundNodes || nodeCount == 0 || data == nullptr) && c.pos < c.size && c.data[c.pos] == '}';
 }
 bool readLe32(const unsigned char* bytes, std::size_t size, std::size_t offset, std::uint32_t* value) {
     if (!bytes || !value || offset > size || size - offset < 4) return false;
