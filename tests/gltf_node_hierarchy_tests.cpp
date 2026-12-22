@@ -1,7 +1,6 @@
 #include "engine/assets/GltfNodeHierarchy.hpp"
 
 #include <cstdint>
-#include <cstring>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -27,6 +26,16 @@ std::vector<unsigned char> makeGlb(const std::string& json) {
 void check(bool ok, const char* message) {
     if (ok) std::cout << "[PASS] " << message << "\n";
     else { std::cerr << "[FAIL] " << message << "\n"; ++failures; }
+}
+bool loadsMeshReference(const char* encodedIndex) {
+    const std::string json =
+        std::string("{\"asset\":{\"version\":\"2.0\"},") +
+        "\"meshes\":[{}],\"nodes\":[{\"mesh\":" + encodedIndex +
+        "}],\"scenes\":[{\"nodes\":[0]}],\"scene\":0}";
+    const std::vector<unsigned char> glb = makeGlb(json);
+    GltfNodeHierarchy hierarchy;
+    char error[192] = {};
+    return extractGlbNodeHierarchy(glb.data(), glb.size(), &hierarchy, error, sizeof(error));
 }
 }
 
@@ -58,5 +67,13 @@ int main() {
           "Local translation and scale matrices are extracted without world baking");
     check(!extractGlbNodeHierarchy(nullptr, 0, &hierarchy, error, sizeof(error)) &&
           hierarchy.nodes.empty(), "Invalid input fails safely and clears output");
+
+    check(loadsMeshReference("0"), "Valid integer mesh index is preserved");
+    check(!loadsMeshReference("-1"), "Negative mesh index is rejected");
+    check(!loadsMeshReference("0.5"), "Fractional mesh index is rejected instead of truncated");
+    check(!loadsMeshReference("1"), "Out-of-range mesh index is rejected");
+    check(!loadsMeshReference("999999999999999999999999999999999999"),
+          "Mesh index integer overflow is rejected");
+
     return failures == 0 ? 0 : 1;
 }
