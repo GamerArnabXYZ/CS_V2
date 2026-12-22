@@ -35,3 +35,13 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(craftsprint_image_tests PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 add_test(NAME craftsprint_image_tests COMMAND craftsprint_image_tests)
+
+add_executable(craftsprint_node_hierarchy_tests
+    gltf_node_hierarchy_tests.cpp
+    ../engine/assets/GltfAsset.cpp
+    ../engine/assets/GltfNodeHierarchy.cpp)
+target_include_directories(craftsprint_node_hierarchy_tests PRIVATE ${PROJECT_SOURCE_DIR})
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(craftsprint_node_hierarchy_tests PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_test(NAME craftsprint_node_hierarchy_tests COMMAND craftsprint_node_hierarchy_tests)
