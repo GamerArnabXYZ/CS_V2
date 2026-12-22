@@ -29,6 +29,8 @@ int main() {
     ScreenManager manager;
     std::vector<std::string> events;
     check(manager.empty(), "manager starts empty");
+    check(manager.currentId() == ScreenId::NONE, "empty manager reports no active screen");
+    check(!manager.push(std::unique_ptr<Screen>()), "null screens are rejected");
     check(!manager.pop(), "pop on empty stack is safe");
     check(manager.push(std::unique_ptr<Screen>(new TestScreen(ScreenId::HOME, &events))),
           "push accepts a valid screen");
