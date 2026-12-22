@@ -29,7 +29,8 @@ add_test(NAME craftsprint_animation_tests COMMAND craftsprint_animation_tests)
 
 add_executable(craftsprint_image_tests
     image_decoder_tests.cpp
-    ../engine/assets/ImageDecoder.cpp)
+    ../engine/assets/ImageDecoder.cpp
+    ../engine/assets/TextureAsset.cpp)
 target_include_directories(craftsprint_image_tests PRIVATE ${PROJECT_SOURCE_DIR})
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(craftsprint_image_tests PRIVATE -Wall -Wextra -Wpedantic)
