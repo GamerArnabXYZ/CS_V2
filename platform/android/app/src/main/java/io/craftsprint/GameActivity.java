@@ -31,6 +31,8 @@ public class GameActivity extends Activity {
 
     private native void    surfaceCreated();
     private native boolean loadPlayerModel(byte[] data);
+    // Invoke on the GL thread after model load; PNG dimensions must match its UV skin.
+    private native boolean loadPlayerSkinTexture(byte[] data);
     private native void    resize(int w, int h);
     private native void    step(float dt);
     private native void    handleSwipe(float dx, float dy);
