@@ -129,6 +129,10 @@ bool inspectGlbAnimations(const void* bytes, std::size_t byteCount,
                 cgltf_free(data); return false;
             }
             const std::size_t sampleCount = input->count * multiplier;
+            if (output->component_type != cgltf_component_type_r_32f || output->normalized) {
+                setError(error, errorCapacity, "Animation output accessor must contain non-normalized FLOAT values");
+                cgltf_free(data); return false;
+            }
             if (info.path == GltfAnimationPath::WEIGHTS) {
                 if (output->type != cgltf_type_scalar || output->count == 0 ||
                     output->count % sampleCount != 0) {
