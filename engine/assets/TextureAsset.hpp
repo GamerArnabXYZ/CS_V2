@@ -14,6 +14,9 @@ struct TextureAsset {
 
 // Decode an external PNG. When expected dimensions are non-zero, the image
 // must match them exactly (useful for skins sharing a model's UV layout).
+bool copyCompatibleTextureOverride(const DecodedImageRGBA& overrideImage,
+                                   DecodedImageRGBA* targetImage);
+
 bool loadExternalPngTexture(const unsigned char* bytes, std::size_t byteCount,
                             unsigned int expectedWidth, unsigned int expectedHeight,
                             TextureAsset* texture, char* error,
