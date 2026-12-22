@@ -3,6 +3,7 @@
 #include "../../third_party/cgltf/cgltf.h"
 
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <limits>
