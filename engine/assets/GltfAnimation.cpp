@@ -7,10 +7,14 @@
 #include <limits>
 
 namespace {
+const std::size_t kMaxClips = 128;
+const std::size_t kMaxChannelsPerClip = 512;
+const std::size_t kMaxKeyframesPerChannel = 65536;
+const std::size_t kMaxFloatsPerChannel = 1048576;
+
 void setError(char* output, std::size_t capacity, const char* message) {
     if (output && capacity) std::snprintf(output, capacity, "%s", message ? message : "Unknown animation error");
 }
-
 GltfAnimationPath convertPath(cgltf_animation_path_type path) {
     switch (path) {
         case cgltf_animation_path_type_translation: return GltfAnimationPath::TRANSLATION;
@@ -20,7 +24,6 @@ GltfAnimationPath convertPath(cgltf_animation_path_type path) {
         default: return GltfAnimationPath::UNKNOWN;
     }
 }
-
 GltfAnimationInterpolation convertInterpolation(cgltf_interpolation_type interpolation) {
     switch (interpolation) {
         case cgltf_interpolation_type_linear: return GltfAnimationInterpolation::LINEAR;
@@ -29,58 +32,52 @@ GltfAnimationInterpolation convertInterpolation(cgltf_interpolation_type interpo
         default: return GltfAnimationInterpolation::UNKNOWN;
     }
 }
+std::size_t expectedComponents(GltfAnimationPath path) {
+    switch (path) {
+        case GltfAnimationPath::TRANSLATION:
+        case GltfAnimationPath::SCALE: return 3;
+        case GltfAnimationPath::ROTATION: return 4;
+        default: return 0;
+    }
+}
 }
 
 GltfAnimationChannelInfo::GltfAnimationChannelInfo()
     : targetNodeIndex(static_cast<std::size_t>(-1)), path(GltfAnimationPath::UNKNOWN),
       interpolation(GltfAnimationInterpolation::UNKNOWN), keyframeCount(0),
-      outputElementCount(0) {}
+      outputElementCount(0), componentsPerKeyframe(0) {}
 
-void GltfAnimationMetadata::clear() {
-    clips.clear();
-}
+void GltfAnimationMetadata::clear() { clips.clear(); }
 
 bool inspectGlbAnimations(const void* bytes, std::size_t byteCount,
                           GltfAnimationMetadata* metadata,
                           char* error, std::size_t errorCapacity) {
     if (metadata) metadata->clear();
     setError(error, errorCapacity, "");
-    if (!metadata) {
-        setError(error, errorCapacity, "Animation metadata output is required");
-        return false;
-    }
-    if (!bytes) {
-        setError(error, errorCapacity, "GLB input is required");
-        return false;
-    }
+    if (!metadata) { setError(error, errorCapacity, "Animation metadata output is required"); return false; }
+    if (!bytes) { setError(error, errorCapacity, "GLB input is required"); return false; }
 
     cgltf_options options = {};
     options.type = cgltf_file_type_glb;
     cgltf_data* data = nullptr;
     cgltf_result result = cgltf_parse(&options, bytes, byteCount, &data);
-    if (result != cgltf_result_success) {
-        setError(error, errorCapacity, "GLB animation parse failed");
-        return false;
-    }
+    if (result != cgltf_result_success) { setError(error, errorCapacity, "GLB animation parse failed"); return false; }
     result = cgltf_load_buffers(&options, data, nullptr);
     if (result != cgltf_result_success || cgltf_validate(data) != cgltf_result_success) {
         setError(error, errorCapacity, "GLB animation buffers or structure are invalid");
-        cgltf_free(data);
-        return false;
+        cgltf_free(data); return false;
     }
-    if (data->animations_count > 128) {
+    if (data->animations_count > kMaxClips) {
         setError(error, errorCapacity, "GLB contains too many animation clips");
-        cgltf_free(data);
-        return false;
+        cgltf_free(data); return false;
     }
 
     GltfAnimationMetadata candidate;
     for (cgltf_size i = 0; i < data->animations_count; ++i) {
         const cgltf_animation& source = data->animations[i];
-        if (source.channels_count > 512) {
+        if (source.channels_count > kMaxChannelsPerClip) {
             setError(error, errorCapacity, "Animation clip contains too many channels");
-            cgltf_free(data);
-            return false;
+            cgltf_free(data); return false;
         }
         GltfAnimationClipInfo clip;
         clip.name = source.name ? source.name : "";
@@ -90,55 +87,79 @@ bool inspectGlbAnimations(const void* bytes, std::size_t byteCount,
             const cgltf_animation_channel& channel = source.channels[c];
             if (!channel.sampler || !channel.sampler->input || !channel.sampler->output) {
                 setError(error, errorCapacity, "Animation channel is missing sampler accessors");
-                cgltf_free(data);
-                return false;
+                cgltf_free(data); return false;
             }
             const cgltf_accessor* input = channel.sampler->input;
             const cgltf_accessor* output = channel.sampler->output;
-            if (input->count == 0 || input->count > 65536) {
+            if (input->count == 0 || input->count > kMaxKeyframesPerChannel) {
                 setError(error, errorCapacity, "Animation keyframe count is invalid or exceeds limit");
-                cgltf_free(data);
-                return false;
+                cgltf_free(data); return false;
             }
-            std::vector<float> times(input->count);
-            if (cgltf_accessor_unpack_floats(input, times.data(), times.size()) != times.size()) {
-                setError(error, errorCapacity, "Could not decode animation keyframe times");
-                cgltf_free(data);
-                return false;
-            }
-            float previous = -1.0f;
-            for (std::size_t k = 0; k < times.size(); ++k) {
-                if (!std::isfinite(times[k]) || times[k] < 0.0f || times[k] < previous) {
-                    setError(error, errorCapacity, "Animation keyframe times must be finite, non-negative and ordered");
-                    cgltf_free(data);
-                    return false;
-                }
-                previous = times[k];
-            }
-
             GltfAnimationChannelInfo info;
             info.targetNodeIndex = channel.target_node
-                ? cgltf_node_index(data, channel.target_node)
-                : static_cast<std::size_t>(-1);
-            info.targetNodeName = channel.target_node && channel.target_node->name
-                ? channel.target_node->name : "";
+                ? cgltf_node_index(data, channel.target_node) : static_cast<std::size_t>(-1);
+            info.targetNodeName = channel.target_node && channel.target_node->name ? channel.target_node->name : "";
             info.path = convertPath(channel.target_path);
             info.interpolation = convertInterpolation(channel.sampler->interpolation);
             info.keyframeCount = input->count;
             info.outputElementCount = output->count;
+            info.componentsPerKeyframe = expectedComponents(info.path);
             if (info.targetNodeIndex == static_cast<std::size_t>(-1) ||
                 info.path == GltfAnimationPath::UNKNOWN ||
                 info.interpolation == GltfAnimationInterpolation::UNKNOWN) {
                 setError(error, errorCapacity, "Animation channel has an unsupported target or interpolation");
-                cgltf_free(data);
-                return false;
+                cgltf_free(data); return false;
             }
-            if (times.back() > clip.durationSeconds) clip.durationSeconds = times.back();
+            if (info.path == GltfAnimationPath::WEIGHTS) {
+                if (output->type != cgltf_type_scalar || output->count % input->count != 0) {
+                    setError(error, errorCapacity, "Morph-weight animation output has an invalid accessor shape");
+                    cgltf_free(data); return false;
+                }
+                info.componentsPerKeyframe = output->count / input->count;
+            } else if (output->type != (info.path == GltfAnimationPath::ROTATION ? cgltf_type_vec4 : cgltf_type_vec3)) {
+                setError(error, errorCapacity, "Animation output accessor type does not match its target path");
+                cgltf_free(data); return false;
+            }
+            const std::size_t multiplier = info.interpolation == GltfAnimationInterpolation::CUBICSPLINE ? 3u : 1u;
+            if (input->count > std::numeric_limits<std::size_t>::max() / multiplier ||
+                output->count != input->count * multiplier) {
+                setError(error, errorCapacity, "Animation input/output keyframe counts do not match");
+                cgltf_free(data); return false;
+            }
+            if (info.componentsPerKeyframe == 0 ||
+                output->count > kMaxFloatsPerChannel / info.componentsPerKeyframe) {
+                setError(error, errorCapacity, "Animation output exceeds supported data limits");
+                cgltf_free(data); return false;
+            }
+            const std::size_t floatCount = output->count * info.componentsPerKeyframe;
+            info.keyframeTimes.resize(input->count);
+            info.outputValues.resize(floatCount);
+            if (cgltf_accessor_unpack_floats(input, info.keyframeTimes.data(), info.keyframeTimes.size()) != info.keyframeTimes.size() ||
+                cgltf_accessor_unpack_floats(output, info.outputValues.data(), info.outputValues.size()) != info.outputValues.size()) {
+                setError(error, errorCapacity, "Could not decode animation sampler accessors");
+                cgltf_free(data); return false;
+            }
+            float previous = -1.0f;
+            for (std::size_t k = 0; k < info.keyframeTimes.size(); ++k) {
+                const float time = info.keyframeTimes[k];
+                if (!std::isfinite(time) || time < 0.0f || time < previous) {
+                    setError(error, errorCapacity, "Animation keyframe times must be finite, non-negative and ordered");
+                    cgltf_free(data); return false;
+                }
+                previous = time;
+            }
+            for (std::size_t k = 0; k < info.outputValues.size(); ++k) {
+                if (!std::isfinite(info.outputValues[k])) {
+                    setError(error, errorCapacity, "Animation output contains a non-finite value");
+                    cgltf_free(data); return false;
+                }
+            }
+            if (!info.keyframeTimes.empty() && info.keyframeTimes.back() > clip.durationSeconds)
+                clip.durationSeconds = info.keyframeTimes.back();
             clip.channels.push_back(info);
         }
         candidate.clips.push_back(clip);
     }
-
     *metadata = candidate;
     cgltf_free(data);
     return true;
