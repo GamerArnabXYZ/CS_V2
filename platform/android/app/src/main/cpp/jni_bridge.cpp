@@ -37,7 +37,7 @@ Java_io_craftsprint_GameActivity_loadPlayerModel(JNIEnv* env, jobject, jbyteArra
 }
 
 JNIEXPORT jboolean JNICALL
-Java_io_craftsprint_GameActivity_loadPlayerSkinTexture(JNIEnv* env, jobject, jbyteArray data) {
+Java_io_craftsprint_GameActivity_loadPlayerSkinTextureOnGlThread(JNIEnv* env, jobject, jbyteArray data) {
     if (!data) return JNI_FALSE;
     const jsize length = env->GetArrayLength(data);
     if (length <= 0) return JNI_FALSE;
