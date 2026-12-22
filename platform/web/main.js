@@ -37,6 +37,20 @@ var Module = {
     }
 };
 
+// Apply an external PNG skin without reloading the player GLB or mesh buffers.
+function setPlayerSkinPng(pngBytes) {
+    if (!pngBytes || !pngBytes.length || typeof Module._set_player_skin !== 'function' ||
+        typeof Module._malloc !== 'function' || typeof Module._free !== 'function') return false;
+    var ptr = Module._malloc(pngBytes.length);
+    if (!ptr) return false;
+    try {
+        Module.HEAPU8.set(pngBytes, ptr);
+        return Module._set_player_skin(ptr, pngBytes.length) === 1;
+    } finally {
+        Module._free(ptr);
+    }
+}
+
 // ── State ───────────────────────────────────────────────────────
 var startX = 0, startY = 0;
 var isGameOver = false;
