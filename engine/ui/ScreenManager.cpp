@@ -58,5 +58,5 @@ const Screen* ScreenManager::current() const {
 }
 
 ScreenId ScreenManager::currentId() const {
-    return stack.empty() ? ScreenId::HOME : stack.back()->id();
+    return stack.empty() ? ScreenId::NONE : stack.back()->id();
 }
