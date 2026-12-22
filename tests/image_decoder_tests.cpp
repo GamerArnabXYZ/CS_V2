@@ -44,6 +44,28 @@ void testPngRgbaDecode() {
     }
 }
 
+void testExternalSkinOverrideSurvivesModelReload() {
+    DecodedImageRGBA external;
+    external.width = 2;
+    external.height = 2;
+    external.pixels.assign(16, 0x7f);
+
+    DecodedImageRGBA reloadedModelSkin;
+    reloadedModelSkin.width = 2;
+    reloadedModelSkin.height = 2;
+    reloadedModelSkin.pixels.assign(16, 0x11);
+    check(copyCompatibleTextureOverride(external, &reloadedModelSkin),
+          "External skin is compatible with a reloaded model UV layout");
+    check(reloadedModelSkin.pixels[0] == 0x7f,
+          "External skin pixels are retained across model reload");
+
+    DecodedImageRGBA differentLayout;
+    differentLayout.width = 64;
+    differentLayout.height = 32;
+    check(!copyCompatibleTextureOverride(external, &differentLayout),
+          "External skin is not applied to a different UV texture layout");
+}
+
 void testExternalTextureDimensions() {
     const unsigned char png[] = {
         0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,
@@ -85,6 +107,7 @@ void testInvalidInputClearsOutput() {
 int main() {
     testPngRgbaDecode();
     testExternalTextureDimensions();
+    testExternalSkinOverrideSurvivesModelReload();
     testInvalidInputClearsOutput();
     return failures == 0 ? 0 : 1;
 }
