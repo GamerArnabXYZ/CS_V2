@@ -3,6 +3,7 @@
 
 // Shared screen identifiers used by Android and WebAssembly front ends.
 enum class ScreenId {
+    NONE,
     HOME,
     SETTINGS,
     ABOUT,
