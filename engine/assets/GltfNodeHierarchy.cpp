@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <limits>
 
 namespace {
 const std::size_t kMaxNodes = 4096;
@@ -13,6 +14,186 @@ const std::size_t kInvalidIndex = static_cast<std::size_t>(-1);
 
 void setError(char* output, std::size_t capacity, const char* message) {
     if (output && capacity) std::snprintf(output, capacity, "%s", message ? message : "Unknown node hierarchy error");
+}
+
+struct JsonCursor {
+    const char* data;
+    std::size_t size;
+    std::size_t pos;
+};
+
+void skipWhitespace(JsonCursor* c) {
+    while (c->pos < c->size && (c->data[c->pos] == ' ' || c->data[c->pos] == '\n' ||
+           c->data[c->pos] == '\r' || c->data[c->pos] == '\t')) ++c->pos;
+}
+
+bool parseString(JsonCursor* c, const char** start, std::size_t* length) {
+    skipWhitespace(c);
+    if (c->pos >= c->size || c->data[c->pos] != '"') return false;
+    const std::size_t begin = ++c->pos;
+    while (c->pos < c->size) {
+        const char ch = c->data[c->pos++];
+        if (ch == '"') {
+            if (start) *start = c->data + begin;
+            if (length) *length = c->pos - begin - 1;
+            return true;
+        }
+        if (ch == '\\') {
+            if (c->pos >= c->size) return false;
+            const char escaped = c->data[c->pos++];
+            if (escaped == 'u') {
+                if (c->size - c->pos < 4) return false;
+                for (int i = 0; i < 4; ++i) {
+                    const char h = c->data[c->pos++];
+                    if (!((h >= '0' && h <= '9') || (h >= 'a' && h <= 'f') || (h >= 'A' && h <= 'F'))) return false;
+                }
+            } else if (escaped != '"' && escaped != '\\' && escaped != '/' &&
+                       escaped != 'b' && escaped != 'f' && escaped != 'n' &&
+                       escaped != 'r' && escaped != 't') return false;
+        } else if (static_cast<unsigned char>(ch) < 0x20) return false;
+    }
+    return false;
+}
+
+bool skipValue(JsonCursor* c);
+
+bool skipArray(JsonCursor* c) {
+    ++c->pos;
+    skipWhitespace(c);
+    if (c->pos < c->size && c->data[c->pos] == ']') { ++c->pos; return true; }
+    for (;;) {
+        if (!skipValue(c)) return false;
+        skipWhitespace(c);
+        if (c->pos >= c->size) return false;
+        if (c->data[c->pos] == ']') { ++c->pos; return true; }
+        if (c->data[c->pos++] != ',') return false;
+    }
+}
+
+bool skipObject(JsonCursor* c) {
+    ++c->pos;
+    skipWhitespace(c);
+    if (c->pos < c->size && c->data[c->pos] == '}') { ++c->pos; return true; }
+    for (;;) {
+        if (!parseString(c, nullptr, nullptr)) return false;
+        skipWhitespace(c);
+        if (c->pos >= c->size || c->data[c->pos++] != ':') return false;
+        if (!skipValue(c)) return false;
+        skipWhitespace(c);
+        if (c->pos >= c->size) return false;
+        if (c->data[c->pos] == '}') { ++c->pos; return true; }
+        if (c->data[c->pos++] != ',') return false;
+    }
+}
+
+bool skipValue(JsonCursor* c) {
+    skipWhitespace(c);
+    if (c->pos >= c->size) return false;
+    const char ch = c->data[c->pos];
+    if (ch == '"') return parseString(c, nullptr, nullptr);
+    if (ch == '{') return skipObject(c);
+    if (ch == '[') return skipArray(c);
+    const std::size_t begin = c->pos;
+    while (c->pos < c->size && c->data[c->pos] != ',' && c->data[c->pos] != '}' &&
+           c->data[c->pos] != ']' && c->data[c->pos] != ' ' && c->data[c->pos] != '\n' &&
+           c->data[c->pos] != '\r' && c->data[c->pos] != '\t') ++c->pos;
+    return c->pos > begin;
+}
+
+bool isKey(const char* key, std::size_t length, const char* expected) {
+    return std::strlen(expected) == length && std::memcmp(key, expected, length) == 0;
+}
+
+bool parseMeshIndex(JsonCursor* c, std::size_t meshCount, std::size_t* meshIndex) {
+    skipWhitespace(c);
+    const std::size_t begin = c->pos;
+    if (begin >= c->size || c->data[begin] < '0' || c->data[begin] > '9') return false;
+    std::size_t value = 0;
+    while (c->pos < c->size && c->data[c->pos] >= '0' && c->data[c->pos] <= '9') {
+        const unsigned digit = static_cast<unsigned>(c->data[c->pos++] - '0');
+        if (value > (std::numeric_limits<std::size_t>::max() - digit) / 10) return false;
+        value = value * 10 + digit;
+    }
+    if (c->pos < c->size) {
+        const char next = c->data[c->pos];
+        if (next == '.' || next == 'e' || next == 'E' || next == '+' || next == '-') return false;
+    }
+    if (value >= meshCount) return false;
+    *meshIndex = value;
+    return true;
+}
+
+bool validateNodeObject(JsonCursor* c, std::size_t meshCount, bool* hasMesh, std::size_t* meshIndex) {
+    skipWhitespace(c);
+    if (c->pos >= c->size || c->data[c->pos++] != '{') return false;
+    *hasMesh = false;
+    skipWhitespace(c);
+    if (c->pos < c->size && c->data[c->pos] == '}') { ++c->pos; return true; }
+    for (;;) {
+        const char* key = nullptr;
+        std::size_t keyLength = 0;
+        if (!parseString(c, &key, &keyLength)) return false;
+        skipWhitespace(c);
+        if (c->pos >= c->size || c->data[c->pos++] != ':') return false;
+        if (isKey(key, keyLength, "mesh")) {
+            if (*hasMesh || !parseMeshIndex(c, meshCount, meshIndex)) return false;
+            *hasMesh = true;
+        } else if (!skipValue(c)) return false;
+        skipWhitespace(c);
+        if (c->pos >= c->size) return false;
+        if (c->data[c->pos] == '}') { ++c->pos; return true; }
+        if (c->data[c->pos++] != ',') return false;
+    }
+}
+
+bool validateEncodedNodeMeshIndices(const char* json, std::size_t jsonSize,
+                                    std::size_t nodeCount, std::size_t meshCount,
+                                    const cgltf_data* data) {
+    if (!json || !data) return false;
+    JsonCursor c = {json, jsonSize, 0};
+    skipWhitespace(&c);
+    if (c.pos >= c.size || c.data[c.pos++] != '{') return false;
+    bool foundNodes = false;
+    skipWhitespace(&c);
+    while (c.pos < c.size && c.data[c.pos] != '}') {
+        const char* key = nullptr;
+        std::size_t keyLength = 0;
+        if (!parseString(&c, &key, &keyLength)) return false;
+        skipWhitespace(&c);
+        if (c.pos >= c.size || c.data[c.pos++] != ':') return false;
+        if (isKey(key, keyLength, "nodes")) {
+            if (foundNodes) return false;
+            foundNodes = true;
+            skipWhitespace(&c);
+            if (c.pos >= c.size || c.data[c.pos++] != '[') return false;
+            std::size_t index = 0;
+            skipWhitespace(&c);
+            if (c.pos < c.size && c.data[c.pos] != ']') {
+                for (;;) {
+                    bool hasMesh = false;
+                    std::size_t meshIndex = kInvalidIndex;
+                    if (!validateNodeObject(&c, meshCount, &hasMesh, &meshIndex)) return false;
+                    if (index >= nodeCount) return false;
+                    const cgltf_node& node = data->nodes[index];
+                    if (hasMesh) {
+                        if (!node.mesh || cgltf_mesh_index(data, node.mesh) != meshIndex) return false;
+                    } else if (node.mesh) return false;
+                    ++index;
+                    skipWhitespace(&c);
+                    if (c.pos >= c.size) return false;
+                    if (c.data[c.pos] == ']') break;
+                    if (c.data[c.pos++] != ',') return false;
+                }
+            }
+            if (c.pos >= c.size || c.data[c.pos++] != ']' || index != nodeCount) return false;
+        } else if (!skipValue(&c)) return false;
+        skipWhitespace(&c);
+        if (c.pos >= c.size) return false;
+        if (c.data[c.pos] == '}') break;
+        if (c.data[c.pos++] != ',') return false;
+        skipWhitespace(&c);
+    }
+    return foundNodes && c.pos < c.size && c.data[c.pos] == '}';
 }
 }
 
@@ -54,6 +235,12 @@ bool extractGlbNodeHierarchy(const void* bytes, std::size_t byteCount,
     }
     if (data->nodes_count > kMaxNodes) {
         setError(error, errorCapacity, "GLB contains too many nodes");
+        cgltf_free(data);
+        return false;
+    }
+    if (!validateEncodedNodeMeshIndices(data->json, data->json_size,
+                                        data->nodes_count, data->meshes_count, data)) {
+        setError(error, errorCapacity, "GLB contains an invalid encoded node mesh index");
         cgltf_free(data);
         return false;
     }
