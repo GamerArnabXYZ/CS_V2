@@ -110,28 +110,32 @@ bool inspectGlbAnimations(const void* bytes, std::size_t byteCount,
                 setError(error, errorCapacity, "Animation channel has an unsupported target or interpolation");
                 cgltf_free(data); return false;
             }
+            const std::size_t multiplier = info.interpolation == GltfAnimationInterpolation::CUBICSPLINE ? 3u : 1u;
+            if (input->count > std::numeric_limits<std::size_t>::max() / multiplier) {
+                setError(error, errorCapacity, "Animation keyframe count overflows supported limits");
+                cgltf_free(data); return false;
+            }
+            const std::size_t sampleCount = input->count * multiplier;
             if (info.path == GltfAnimationPath::WEIGHTS) {
-                if (output->type != cgltf_type_scalar || output->count % input->count != 0) {
+                if (output->type != cgltf_type_scalar || output->count == 0 ||
+                    output->count % sampleCount != 0) {
                     setError(error, errorCapacity, "Morph-weight animation output has an invalid accessor shape");
                     cgltf_free(data); return false;
                 }
-                info.componentsPerKeyframe = output->count / input->count;
-            } else if (output->type != (info.path == GltfAnimationPath::ROTATION ? cgltf_type_vec4 : cgltf_type_vec3)) {
-                setError(error, errorCapacity, "Animation output accessor type does not match its target path");
-                cgltf_free(data); return false;
+                info.componentsPerKeyframe = output->count / sampleCount;
+            } else {
+                if (output->count != sampleCount ||
+                    output->type != (info.path == GltfAnimationPath::ROTATION ? cgltf_type_vec4 : cgltf_type_vec3)) {
+                    setError(error, errorCapacity, "Animation output accessor type or count does not match its target path");
+                    cgltf_free(data); return false;
+                }
             }
-            const std::size_t multiplier = info.interpolation == GltfAnimationInterpolation::CUBICSPLINE ? 3u : 1u;
-            if (input->count > std::numeric_limits<std::size_t>::max() / multiplier ||
-                output->count != input->count * multiplier) {
-                setError(error, errorCapacity, "Animation input/output keyframe counts do not match");
-                cgltf_free(data); return false;
-            }
-            if (info.componentsPerKeyframe == 0 ||
-                output->count > kMaxFloatsPerChannel / info.componentsPerKeyframe) {
+            if (info.componentsPerKeyframe == 0 || output->count > kMaxFloatsPerChannel) {
                 setError(error, errorCapacity, "Animation output exceeds supported data limits");
                 cgltf_free(data); return false;
             }
-            const std::size_t floatCount = output->count * info.componentsPerKeyframe;
+            const std::size_t floatCount = info.path == GltfAnimationPath::WEIGHTS
+                ? output->count : output->count * info.componentsPerKeyframe;
             info.keyframeTimes.resize(input->count);
             info.outputValues.resize(floatCount);
             if (cgltf_accessor_unpack_floats(input, info.keyframeTimes.data(), info.keyframeTimes.size()) != info.keyframeTimes.size() ||
