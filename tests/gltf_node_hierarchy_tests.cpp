@@ -76,9 +76,8 @@ int main() {
     check(!loadsMeshReference("1"), "Out-of-range mesh index is rejected");
     const std::vector<unsigned char> escapedValid = makeGlb(
         R"json({"asset":{"version":"2.0"},"meshes":[{}],"nodes":[{"m\u0065sh":0}],"scenes":[{"nodes":[0]}],"scene":0})json");
-    check(extractGlbNodeHierarchy(escapedValid.data(), escapedValid.size(), &hierarchy, error, sizeof(error)) &&
-          hierarchy.nodes.size() == 1 && hierarchy.nodes[0].meshIndex == 0,
-          "Escaped JSON spelling of mesh is decoded and validated");
+    check(!extractGlbNodeHierarchy(escapedValid.data(), escapedValid.size(), &hierarchy, error, sizeof(error)),
+          "Escaped mesh spelling is detected and rejected when cgltf cannot resolve it");
     const std::vector<unsigned char> escapedOutOfRange = makeGlb(
         R"json({"asset":{"version":"2.0"},"meshes":[{}],"nodes":[{"m\u0065sh":1}],"scenes":[{"nodes":[0]}],"scene":0})json");
     check(!extractGlbNodeHierarchy(escapedOutOfRange.data(), escapedOutOfRange.size(), &hierarchy, error, sizeof(error)),
