@@ -75,5 +75,27 @@ int main() {
           "Animation keyframe times and vector output values are decoded");
     check(!inspectGlbAnimations(nullptr, 0, &metadata, error, sizeof(error)) &&
           metadata.clips.empty(), "Invalid input fails safely and clears output");
+
+    std::vector<unsigned char> duplicateTimes = bin;
+    f32(duplicateTimes, 0.0f); // overwrite second timestamp below
+    duplicateTimes[4] = 0; duplicateTimes[5] = 0; duplicateTimes[6] = 0; duplicateTimes[7] = 0;
+    const std::vector<unsigned char> duplicateGlb = makeGlb(json, duplicateTimes);
+    check(!inspectGlbAnimations(duplicateGlb.data(), duplicateGlb.size(), &metadata, error, sizeof(error)) &&
+          metadata.clips.empty(), "Duplicate animation timestamps are rejected");
+
+    const std::string invalidTimeTypeJson =
+        "{\\"asset\\":{\\"version\\":\\"2.0\\"},"
+        "\\"nodes\\":[{\\"name\\":\\"Root\\"}],"
+        "\\"buffers\\":[{\\"byteLength\\":32}],"
+        "\\"bufferViews\\":[{\\"buffer\\":0,\\"byteOffset\\":0,\\"byteLength\\":8},"
+                              "{\\"buffer\\":0,\\"byteOffset\\":8,\\"byteLength\\":24}],"
+        "\\"accessors\\":[{\\"bufferView\\":0,\\"componentType\\":5126,\\"count\\":1,\\"type\\":\\"VEC2\\"},"
+                         "{\\"bufferView\\":1,\\"componentType\\":5126,\\"count\\":2,\\"type\\":\\"VEC3\\"}],"
+        "\\"animations\\":[{\\"name\\":\\"bad-time-input\\","
+          "\\"samplers\\":[{\\"input\\":0,\\"output\\":1}],"
+          "\\"channels\\":[{\\"sampler\\":0,\\"target\\":{\\"node\\":0,\\"path\\":\\"translation\\"}}]}]}";
+    const std::vector<unsigned char> invalidTimeGlb = makeGlb(invalidTimeTypeJson, bin);
+    check(!inspectGlbAnimations(invalidTimeGlb.data(), invalidTimeGlb.size(), &metadata, error, sizeof(error)) &&
+          metadata.clips.empty(), "Non-scalar animation timestamp accessors are rejected");
     return failures == 0 ? 0 : 1;
 }
