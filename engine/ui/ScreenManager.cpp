@@ -34,10 +34,9 @@ bool ScreenManager::pop() {
 }
 
 void ScreenManager::clear() {
-    while (!stack.empty()) {
-        stack.back()->onExit();
-        stack.pop_back();
-    }
+    // Only the top screen is active; covered screens already received onExit().
+    if (!stack.empty()) stack.back()->onExit();
+    stack.clear();
 }
 
 void ScreenManager::update(float deltaSeconds) {
