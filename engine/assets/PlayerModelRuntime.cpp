@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cstdio>
 
-PlayerModelRuntime::PlayerModelRuntime() : hasAsset(false) {}
+PlayerModelRuntime::PlayerModelRuntime() : hasAsset(false), hasExternalSkin(false) {}
 
 bool PlayerModelRuntime::load(const void* bytes, std::size_t byteCount,
                               char* error, std::size_t errorCapacity) {
@@ -42,6 +42,11 @@ bool PlayerModelRuntime::load(const void* bytes, std::size_t byteCount,
         v.position[1] = (v.position[1] - minY) * normalization;
         v.position[2] = (v.position[2] - centerZ) * normalization;
     }
+    if (hasExternalSkin &&
+        !copyCompatibleTextureOverride(externalSkin, &candidate.skin)) {
+        hasExternalSkin = false;
+        externalSkin.clear();
+    }
     asset = candidate;
     hasAsset = true;
     if (renderer.isReady()) return renderer.upload(asset, error, errorCapacity);
@@ -62,6 +67,8 @@ bool PlayerModelRuntime::setSkinTexturePng(const unsigned char* bytes,
     if (renderer.isReady() &&
         !renderer.replaceTexture(candidate.image, error, errorCapacity)) return false;
     asset.skin = candidate.image;
+    externalSkin = candidate.image;
+    hasExternalSkin = true;
     return true;
 }
 
