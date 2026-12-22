@@ -193,7 +193,7 @@ bool validateEncodedNodeMeshIndices(const char* json, std::size_t jsonSize,
         if (c.data[c.pos++] != ',') return false;
         skipWhitespace(&c);
     }
-    return foundNodes && c.pos < c.size && c.data[c.pos] == '}';
+    return (foundNodes || nodeCount == 0) && c.pos < c.size && c.data[c.pos] == '}';
 }
 }
 
