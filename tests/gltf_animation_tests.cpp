@@ -68,6 +68,11 @@ int main() {
           metadata.clips[0].channels[0].path == GltfAnimationPath::TRANSLATION &&
           metadata.clips[0].channels[0].interpolation == GltfAnimationInterpolation::LINEAR,
           "Translation path and interpolation are identified");
+    check(metadata.clips.size() == 1 && metadata.clips[0].channels[0].componentsPerKeyframe == 3 &&
+          metadata.clips[0].channels[0].keyframeTimes.size() == 2 &&
+          metadata.clips[0].channels[0].outputValues.size() == 6 &&
+          metadata.clips[0].channels[0].outputValues[5] == 5.0f,
+          "Animation keyframe times and vector output values are decoded");
     check(!inspectGlbAnimations(nullptr, 0, &metadata, error, sizeof(error)) &&
           metadata.clips.empty(), "Invalid input fails safely and clears output");
     return failures == 0 ? 0 : 1;
