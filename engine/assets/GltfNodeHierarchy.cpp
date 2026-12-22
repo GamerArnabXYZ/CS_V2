@@ -109,7 +109,7 @@ bool isKey(const char* key, std::size_t length, const char* expected) {
     std::size_t e = 0;
     while (i < length && expected[e]) {
         unsigned char decoded = static_cast<unsigned char>(key[i++]);
-        if (decoded == '\\\\') {
+        if (decoded == '\\') {
             if (i >= length) return false;
             const char escape = key[i++];
             if (escape == 'u') {
@@ -129,20 +129,20 @@ bool isKey(const char* key, std::size_t length, const char* expected) {
             } else {
                 switch (escape) {
                     case '"': decoded = '"'; break;
-                    case '\\\\': decoded = '\\\\'; break;
+                    case '\\': decoded = '\\'; break;
                     case '/': decoded = '/'; break;
-                    case 'b': decoded = '\\b'; break;
-                    case 'f': decoded = '\\f'; break;
-                    case 'n': decoded = '\\n'; break;
-                    case 'r': decoded = '\\r'; break;
-                    case 't': decoded = '\\t'; break;
+                    case 'b': decoded = '\b'; break;
+                    case 'f': decoded = '\f'; break;
+                    case 'n': decoded = '\n'; break;
+                    case 'r': decoded = '\r'; break;
+                    case 't': decoded = '\t'; break;
                     default: return false;
                 }
             }
         }
         if (decoded != static_cast<unsigned char>(expected[e++])) return false;
     }
-    return i == length && expected[e] == '\\0';
+    return i == length && expected[e] == '\0';
 }
 
 bool parseMeshIndex(JsonCursor* c, std::size_t meshCount, std::size_t* meshIndex) {
