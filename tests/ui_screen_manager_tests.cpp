@@ -63,6 +63,17 @@ int main() {
 
     manager.clear();
     check(manager.empty(), "clear releases all screens");
+
+    std::vector<std::string> clearEvents;
+    ScreenManager clearManager;
+    clearManager.push(std::unique_ptr<Screen>(new TestScreen(ScreenId::HOME, &clearEvents)));
+    clearManager.push(std::unique_ptr<Screen>(new TestScreen(ScreenId::SETTINGS, &clearEvents)));
+    clearManager.clear();
+    check(clearEvents.size() == 4 &&
+          clearEvents[0] == "enter" && clearEvents[1] == "exit" &&
+          clearEvents[2] == "enter" && clearEvents[3] == "exit",
+          "clear exits only the active screen and does not double-exit covered screens");
+
     check(failures == 0, "all screen manager checks passed");
     if (failures == 0) std::cout << "All UI screen manager tests passed.\n";
     return failures == 0 ? 0 : 1;
