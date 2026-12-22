@@ -10,7 +10,8 @@ namespace {
 const std::size_t kMaxClips = 128;
 const std::size_t kMaxChannelsPerClip = 512;
 const std::size_t kMaxKeyframesPerChannel = 65536;
-const std::size_t kMaxFloatsPerChannel = 1048576;\nconst std::size_t kMaxAggregateKeyframes = 1048576;\nconst std::size_t kMaxAggregateOutputFloats = 4194304;
+const std::size_t kMaxFloatsPerChannel = 1048576;
+const std::size_t kMaxAggregateKeyframes = 1048576;\nconst std::size_t kMaxAggregateOutputFloats = 4194304;
 
 void setError(char* output, std::size_t capacity, const char* message) {
     if (output && capacity) std::snprintf(output, capacity, "%s", message ? message : "Unknown animation error");
@@ -73,6 +74,8 @@ bool inspectGlbAnimations(const void* bytes, std::size_t byteCount,
     }
 
     GltfAnimationMetadata candidate;
+    std::size_t aggregateKeyframes = 0;
+    std::size_t aggregateOutputFloats = 0;
     for (cgltf_size i = 0; i < data->animations_count; ++i) {
         const cgltf_animation& source = data->animations[i];
         if (source.channels_count > kMaxChannelsPerClip) {
