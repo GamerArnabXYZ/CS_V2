@@ -75,15 +75,15 @@ int main() {
     check(!loadsMeshReference("0.5"), "Fractional mesh index is rejected instead of truncated");
     check(!loadsMeshReference("1"), "Out-of-range mesh index is rejected");
     const std::vector<unsigned char> escapedValid = makeGlb(
-        "{\\"asset\\":{\\"version\\":\\"2.0\\"},\\"meshes\\":[{}],\\"nodes\\":[{\\"m\\\\u0065sh\\":0}],\\"scenes\\":[{\\"nodes\\":[0]}],\\"scene\\":0}");
+        R"json({"asset":{"version":"2.0"},"meshes":[{}],"nodes":[{"m\u0065sh":0}],"scenes":[{"nodes":[0]}],"scene":0})json");
     check(extractGlbNodeHierarchy(escapedValid.data(), escapedValid.size(), &hierarchy, error, sizeof(error)) &&
           hierarchy.nodes.size() == 1 && hierarchy.nodes[0].meshIndex == 0,
           "Escaped JSON spelling of mesh is decoded and validated");
     const std::vector<unsigned char> escapedOutOfRange = makeGlb(
-        "{\\"asset\\":{\\"version\\":\\"2.0\\"},\\"meshes\\":[{}],\\"nodes\\":[{\\"m\\\\u0065sh\\":1}],\\"scenes\\":[{\\"nodes\\":[0]}],\\"scene\\":0}");
+        R"json({"asset":{"version":"2.0"},"meshes":[{}],"nodes":[{"m\u0065sh":1}],"scenes":[{"nodes":[0]}],"scene":0})json");
     check(!extractGlbNodeHierarchy(escapedOutOfRange.data(), escapedOutOfRange.size(), &hierarchy, error, sizeof(error)),
           "Escaped mesh key cannot bypass out-of-range validation");
-    std::string deeplyNested = "{\\"asset\\":{\\"version\\":\\"2.0\\"},\\"nodes\\":[],\\"extras\\":";
+    std::string deeplyNested = R"json({"asset":{"version":"2.0"},"nodes":[],"extras":)json";
     for (int depth = 0; depth < 80; ++depth) deeplyNested += "[";
     deeplyNested += "0";
     for (int depth = 0; depth < 80; ++depth) deeplyNested += "]";
