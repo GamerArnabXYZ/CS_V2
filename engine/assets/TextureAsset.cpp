@@ -9,6 +9,18 @@ void setTextureError(char* output, std::size_t capacity, const char* message) {
 }
 }
 
+bool copyCompatibleTextureOverride(const DecodedImageRGBA& overrideImage,
+                                   DecodedImageRGBA* targetImage) {
+    if (!targetImage || overrideImage.width == 0 || overrideImage.height == 0 ||
+        targetImage->width != overrideImage.width || targetImage->height != overrideImage.height)
+        return false;
+    const std::size_t expectedBytes =
+        static_cast<std::size_t>(overrideImage.width) * overrideImage.height * 4u;
+    if (overrideImage.pixels.size() != expectedBytes) return false;
+    *targetImage = overrideImage;
+    return true;
+}
+
 bool loadExternalPngTexture(const unsigned char* bytes, std::size_t byteCount,
                             unsigned int expectedWidth, unsigned int expectedHeight,
                             TextureAsset* texture, char* error,
