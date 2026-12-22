@@ -10,7 +10,7 @@ namespace {
 const std::size_t kMaxClips = 128;
 const std::size_t kMaxChannelsPerClip = 512;
 const std::size_t kMaxKeyframesPerChannel = 65536;
-const std::size_t kMaxFloatsPerChannel = 1048576;
+const std::size_t kMaxFloatsPerChannel = 1048576;\nconst std::size_t kMaxAggregateKeyframes = 1048576;\nconst std::size_t kMaxAggregateOutputFloats = 4194304;
 
 void setError(char* output, std::size_t capacity, const char* message) {
     if (output && capacity) std::snprintf(output, capacity, "%s", message ? message : "Unknown animation error");
@@ -95,6 +95,15 @@ bool inspectGlbAnimations(const void* bytes, std::size_t byteCount,
                 setError(error, errorCapacity, "Animation keyframe count is invalid or exceeds limit");
                 cgltf_free(data); return false;
             }
+            if (input->type != cgltf_type_scalar || input->component_type != cgltf_component_type_r_32f) {
+                setError(error, errorCapacity, "Animation input accessor must contain scalar FLOAT timestamps");
+                cgltf_free(data); return false;
+            }
+            if (input->count > kMaxAggregateKeyframes - aggregateKeyframes) {
+                setError(error, errorCapacity, "Animation data exceeds aggregate keyframe work limit");
+                cgltf_free(data); return false;
+            }
+            aggregateKeyframes += input->count;
             GltfAnimationChannelInfo info;
             info.targetNodeIndex = channel.target_node
                 ? cgltf_node_index(data, channel.target_node) : static_cast<std::size_t>(-1);
@@ -136,6 +145,11 @@ bool inspectGlbAnimations(const void* bytes, std::size_t byteCount,
             }
             const std::size_t floatCount = info.path == GltfAnimationPath::WEIGHTS
                 ? output->count : output->count * info.componentsPerKeyframe;
+            if (floatCount > kMaxAggregateOutputFloats - aggregateOutputFloats) {
+                setError(error, errorCapacity, "Animation data exceeds aggregate decoded-value limit");
+                cgltf_free(data); return false;
+            }
+            aggregateOutputFloats += floatCount;
             info.keyframeTimes.resize(input->count);
             info.outputValues.resize(floatCount);
             if (cgltf_accessor_unpack_floats(input, info.keyframeTimes.data(), info.keyframeTimes.size()) != info.keyframeTimes.size() ||
@@ -146,8 +160,8 @@ bool inspectGlbAnimations(const void* bytes, std::size_t byteCount,
             float previous = -1.0f;
             for (std::size_t k = 0; k < info.keyframeTimes.size(); ++k) {
                 const float time = info.keyframeTimes[k];
-                if (!std::isfinite(time) || time < 0.0f || time < previous) {
-                    setError(error, errorCapacity, "Animation keyframe times must be finite, non-negative and ordered");
+                if (!std::isfinite(time) || time < 0.0f || (k > 0 && time <= previous)) {
+                    setError(error, errorCapacity, "Animation keyframe times must be finite, non-negative and strictly increasing");
                     cgltf_free(data); return false;
                 }
                 previous = time;
