@@ -18,6 +18,8 @@ private:
     PlayerModelAsset asset;
     TexturedMeshRenderer renderer;
     bool hasAsset;
+    bool hasExternalSkin;
+    DecodedImageRGBA externalSkin;
 };
 
 #endif
