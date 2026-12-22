@@ -126,8 +126,17 @@ void UIRenderer::flush() {
     const GLboolean depthWasEnabled = glIsEnabled(GL_DEPTH_TEST);
     const GLboolean blendWasEnabled = glIsEnabled(GL_BLEND);
     GLint oldSrc = GL_ONE, oldDst = GL_ZERO;
+    GLint oldSrcAlpha = GL_ONE, oldDstAlpha = GL_ZERO;
+    GLint oldProgram = 0, oldArrayBuffer = 0;
+    GLint oldPositionEnabled = GL_FALSE, oldColorEnabled = GL_FALSE;
     glGetIntegerv(GL_BLEND_SRC_RGB, &oldSrc);
     glGetIntegerv(GL_BLEND_DST_RGB, &oldDst);
+    glGetIntegerv(GL_BLEND_SRC_ALPHA, &oldSrcAlpha);
+    glGetIntegerv(GL_BLEND_DST_ALPHA, &oldDstAlpha);
+    glGetIntegerv(GL_CURRENT_PROGRAM, &oldProgram);
+    glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &oldArrayBuffer);
+    glGetVertexAttribiv(positionAttribute, GL_VERTEX_ATTRIB_ARRAY_ENABLED, &oldPositionEnabled);
+    glGetVertexAttribiv(colorAttribute, GL_VERTEX_ATTRIB_ARRAY_ENABLED, &oldColorEnabled);
 
     glDisable(GL_DEPTH_TEST);
     glEnable(GL_BLEND);
@@ -145,7 +154,14 @@ void UIRenderer::flush() {
     if (!blendWasEnabled) glDisable(GL_BLEND);
     else {
         glEnable(GL_BLEND);
-        glBlendFunc((GLenum)oldSrc, (GLenum)oldDst);
+        glBlendFuncSeparate((GLenum)oldSrc, (GLenum)oldDst,
+                            (GLenum)oldSrcAlpha, (GLenum)oldDstAlpha);
     }
     if (depthWasEnabled) glEnable(GL_DEPTH_TEST);
+    if (oldPositionEnabled) glEnableVertexAttribArray(positionAttribute);
+    else glDisableVertexAttribArray(positionAttribute);
+    if (oldColorEnabled) glEnableVertexAttribArray(colorAttribute);
+    else glDisableVertexAttribArray(colorAttribute);
+    glBindBuffer(GL_ARRAY_BUFFER, (GLuint)oldArrayBuffer);
+    glUseProgram((GLuint)oldProgram);
 }
