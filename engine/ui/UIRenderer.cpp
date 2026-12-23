@@ -116,8 +116,8 @@ bool UIRenderer::addRect(float x, float y, float width, float height, const UICo
     const Vertex b = {x2, y, color.r, color.g, color.b, color.a};
     const Vertex c = {x2, y2, color.r, color.g, color.b, color.a};
     const Vertex d = {x, y2, color.r, color.g, color.b, color.a};
-    vertices.push_back(a); vertices.push_back(b); vertices.push_back(c);
-    vertices.push_back(a); vertices.push_back(c); vertices.push_back(d);
+    vertices.push_back(a); vertices.push_back(c); vertices.push_back(b);
+    vertices.push_back(a); vertices.push_back(d); vertices.push_back(c);
     return true;
 }
 
