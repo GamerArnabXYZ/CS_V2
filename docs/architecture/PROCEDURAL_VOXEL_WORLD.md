@@ -15,7 +15,7 @@ This is a design contract for the implementation. It does not claim that the wor
 - Keep gameplay collision and obstacle scheduling independent from decorative world generation.
 - Do not modify the original `GamerArnabXYZ/CraftSprint.IO` repository.
 - Preserve `assets/logo.jpg`.
-- The current universal block GLB is a reusable source geometry/reference asset; runtime chunk rendering must batch geometry rather than issue one GL draw per block.
+- The user has supplied a universal block GLB for later integration, but it is not yet present in this repository checkout. Treat it as a pending external source asset until it is intentionally added; runtime chunk rendering must batch geometry rather than issue one GL draw per block.
 - Keep block textures external and independently selectable. Preserve the six supplied texture filenames; validate their PNG payloads before runtime integration.
 
 ## World representation
