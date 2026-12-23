@@ -122,13 +122,20 @@ bool UIRenderer::addRect(float x, float y, float width, float height, const UICo
 }
 
 void UIRenderer::flush() {
-    if (!ready || vertices.empty() || viewportWidth <= 0.0f || viewportHeight <= 0.0f) return;
+    if (!ready || vertices.empty() || !std::isfinite(viewportWidth) || !std::isfinite(viewportHeight) ||
+        viewportWidth <= 0.0f || viewportHeight <= 0.0f) return;
     const GLboolean depthWasEnabled = glIsEnabled(GL_DEPTH_TEST);
     const GLboolean blendWasEnabled = glIsEnabled(GL_BLEND);
     GLint oldSrc = GL_ONE, oldDst = GL_ZERO;
     GLint oldSrcAlpha = GL_ONE, oldDstAlpha = GL_ZERO;
     GLint oldProgram = 0, oldArrayBuffer = 0;
     GLint oldPositionEnabled = GL_FALSE, oldColorEnabled = GL_FALSE;
+    GLint oldPositionSize = 4, oldPositionType = GL_FLOAT, oldPositionNormalized = GL_FALSE;
+    GLint oldPositionStride = 0, oldPositionBuffer = 0;
+    GLint oldColorSize = 4, oldColorType = GL_FLOAT, oldColorNormalized = GL_FALSE;
+    GLint oldColorStride = 0, oldColorBuffer = 0;
+    void* oldPositionPointer = 0;
+    void* oldColorPointer = 0;
     glGetIntegerv(GL_BLEND_SRC_RGB, &oldSrc);
     glGetIntegerv(GL_BLEND_DST_RGB, &oldDst);
     glGetIntegerv(GL_BLEND_SRC_ALPHA, &oldSrcAlpha);
@@ -136,7 +143,19 @@ void UIRenderer::flush() {
     glGetIntegerv(GL_CURRENT_PROGRAM, &oldProgram);
     glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &oldArrayBuffer);
     glGetVertexAttribiv(positionAttribute, GL_VERTEX_ATTRIB_ARRAY_ENABLED, &oldPositionEnabled);
+    glGetVertexAttribiv(positionAttribute, GL_VERTEX_ATTRIB_ARRAY_SIZE, &oldPositionSize);
+    glGetVertexAttribiv(positionAttribute, GL_VERTEX_ATTRIB_ARRAY_TYPE, &oldPositionType);
+    glGetVertexAttribiv(positionAttribute, GL_VERTEX_ATTRIB_ARRAY_NORMALIZED, &oldPositionNormalized);
+    glGetVertexAttribiv(positionAttribute, GL_VERTEX_ATTRIB_ARRAY_STRIDE, &oldPositionStride);
+    glGetVertexAttribiv(positionAttribute, GL_VERTEX_ATTRIB_ARRAY_BUFFER_BINDING, &oldPositionBuffer);
+    glGetVertexAttribPointerv(positionAttribute, GL_VERTEX_ATTRIB_ARRAY_POINTER, &oldPositionPointer);
     glGetVertexAttribiv(colorAttribute, GL_VERTEX_ATTRIB_ARRAY_ENABLED, &oldColorEnabled);
+    glGetVertexAttribiv(colorAttribute, GL_VERTEX_ATTRIB_ARRAY_SIZE, &oldColorSize);
+    glGetVertexAttribiv(colorAttribute, GL_VERTEX_ATTRIB_ARRAY_TYPE, &oldColorType);
+    glGetVertexAttribiv(colorAttribute, GL_VERTEX_ATTRIB_ARRAY_NORMALIZED, &oldColorNormalized);
+    glGetVertexAttribiv(colorAttribute, GL_VERTEX_ATTRIB_ARRAY_STRIDE, &oldColorStride);
+    glGetVertexAttribiv(colorAttribute, GL_VERTEX_ATTRIB_ARRAY_BUFFER_BINDING, &oldColorBuffer);
+    glGetVertexAttribPointerv(colorAttribute, GL_VERTEX_ATTRIB_ARRAY_POINTER, &oldColorPointer);
 
     glDisable(GL_DEPTH_TEST);
     glEnable(GL_BLEND);
@@ -151,15 +170,21 @@ void UIRenderer::flush() {
     glEnableVertexAttribArray(colorAttribute);
     glDrawArrays(GL_TRIANGLES, 0, (GLsizei)vertices.size());
 
-    if (!blendWasEnabled) glDisable(GL_BLEND);
-    else {
-        glEnable(GL_BLEND);
-        glBlendFuncSeparate((GLenum)oldSrc, (GLenum)oldDst,
-                            (GLenum)oldSrcAlpha, (GLenum)oldDstAlpha);
-    }
+    glBlendFuncSeparate((GLenum)oldSrc, (GLenum)oldDst,
+                        (GLenum)oldSrcAlpha, (GLenum)oldDstAlpha);
+    if (blendWasEnabled) glEnable(GL_BLEND);
+    else glDisable(GL_BLEND);
     if (depthWasEnabled) glEnable(GL_DEPTH_TEST);
+    else glDisable(GL_DEPTH_TEST);
+
+    glBindBuffer(GL_ARRAY_BUFFER, (GLuint)oldPositionBuffer);
+    glVertexAttribPointer(positionAttribute, oldPositionSize, (GLenum)oldPositionType,
+                          (GLboolean)oldPositionNormalized, oldPositionStride, oldPositionPointer);
     if (oldPositionEnabled) glEnableVertexAttribArray(positionAttribute);
     else glDisableVertexAttribArray(positionAttribute);
+    glBindBuffer(GL_ARRAY_BUFFER, (GLuint)oldColorBuffer);
+    glVertexAttribPointer(colorAttribute, oldColorSize, (GLenum)oldColorType,
+                          (GLboolean)oldColorNormalized, oldColorStride, oldColorPointer);
     if (oldColorEnabled) glEnableVertexAttribArray(colorAttribute);
     else glDisableVertexAttribArray(colorAttribute);
     glBindBuffer(GL_ARRAY_BUFFER, (GLuint)oldArrayBuffer);
