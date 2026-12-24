@@ -19,11 +19,35 @@
             <a href="settings.html" class="minecraft-btn">⚙ Settings</a>
             <a href="about.html"    class="minecraft-btn">★ About</a>
         </div>
-        <div style="color:#555;font-size:11px;margin-top:28px;font-family:'Minecraft',monospace;">
+        <div id="version-label" role="button" tabindex="0" aria-label="Version information" style="color:#555;font-size:11px;margin-top:28px;font-family:'Minecraft',monospace;">
             v3.1.0 · ArnabLabZ Studio
         </div>
     </div>
+    <script src="debug-build.js"></script>
     <script src="main.js"></script>
+    <script>
+    (function () {
+        var label = document.getElementById('version-label');
+        if (!label || window.CRAFTSPRINT_DEBUG_BUILD !== true) return;
+        var taps = 0, lastTap = 0;
+        function tap() {
+            var now = Date.now();
+            if (now - lastTap > 1800) taps = 0;
+            lastTap = now;
+            if (++taps >= 7) {
+                taps = 0;
+                window.location.href = 'game.html?debug=1';
+            }
+        }
+        label.addEventListener('click', tap);
+        label.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                tap();
+            }
+        });
+    })();
+    </script>
     <script>
     // Rotating splash texts
     var splashes = [

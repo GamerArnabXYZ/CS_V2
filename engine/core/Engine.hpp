@@ -5,6 +5,13 @@
 #include "../game/Player.hpp"
 #include "../game/World.hpp"
 #include "../assets/PlayerModelRuntime.hpp"
+#include "../debug/DebugManager.hpp"
+
+#if defined(CRAFTSPRINT_DEBUG_LAB)
+#include "../render/VoxelChunkRenderer.hpp"
+#include "../world/VoxelMeshBuilder.hpp"
+#include <vector>
+#endif
 
 class Engine {
 public:
@@ -17,6 +24,13 @@ public:
     void restartGame();
     void stopGame();
     void setGraphicsQuality(int quality);
+
+    bool debugVersionTap(std::uint64_t timestampMs) { return debug.registerHiddenTriggerTap(timestampMs); }
+    bool isDebugLabEnabled() const { return debug.isEnabled(); }
+    void setDebugLabEnabled(bool enabled) { debug.setEnabled(enabled); }
+    bool selectDebugLab(std::uint8_t lab) { return debug.selectLab(static_cast<DebugLabId>(lab)); }
+    void setDebugRenderDistance(std::uint8_t chunks) { debug.setRenderDistance(chunks); }
+    const DebugManager& debugManager() const { return debug; }
     bool loadPlayerModel(const void* bytes, std::size_t byteCount, char* error, std::size_t errorCapacity);
     bool setPlayerSkinTexture(const unsigned char* bytes, std::size_t byteCount, char* error, std::size_t errorCapacity);
 
@@ -32,6 +46,13 @@ public:
 
 private:
     Renderer renderer;
+    DebugManager debug;
+#if defined(CRAFTSPRINT_DEBUG_LAB)
+    VoxelChunkRenderer voxelDebugRenderer;
+    std::vector<VoxelMeshBatch> voxelDebugBatches;
+    std::size_t voxelDebugFaceCount = 0;
+    bool voxelDebugSceneReady = false;
+#endif
     PlayerModelRuntime playerModel;
     Player   player;
     World    world;
@@ -54,6 +75,10 @@ private:
     bool checkCollision(const Vec3& a, const Vec3& sa, const Vec3& b, const Vec3& sb);
     void addCloudRow(float baseZ);
     void renderBiomeGround(float playerZ);
+#if defined(CRAFTSPRINT_DEBUG_LAB)
+    void buildVoxelDebugScene();
+    void renderVoxelDebugScene();
+#endif
 };
 
 #endif

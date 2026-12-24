@@ -59,7 +59,7 @@ jobs:
             echo "::warning::ANDROID_KEYSTORE_BASE64 is not configured. This build will use the runner's debug key; release publishing will be skipped."
           fi
 
-      - name: Build Release APKs
+      - name: Build Debug and Release APKs
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
           ANDROID_KEY_ALIAS: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEY_ALIAS || '' }}
@@ -67,9 +67,25 @@ jobs:
         run: |
           cd platform/android
           chmod +x gradlew
-          ./gradlew assembleRelease --stacktrace \
+          ./gradlew assembleDebug assembleRelease --stacktrace \
             -PciVersionCode=${{ github.run_number }} \
             -PciVersionName=3.1.0
+
+      - name: Prepare Debug APKs for Upload
+        run: |
+          test -n "$(find platform/android/app/build/outputs/apk/debug/ -name '*.apk' -print -quit)"
+          mkdir -p debug-apks
+          find platform/android/app/build/outputs/apk/debug/ -name "*.apk" -exec cp {} debug-apks/ \;
+          cd debug-apks
+          for f in *.apk; do mv "$f" "CraftSprint_Debug_${f#app-}"; done
+
+      - name: Upload Android Debug APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: craftsprint-android-debug-apks
+          path: debug-apks/*.apk
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Prepare APKs for Upload
         run: |
@@ -86,6 +102,34 @@ jobs:
           path: release-apks/*.apk
           if-no-files-found: error
           retention-days: 14
+
+  debug_release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download Android Debug APK artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: craftsprint-android-debug-apks
+          path: debug-apks
+
+      - name: Update Experimental Debug Pre-release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: experimental-debug
+          name: "CraftSprint Experimental Debug Build"
+          files: debug-apks/*.apk
+          body: |
+            Experimental testing build containing the hidden Experimental Debug Lab.
+            This is a pre-release for testing, not the stable release.
+            Install this APK separately from the stable build if Android reports a signing conflict.
+          draft: false
+          prerelease: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build.outputs.release_ready == 'true'

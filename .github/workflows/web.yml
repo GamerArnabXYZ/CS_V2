@@ -5,6 +5,12 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      debug_lab:
+        description: 'Build Web artifact with Experimental Debug Lab enabled'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -29,7 +35,7 @@ jobs:
         run: |
           mkdir -p build_web
           cd build_web
-          emcmake cmake .. -DCMAKE_BUILD_TYPE=Release
+          emcmake cmake .. -DCMAKE_BUILD_TYPE=Release -DCRAFTSPRINT_DEBUG_LAB=${{ inputs.debug_lab && 'ON' || 'OFF' }}
           emmake make -j$(nproc)
 
       - name: Prepare dist
@@ -43,6 +49,8 @@ jobs:
           cp platform/web/about.html    dist/
           cp platform/web/style.css     dist/
           cp platform/web/main.js       dist/
+          cp platform/web/debug-lab.js  dist/
+          if [ "${{ inputs.debug_lab }}" = "true" ]; then echo 'window.CRAFTSPRINT_DEBUG_BUILD = true;' > dist/debug-build.js; else echo 'window.CRAFTSPRINT_DEBUG_BUILD = false;' > dist/debug-build.js; fi
           cp -r assets                  dist/
 
       - name: Upload Web build artifact
@@ -53,8 +61,29 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  deploy_debug:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.debug_lab == true
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download Web debug artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: craftsprint-web-dist
+          path: dist
+
+      - name: Deploy Web Debug Lab to staging path
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./dist
+          destination_dir: debug
+          keep_files: true
+
   deploy:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.debug_lab != true))
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -71,4 +100,4 @@ jobs:
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./dist
-          force_orphan: true
+          keep_files: true

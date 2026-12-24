@@ -20,6 +20,7 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.ScrollView;
 import java.io.InputStream;
 import java.io.ByteArrayOutputStream;
 import javax.microedition.khronos.egl.EGLConfig;
@@ -50,6 +51,15 @@ public class GameActivity extends Activity {
     private native void    stopGame();
     private native void    restartGame();
     private native void    setGraphicsQuality(int quality);
+    private native void    setDebugLabEnabled(boolean enabled);
+    private native boolean selectDebugLab(int lab);
+    private native int     getDebugLabStatus(int lab);
+    private native float   getDebugFps();
+    private native float   getDebugFrameTimeMs();
+    private native int     getDebugActiveChunks();
+    private native int     getDebugVisibleFaces();
+    private native int     getDebugDrawCalls();
+    private native int     getDebugMemoryKb();
 
     // Views
     private GLSurfaceView glView;
@@ -57,6 +67,9 @@ public class GameActivity extends Activity {
     private View          distBarFill;
     private FrameLayout   gameOverLayout;
     private TextView      finalScoreTv, highScoreTv, deathMsgTv;
+    private LinearLayout  debugPanel;
+    private TextView      debugInfoTv, debugSelectionTv;
+    private boolean       debugLaunch = false;
 
     // State
     private float   startX, startY;
@@ -97,6 +110,8 @@ public class GameActivity extends Activity {
             btnBmp = BitmapFactory.decodeStream(bi);
         } catch (Exception e) { mcFont = Typeface.DEFAULT_BOLD; }
 
+        debugLaunch = BuildConfig.DEBUG && getIntent().getBooleanExtra("craftsprint_debug_lab", false);
+
         FrameLayout root = new FrameLayout(this);
         root.setLayoutParams(new ViewGroup.LayoutParams(-1, -1));
 
@@ -109,6 +124,7 @@ public class GameActivity extends Activity {
             private boolean freshRunStarted = false;
             public void onSurfaceCreated(GL10 gl, EGLConfig cfg) {
                 surfaceCreated();
+                if (debugLaunch) setDebugLabEnabled(true);
                 loadBundledPlayerModel();
                 SharedPreferences prefs = getSharedPreferences("craftsprint", Context.MODE_PRIVATE);
                 setGraphicsQuality(prefs.getInt("gfx-quality", 3));
@@ -233,7 +249,61 @@ public class GameActivity extends Activity {
         gameOverLayout.addView(btnRow, brP);
 
         root.addView(gameOverLayout, new FrameLayout.LayoutParams(-1, -1));
+        if (debugLaunch) buildDebugPanel(root);
         setContentView(root);
+    }
+
+
+    private void buildDebugPanel(FrameLayout root) {
+        debugPanel = new LinearLayout(this);
+        debugPanel.setOrientation(LinearLayout.VERTICAL);
+        debugPanel.setPadding(dp(12), dp(12), dp(12), dp(12));
+        debugPanel.setBackgroundColor(Color.argb(235, 18, 22, 18));
+
+        TextView title = makePillTv("CRAFTSPRINT // DEBUG LAB", 14, Color.YELLOW);
+        debugPanel.addView(title, new LinearLayout.LayoutParams(-1, -2));
+        debugInfoTv = makePillTv("FPS: --   Frame: -- ms\nChunks: --   Faces: --\nBatches: --   Mesh: -- KB", 11, Color.WHITE);
+        debugPanel.addView(debugInfoTv, new LinearLayout.LayoutParams(-1, -2));
+        debugSelectionTv = makePillTv("Selected: Voxel Lab  [PARTIAL]", 11, Color.YELLOW);
+        debugPanel.addView(debugSelectionTv, new LinearLayout.LayoutParams(-1, -2));
+
+        String[] names = {"Voxel Lab", "World Lab", "Nature Lab", "Render Lab",
+            "Player Lab", "UI Lab", "Performance Lab", "Feature Sandbox"};
+        String[] states = {"PARTIAL", "PARTIAL", "NOT READY", "PARTIAL",
+            "PARTIAL", "PARTIAL", "PARTIAL", "NOT READY"};
+
+        ScrollView list = new ScrollView(this);
+        LinearLayout items = new LinearLayout(this);
+        items.setOrientation(LinearLayout.VERTICAL);
+        for (int i = 0; i < names.length; i++) {
+            final int lab = i;
+            Button item = new Button(this);
+            item.setAllCaps(false);
+            item.setText(names[i] + "  [" + states[i] + "]");
+            item.setTextSize(11);
+            item.setTextColor(Color.WHITE);
+            item.setOnClickListener(v -> {
+                if (selectDebugLab(lab)) {
+                    debugSelectionTv.setText("Selected: " + names[lab] + "  [" + states[lab] + "]");
+                }
+            });
+            items.addView(item, new LinearLayout.LayoutParams(-1, dp(44)));
+        }
+        list.addView(items);
+        debugPanel.addView(list, new LinearLayout.LayoutParams(-1, dp(260)));
+
+        Button close = new Button(this);
+        close.setText("Close Debug Lab");
+        close.setAllCaps(false);
+        close.setOnClickListener(v -> {
+            setDebugLabEnabled(false);
+            debugPanel.setVisibility(View.GONE);
+            debugLaunch = false;
+        });
+        debugPanel.addView(close, new LinearLayout.LayoutParams(-1, dp(44)));
+
+        int panelWidth = Math.min(getResources().getDisplayMetrics().widthPixels - dp(24), dp(360));
+        root.addView(debugPanel, new FrameLayout.LayoutParams(panelWidth, -2, Gravity.CENTER));
     }
 
     // Load the bundled GLB on the GL thread after the context is ready.
@@ -253,6 +323,9 @@ public class GameActivity extends Activity {
 
     // ── syncUI ────────────────────────────────────────────────────
     private void syncUI() {
+        if (debugLaunch && debugInfoTv != null) {
+            debugInfoTv.setText(String.format(java.util.Locale.US, "FPS: %.1f   Frame: %.2f ms\nChunks: %d   Faces: %d\nBatches: %d   Mesh: %d KB", getDebugFps(), getDebugFrameTimeMs(), getDebugActiveChunks(), getDebugVisibleFaces(), getDebugDrawCalls(), getDebugMemoryKb()));
+        }
         // Read one consistent, synchronized snapshot from the native game thread.
         int[] state = getUiState();
         if (state == null || state.length < 4) return;

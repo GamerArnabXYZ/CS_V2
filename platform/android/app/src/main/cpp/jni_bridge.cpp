@@ -142,6 +142,74 @@ Java_io_craftsprint_GameActivity_setGraphicsQuality(JNIEnv*, jobject, jint quali
     if (gEngine) gEngine->setGraphicsQuality((int)quality);
 }
 
+
+#if defined(CRAFTSPRINT_DEBUG_LAB)
+JNIEXPORT jboolean JNICALL
+Java_io_craftsprint_GameActivity_debugVersionTap(JNIEnv*, jobject, jlong timestampMs) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    return (gEngine && gEngine->debugVersionTap(static_cast<std::uint64_t>(timestampMs)))
+        ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL
+Java_io_craftsprint_GameActivity_setDebugLabEnabled(JNIEnv*, jobject, jboolean enabled) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    if (gEngine) gEngine->setDebugLabEnabled(enabled == JNI_TRUE);
+}
+
+JNIEXPORT jint JNICALL
+Java_io_craftsprint_GameActivity_getDebugLabStatus(JNIEnv*, jobject, jint lab) {
+    if (lab < 0 || lab >= static_cast<jint>(DebugManager::LAB_COUNT))
+        return static_cast<jint>(DebugLabStatus::NOT_READY);
+    return static_cast<jint>(DebugManager::labInfoAt(static_cast<std::size_t>(lab)).status);
+}
+
+JNIEXPORT jfloat JNICALL
+Java_io_craftsprint_GameActivity_getDebugFrameTimeMs(JNIEnv*, jobject) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    return gEngine ? gEngine->debugManager().stats().frameTimeMs : 0.0f;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_io_craftsprint_GameActivity_isDebugLabEnabled(JNIEnv*, jobject) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    return (gEngine && gEngine->isDebugLabEnabled()) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_io_craftsprint_GameActivity_selectDebugLab(JNIEnv*, jobject, jint lab) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    return (gEngine && lab >= 0 && lab < static_cast<jint>(DebugManager::LAB_COUNT) &&
+            gEngine->selectDebugLab(static_cast<std::uint8_t>(lab))) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jfloat JNICALL
+Java_io_craftsprint_GameActivity_getDebugFps(JNIEnv*, jobject) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    return gEngine ? gEngine->debugManager().stats().fps : 0.0f;
+}
+JNIEXPORT jint JNICALL
+Java_io_craftsprint_GameActivity_getDebugActiveChunks(JNIEnv*, jobject) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    return gEngine ? static_cast<jint>(gEngine->debugManager().stats().activeChunks) : 0;
+}
+JNIEXPORT jint JNICALL
+Java_io_craftsprint_GameActivity_getDebugVisibleFaces(JNIEnv*, jobject) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    return gEngine ? static_cast<jint>(gEngine->debugManager().stats().visibleFaces) : 0;
+}
+JNIEXPORT jint JNICALL
+Java_io_craftsprint_GameActivity_getDebugDrawCalls(JNIEnv*, jobject) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    return gEngine ? static_cast<jint>(gEngine->debugManager().stats().drawCalls) : 0;
+}
+JNIEXPORT jint JNICALL
+Java_io_craftsprint_GameActivity_getDebugMemoryKb(JNIEnv*, jobject) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    return gEngine ? static_cast<jint>(gEngine->debugManager().stats().memoryEstimateKb) : 0;
+}
+#endif // CRAFTSPRINT_DEBUG_LAB
+
 } // extern "C"
 #endif // !__EMSCRIPTEN__
 
@@ -345,6 +413,52 @@ EMSCRIPTEN_KEEPALIVE void resume_game_loop() {
         loopPaused = false;
         emscripten_resume_main_loop();
     }
+}
+
+
+EMSCRIPTEN_KEEPALIVE int debug_build_enabled() {
+#if defined(CRAFTSPRINT_DEBUG_LAB)
+    return 1;
+#else
+    return 0;
+#endif
+}
+EMSCRIPTEN_KEEPALIVE int debug_version_tap(double timestampMs) {
+    return emEngine && emEngine->debugVersionTap(static_cast<std::uint64_t>(timestampMs)) ? 1 : 0;
+}
+EMSCRIPTEN_KEEPALIVE void debug_set_enabled(int enabled) { if (emEngine) emEngine->setDebugLabEnabled(enabled != 0); }
+EMSCRIPTEN_KEEPALIVE int debug_is_enabled() {
+    return emEngine && emEngine->isDebugLabEnabled() ? 1 : 0;
+}
+EMSCRIPTEN_KEEPALIVE int debug_select_lab(int lab) {
+    return emEngine && lab >= 0 && lab < static_cast<int>(DebugManager::LAB_COUNT) &&
+        emEngine->selectDebugLab(static_cast<std::uint8_t>(lab)) ? 1 : 0;
+}
+EMSCRIPTEN_KEEPALIVE int debug_get_selected_lab() {
+    return emEngine ? static_cast<int>(emEngine->debugManager().selectedLab()) : 0;
+}
+EMSCRIPTEN_KEEPALIVE int debug_get_lab_status(int lab) {
+    if (!emEngine || lab < 0 || lab >= static_cast<int>(DebugManager::LAB_COUNT))
+        return static_cast<int>(DebugLabStatus::NOT_READY);
+    return static_cast<int>(DebugManager::labInfoAt(static_cast<std::size_t>(lab)).status);
+}
+EMSCRIPTEN_KEEPALIVE float debug_get_fps() {
+    return emEngine ? emEngine->debugManager().stats().fps : 0.0f;
+}
+EMSCRIPTEN_KEEPALIVE float debug_get_frame_time_ms() {
+    return emEngine ? emEngine->debugManager().stats().frameTimeMs : 0.0f;
+}
+EMSCRIPTEN_KEEPALIVE int debug_get_active_chunks() {
+    return emEngine ? static_cast<int>(emEngine->debugManager().stats().activeChunks) : 0;
+}
+EMSCRIPTEN_KEEPALIVE int debug_get_visible_faces() {
+    return emEngine ? static_cast<int>(emEngine->debugManager().stats().visibleFaces) : 0;
+}
+EMSCRIPTEN_KEEPALIVE int debug_get_draw_calls() {
+    return emEngine ? static_cast<int>(emEngine->debugManager().stats().drawCalls) : 0;
+}
+EMSCRIPTEN_KEEPALIVE int debug_get_memory_kb() {
+    return emEngine ? static_cast<int>(emEngine->debugManager().stats().memoryEstimateKb) : 0;
 }
 
 EMSCRIPTEN_KEEPALIVE void handle_swipe(float dx, float dy) {
