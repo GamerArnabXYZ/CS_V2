@@ -164,6 +164,12 @@ Java_io_craftsprint_GameActivity_getDebugLabStatus(JNIEnv*, jobject, jint lab) {
     return static_cast<jint>(DebugManager::labInfoAt(static_cast<std::size_t>(lab)).status);
 }
 
+JNIEXPORT void JNICALL
+Java_io_craftsprint_GameActivity_adjustDebugCamera(JNIEnv*, jobject, jfloat yawDelta, jfloat zoomDelta) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    if (gEngine) gEngine->adjustDebugCamera(yawDelta, zoomDelta);
+}
+
 JNIEXPORT jfloat JNICALL
 Java_io_craftsprint_GameActivity_getDebugFrameTimeMs(JNIEnv*, jobject) {
     std::lock_guard<std::mutex> lock(gEngineMutex);
@@ -433,6 +439,9 @@ EMSCRIPTEN_KEEPALIVE int debug_is_enabled() {
 EMSCRIPTEN_KEEPALIVE int debug_select_lab(int lab) {
     return emEngine && lab >= 0 && lab < static_cast<int>(DebugManager::LAB_COUNT) &&
         emEngine->selectDebugLab(static_cast<std::uint8_t>(lab)) ? 1 : 0;
+}
+EMSCRIPTEN_KEEPALIVE void debug_camera_adjust(float yawDelta, float zoomDelta) {
+    if (emEngine) emEngine->adjustDebugCamera(yawDelta, zoomDelta);
 }
 EMSCRIPTEN_KEEPALIVE int debug_get_selected_lab() {
     return emEngine ? static_cast<int>(emEngine->debugManager().selectedLab()) : 0;
