@@ -58,11 +58,16 @@ int main() {
     const std::vector<VoxelMeshBatch> grassBatches =
         VoxelMeshBuilder::build(ChunkMesher::build(grassChunk));
     bool grassTop = false, grassBottom = false, grassSide = false;
-    for (std::size_t i = 0; i < grassBatches[0].vertices.size(); i += 4) {
-        const VoxelMeshVertex& face = grassBatches[0].vertices[i];
-        if (face.face == BlockFace::TOP) grassTop = face.texture == BlockTextureId::GRASS_TOP;
-        if (face.face == BlockFace::BOTTOM) grassBottom = face.texture == BlockTextureId::DIRT;
-        if (face.face == BlockFace::NORTH) grassSide = face.texture == BlockTextureId::GRASS_SIDE;
+    assert(grassBatches.size() == 3);
+    for (std::size_t b = 0; b < grassBatches.size(); ++b) {
+        assert(grassBatches[b].texture != BlockTextureId::NONE);
+        for (std::size_t i = 0; i < grassBatches[b].vertices.size(); i += 4) {
+            const VoxelMeshVertex& face = grassBatches[b].vertices[i];
+            assert(face.texture == grassBatches[b].texture);
+            if (face.face == BlockFace::TOP) grassTop = face.texture == BlockTextureId::GRASS_TOP;
+            if (face.face == BlockFace::BOTTOM) grassBottom = face.texture == BlockTextureId::DIRT;
+            if (face.face == BlockFace::NORTH) grassSide = face.texture == BlockTextureId::GRASS_SIDE;
+        }
     }
     assert(grassTop && grassBottom && grassSide);
 
