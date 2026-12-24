@@ -56,6 +56,10 @@ public class GameActivity extends Activity {
     private native int     getDebugLabStatus(int lab);
     private native float   getDebugFps();
     private native float   getDebugFrameTimeMs();
+    private native int     getDebugActiveChunks();
+    private native int     getDebugVisibleFaces();
+    private native int     getDebugDrawCalls();
+    private native int     getDebugMemoryKb();
 
     // Views
     private GLSurfaceView glView;
@@ -258,7 +262,7 @@ public class GameActivity extends Activity {
 
         TextView title = makePillTv("CRAFTSPRINT // DEBUG LAB", 14, Color.YELLOW);
         debugPanel.addView(title, new LinearLayout.LayoutParams(-1, -2));
-        debugInfoTv = makePillTv("FPS: --   Frame: -- ms", 11, Color.WHITE);
+        debugInfoTv = makePillTv("FPS: --   Frame: -- ms\\nChunks: --   Faces: --\\nBatches: --   Mesh: -- KB", 11, Color.WHITE);
         debugPanel.addView(debugInfoTv, new LinearLayout.LayoutParams(-1, -2));
         debugSelectionTv = makePillTv("Selected: Voxel Lab  [PARTIAL]", 11, Color.YELLOW);
         debugPanel.addView(debugSelectionTv, new LinearLayout.LayoutParams(-1, -2));
@@ -320,7 +324,7 @@ public class GameActivity extends Activity {
     // ── syncUI ────────────────────────────────────────────────────
     private void syncUI() {
         if (debugLaunch && debugInfoTv != null) {
-            debugInfoTv.setText(String.format(java.util.Locale.US, "FPS: %.1f   Frame: %.2f ms", getDebugFps(), getDebugFrameTimeMs()));
+            debugInfoTv.setText(String.format(java.util.Locale.US, "FPS: %.1f   Frame: %.2f ms\\nChunks: %d   Faces: %d\\nBatches: %d   Mesh: %d KB", getDebugFps(), getDebugFrameTimeMs(), getDebugActiveChunks(), getDebugVisibleFaces(), getDebugDrawCalls(), getDebugMemoryKb()));
         }
         // Read one consistent, synchronized snapshot from the native game thread.
         int[] state = getUiState();
