@@ -51,7 +51,15 @@ android {
     }
 
     buildTypes {
+        debug {
+            externalNativeBuild {
+                cmake { arguments "-DCRAFTSPRINT_DEBUG_LAB=ON" }
+            }
+        }
         release {
+            externalNativeBuild {
+                cmake { arguments "-DCRAFTSPRINT_DEBUG_LAB=OFF" }
+            }
             // Use the persistent upload key when configured; debug signing is only a dev fallback.
             signingConfig hasReleaseSigning ? signingConfigs.release : signingConfigs.debug
             minifyEnabled true
