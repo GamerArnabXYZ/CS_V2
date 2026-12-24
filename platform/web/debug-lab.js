@@ -27,9 +27,17 @@
         var panel = document.createElement('section');
         panel.id = 'craftsprint-debug-lab';
         panel.style.cssText = 'position:fixed;z-index:9999;left:50%;top:50%;transform:translate(-50%,-50%);width:min(90vw,360px);max-height:82vh;overflow:auto;padding:14px;background:rgba(12,18,12,.96);border:3px solid #b6b6b6;box-shadow:0 8px 28px #000;color:#fff;font:12px monospace;touch-action:pan-y;';
-        panel.innerHTML = '<h3 style="margin:0 0 8px;color:#ffff55">CRAFTSPRINT // DEBUG LAB</h3><div id="cs-debug-selection" style="margin-bottom:6px;color:#ffff55">Selected: Voxel Lab [PARTIAL]</div><div id="cs-debug-stats" style="margin-bottom:10px;line-height:1.6;white-space:pre-line">FPS: -- · Frame: -- ms<br>Chunks: -- · Faces: --<br>Batches: -- · Mesh: -- KB</div><div id="cs-debug-list"></div><button id="cs-debug-close" style="width:100%;min-height:42px;margin-top:10px">Close Debug Lab</button>';
+        panel.innerHTML = '<h3 style="margin:0 0 8px;color:#ffff55">CRAFTSPRINT // DEBUG LAB</h3><div id="cs-debug-selection" style="margin-bottom:6px;color:#ffff55">Selected: Voxel Lab [PARTIAL]</div><div id="cs-debug-stats" style="margin-bottom:10px;line-height:1.6;white-space:pre-line">FPS: -- · Frame: -- ms<br>Chunks: -- · Faces: --<br>Batches: -- · Mesh: -- KB</div><div id="cs-debug-camera" style="display:flex;gap:6px;margin:8px 0"><button data-yaw="-0.22">⟲ Rotate</button><button data-yaw="0.22">Rotate ⟳</button><button data-zoom="-0.15">− Zoom</button><button data-zoom="0.15">+ Zoom</button></div><div id="cs-debug-list"></div><button id="cs-debug-close" style="width:100%;min-height:42px;margin-top:10px">Close Debug Lab</button>';
         document.body.appendChild(panel);
 
+        panel.querySelectorAll('#cs-debug-camera button').forEach(function (button) {
+            button.style.cssText = 'flex:1;min-height:40px;background:#343d34;color:white;border:2px solid #aaa;font:11px monospace;';
+            button.addEventListener('click', function () {
+                if (typeof Module._debug_camera_adjust !== 'function') return;
+                Module._debug_camera_adjust(Number(button.getAttribute('data-yaw') || 0),
+                    Number(button.getAttribute('data-zoom') || 0));
+            });
+        });
         var list = panel.querySelector('#cs-debug-list');
         names.forEach(function (name, index) {
             var button = document.createElement('button');
