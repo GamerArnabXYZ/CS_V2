@@ -61,6 +61,27 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  deploy_debug:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.debug_lab == true
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download Web debug artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: craftsprint-web-dist
+          path: dist
+
+      - name: Deploy Web Debug Lab to staging path
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./dist
+          destination_dir: debug
+          keep_files: true
+
   deploy:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.debug_lab != true))
     needs: build
