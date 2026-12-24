@@ -76,12 +76,9 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 add_test(NAME craftsprint_voxel_mesher_tests COMMAND craftsprint_voxel_mesher_tests)
 
-add_executable(craftsprint_voxel_mesh_builder_tests
-    voxel_mesh_builder_tests.cpp
-    ../engine/world/ChunkMesher.cpp
-    ../engine/world/VoxelMeshBuilder.cpp)
-target_include_directories(craftsprint_voxel_mesh_builder_tests PRIVATE ${PROJECT_SOURCE_DIR})
+add_executable(craftsprint_ui_layout_tests ui_layout_tests.cpp ../engine/ui/UILayout.cpp)
+target_include_directories(craftsprint_ui_layout_tests PRIVATE ${PROJECT_SOURCE_DIR})
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-    target_compile_options(craftsprint_voxel_mesh_builder_tests PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(craftsprint_ui_layout_tests PRIVATE -Wall -Wextra -Wpedantic)
 endif()
-add_test(NAME craftsprint_voxel_mesh_builder_tests COMMAND craftsprint_voxel_mesh_builder_tests)
+add_test(NAME craftsprint_ui_layout_tests COMMAND craftsprint_ui_layout_tests)
