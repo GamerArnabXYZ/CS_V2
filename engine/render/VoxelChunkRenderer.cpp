@@ -33,8 +33,6 @@ const char* FRAGMENT_SHADER =
     "  gl_FragColor = vec4(vColor * vLight, 1.0);"
     "}";
 
-void deleteBatches(std::vector<VoxelChunkRenderer::GpuBatch>&) = delete;
-
 GLuint compileShader(GLenum type, const char* source) {
     GLuint shader = glCreateShader(type);
     if (!shader) return 0;
@@ -137,7 +135,6 @@ bool VoxelChunkRenderer::upload(const std::vector<VoxelMeshBatch>& batches) {
             source.vertices.size() > 65532u ||
             source.indices.size() > static_cast<std::size_t>(std::numeric_limits<GLsizei>::max()) ||
             source.indices.size() % 3u != 0u) {
-            release();
             return false;
         }
 
