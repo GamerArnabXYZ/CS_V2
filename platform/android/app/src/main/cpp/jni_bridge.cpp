@@ -448,6 +448,18 @@ EMSCRIPTEN_KEEPALIVE float debug_get_fps() {
 EMSCRIPTEN_KEEPALIVE float debug_get_frame_time_ms() {
     return emEngine ? emEngine->debugManager().stats().frameTimeMs : 0.0f;
 }
+EMSCRIPTEN_KEEPALIVE int debug_get_active_chunks() {
+    return emEngine ? static_cast<int>(emEngine->debugManager().stats().activeChunks) : 0;
+}
+EMSCRIPTEN_KEEPALIVE int debug_get_visible_faces() {
+    return emEngine ? static_cast<int>(emEngine->debugManager().stats().visibleFaces) : 0;
+}
+EMSCRIPTEN_KEEPALIVE int debug_get_draw_calls() {
+    return emEngine ? static_cast<int>(emEngine->debugManager().stats().drawCalls) : 0;
+}
+EMSCRIPTEN_KEEPALIVE int debug_get_memory_kb() {
+    return emEngine ? static_cast<int>(emEngine->debugManager().stats().memoryEstimateKb) : 0;
+}
 
 EMSCRIPTEN_KEEPALIVE void handle_swipe(float dx, float dy) {
     InputManager::instance().handleSwipe(dx, dy);
