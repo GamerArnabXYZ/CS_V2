@@ -25,12 +25,12 @@ void VoxelMeshBuilder::faceCorners(const VoxelFace& face, float out[12]) {
     float values[12];
     switch (face.face) {
         case BlockFace::TOP: {
-            const float v[] = {x,y1,z, x1,y1,z, x1,y1,z1, x,y1,z1};
+            const float v[] = {x,y1,z, x,y1,z1, x1,y1,z1, x1,y1,z};
             std::copy(v, v + 12, values);
             break;
         }
         case BlockFace::BOTTOM: {
-            const float v[] = {x,y,z1, x1,y,z1, x1,y,z, x,y,z};
+            const float v[] = {x,y,z1, x,y,z, x1,y,z, x1,y,z1};
             std::copy(v, v + 12, values);
             break;
         }
