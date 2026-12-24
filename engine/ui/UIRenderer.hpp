@@ -18,6 +18,9 @@ public:
 
     bool init();
     void shutdown();
+    // Call after GL context loss; old handles are invalid and must not be deleted.
+    // The next init() rebuilds all resources in the current context.
+    void onContextLost();
     void beginFrame(float viewportWidth, float viewportHeight);
     bool addRect(float x, float y, float width, float height, const UIColor& color);
     void flush();
