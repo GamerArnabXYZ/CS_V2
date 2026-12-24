@@ -20,6 +20,7 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.ScrollView;
 import java.io.InputStream;
 import java.io.ByteArrayOutputStream;
 import javax.microedition.khronos.egl.EGLConfig;
@@ -105,7 +106,7 @@ public class GameActivity extends Activity {
             btnBmp = BitmapFactory.decodeStream(bi);
         } catch (Exception e) { mcFont = Typeface.DEFAULT_BOLD; }
 
-        debugLaunch = getIntent().getBooleanExtra("craftsprint_debug_lab", false);
+        debugLaunch = BuildConfig.DEBUG && getIntent().getBooleanExtra("craftsprint_debug_lab", false);
 
         FrameLayout root = new FrameLayout(this);
         root.setLayoutParams(new ViewGroup.LayoutParams(-1, -1));
