@@ -53,6 +53,7 @@ public class GameActivity extends Activity {
     private native void    setGraphicsQuality(int quality);
     private native void    setDebugLabEnabled(boolean enabled);
     private native boolean selectDebugLab(int lab);
+    private native void adjustDebugCamera(float yawDelta, float zoomDelta);
     private native int     getDebugLabStatus(int lab);
     private native float   getDebugFps();
     private native float   getDebugFrameTimeMs();
@@ -266,6 +267,25 @@ public class GameActivity extends Activity {
         debugPanel.addView(debugInfoTv, new LinearLayout.LayoutParams(-1, -2));
         debugSelectionTv = makePillTv("Selected: Voxel Lab  [PARTIAL]", 11, Color.YELLOW);
         debugPanel.addView(debugSelectionTv, new LinearLayout.LayoutParams(-1, -2));
+
+        LinearLayout cameraControls = new LinearLayout(this);
+        cameraControls.setOrientation(LinearLayout.HORIZONTAL);
+        String[] cameraLabels = {"⟲", "⟳", "−", "+"};
+        for (int i = 0; i < cameraLabels.length; i++) {
+            final int control = i;
+            Button cameraButton = new Button(this);
+            cameraButton.setText(cameraLabels[i]);
+            cameraButton.setAllCaps(false);
+            cameraButton.setTextSize(18);
+            cameraButton.setOnClickListener(v -> {
+                if (control == 0) adjustDebugCamera(-0.22f, 0.0f);
+                else if (control == 1) adjustDebugCamera(0.22f, 0.0f);
+                else if (control == 2) adjustDebugCamera(0.0f, -0.15f);
+                else adjustDebugCamera(0.0f, 0.15f);
+            });
+            cameraControls.addView(cameraButton, new LinearLayout.LayoutParams(0, dp(44), 1f));
+        }
+        debugPanel.addView(cameraControls, new LinearLayout.LayoutParams(-1, dp(48)));
 
         String[] names = {"Voxel Lab", "World Lab", "Nature Lab", "Render Lab",
             "Player Lab", "UI Lab", "Performance Lab", "Feature Sandbox"};
