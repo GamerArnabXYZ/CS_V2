@@ -62,6 +62,6 @@ int main() {
     assert(grass.textureFor(BlockFace::TOP) == 1);
     assert(grass.textureFor(BlockFace::NORTH) == 2);
 
-    std::cout << "World core tests passed.\\n";
+    std::cout << "World core tests passed.\n";
     return 0;
 }
