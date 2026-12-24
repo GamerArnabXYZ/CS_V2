@@ -11,7 +11,7 @@ include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 file(GLOB_RECURSE ENGINE_SOURCES "engine/*.cpp")
 
 if(CRAFTSPRINT_DEBUG_LAB)
-    add_compile_definitions(CRAFTSPRINT_DEBUG_LAB=1)
+    add_definitions(-DCRAFTSPRINT_DEBUG_LAB=1)
 endif()
 
 if(EMSCRIPTEN)
