@@ -122,13 +122,16 @@ bool VoxelChunkRenderer::initialize() {
 bool VoxelChunkRenderer::upload(const std::vector<VoxelMeshBatch>& batches) {
     if (!ready) return false;
 
+    // Clear stale errors first so rejected input cannot leave an unrelated
+    // GL error queued for the next renderer operation.
+    while (glGetError() != GL_NO_ERROR) {}
+
     std::vector<GpuBatch> replacement;
     std::size_t totalFaces = 0;
     replacement.reserve(batches.size());
 
-    // Drain stale GL errors so the result below belongs to this upload.
-    while (glGetError() != GL_NO_ERROR) {}
-
+    // Validate every batch before allocating any GL objects. This keeps
+    // malformed later batches from leaking buffers staged for earlier ones.
     for (std::size_t batchIndex = 0; batchIndex < batches.size(); ++batchIndex) {
         const VoxelMeshBatch& source = batches[batchIndex];
         if (source.vertices.empty() || source.indices.empty() ||
@@ -137,7 +140,13 @@ bool VoxelChunkRenderer::upload(const std::vector<VoxelMeshBatch>& batches) {
             source.indices.size() % 3u != 0u) {
             return false;
         }
+        for (std::size_t i = 0; i < source.indices.size(); ++i) {
+            if (source.indices[i] >= source.vertices.size()) return false;
+        }
+    }
 
+    for (std::size_t batchIndex = 0; batchIndex < batches.size(); ++batchIndex) {
+        const VoxelMeshBatch& source = batches[batchIndex];
         std::vector<GpuVertex> vertices(source.vertices.size());
         for (std::size_t i = 0; i < source.vertices.size(); ++i) {
             const VoxelMeshVertex& input = source.vertices[i];
@@ -147,16 +156,6 @@ bool VoxelChunkRenderer::upload(const std::vector<VoxelMeshBatch>& batches) {
             output.position[2] = input.z;
             blockColor(input.block, output.color[0], output.color[1], output.color[2]);
             output.light = input.light;
-        }
-
-        for (std::size_t i = 0; i < source.indices.size(); ++i) {
-            if (source.indices[i] >= source.vertices.size()) {
-                for (std::size_t j = 0; j < replacement.size(); ++j) {
-                    if (replacement[j].vertexBuffer) glDeleteBuffers(1, &replacement[j].vertexBuffer);
-                    if (replacement[j].indexBuffer) glDeleteBuffers(1, &replacement[j].indexBuffer);
-                }
-                return false;
-            }
         }
 
         GpuBatch gpu;
