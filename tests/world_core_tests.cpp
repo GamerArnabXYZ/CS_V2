@@ -1,6 +1,7 @@
 #include "../engine/world/Chunk.hpp"
 #include "../engine/world/ChunkCoordinates.hpp"
 #include "../engine/world/WorldSeed.hpp"
+#include "../engine/world/TerrainGenerator.hpp"
 #include <cassert>
 #include <cstdint>
 #include <iostream>
@@ -42,6 +43,16 @@ int main() {
     assert(floorDivWorld(-16, 16) == -1);
     assert(floorModWorld(-16, 16) == 0);
 
+    TerrainGenerator terrain(424242u, 8, 5, 32);
+    const std::int32_t heightA = terrain.heightAt(-1, -1);
+    assert(heightA == terrain.heightAt(-1, -1));
+    assert(heightA >= 3 && heightA <= 13);
+    assert(terrain.heightAt(0, 0) >= 3 && terrain.heightAt(0, 0) <= 13);
+    assert(terrain.heightAt(-32, 17) >= 3 && terrain.heightAt(-32, 17) <= 13);
+    assert(TerrainGenerator(1u, 7, 0, 16).heightAt(-999, 42) == 7);
+    assert(TerrainGenerator(1u, 7, 4, 0).heightAt(10, 10) >= 3);
+    assert(terrain.heightAt(-2147483647 - 1, 2147483647) >= 3);
+    
     BlockDefinition grass;
     grass.id = static_cast<BlockId>(BlockType::GRASS);
     grass.renderClass = BlockRenderClass::OPAQUE;
