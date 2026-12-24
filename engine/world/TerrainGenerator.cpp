@@ -54,10 +54,14 @@ std::int32_t TerrainGenerator::heightAt(std::int32_t worldX,
 
     const std::uint32_t tx = smoothQ16(fractionX);
     const std::uint32_t tz = smoothQ16(fractionZ);
+    const std::int32_t nextX = gridX == std::numeric_limits<std::int32_t>::max()
+        ? gridX : gridX + 1;
+    const std::int32_t nextZ = gridZ == std::numeric_limits<std::int32_t>::max()
+        ? gridZ : gridZ + 1;
     const std::uint32_t north = lerpQ16(
-        latticeValue(gridX, gridZ), latticeValue(gridX + 1, gridZ), tx);
+        latticeValue(gridX, gridZ), latticeValue(nextX, gridZ), tx);
     const std::uint32_t south = lerpQ16(
-        latticeValue(gridX, gridZ + 1), latticeValue(gridX + 1, gridZ + 1), tx);
+        latticeValue(gridX, nextZ), latticeValue(nextX, nextZ), tx);
     const std::uint32_t noise = lerpQ16(north, south, tz);
 
     const std::int64_t signedOffset =
