@@ -476,7 +476,7 @@ void Engine::renderVoxelDebugScene() {
     // Portrait phones need a wider camera distance to keep the full 32×32
     // test terrain visible instead of cropping the outer chunks.
     const float fitScale = aspect < 1.0f
-        ? std::min(3.0f, 1.2f / aspect) : 1.0f;
+        ? std::min(3.5f, 1.4f / aspect) : 1.0f;
     const Vec3 target(16.0f, 5.0f, 16.0f);
     const Vec3 eye(16.0f + 9.0f * fitScale,
                    5.0f + 19.0f * fitScale,
