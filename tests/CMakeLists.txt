@@ -59,7 +59,8 @@ add_test(NAME craftsprint_ui_screen_tests COMMAND craftsprint_ui_screen_tests)
 add_executable(craftsprint_world_core_tests
     world_core_tests.cpp
     ../engine/world/WorldSeed.cpp
-    ../engine/world/TerrainGenerator.cpp)
+    ../engine/world/TerrainGenerator.cpp
+    ../engine/world/ChunkGenerator.cpp)
 target_include_directories(craftsprint_world_core_tests PRIVATE ${PROJECT_SOURCE_DIR})
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(craftsprint_world_core_tests PRIVATE -Wall -Wextra -Wpedantic)
