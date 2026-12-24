@@ -441,7 +441,12 @@ EMSCRIPTEN_KEEPALIVE int debug_select_lab(int lab) {
         emEngine->selectDebugLab(static_cast<std::uint8_t>(lab)) ? 1 : 0;
 }
 EMSCRIPTEN_KEEPALIVE void debug_camera_adjust(float yawDelta, float zoomDelta) {
+#if defined(CRAFTSPRINT_DEBUG_LAB)
     if (emEngine) emEngine->adjustDebugCamera(yawDelta, zoomDelta);
+#else
+    (void)yawDelta;
+    (void)zoomDelta;
+#endif
 }
 EMSCRIPTEN_KEEPALIVE int debug_get_selected_lab() {
     return emEngine ? static_cast<int>(emEngine->debugManager().selectedLab()) : 0;
