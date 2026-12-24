@@ -75,7 +75,7 @@ jobs:
         run: |
           test -n "$(find platform/android/app/build/outputs/apk/debug/ -name '*.apk' -print -quit)"
           mkdir -p debug-apks
-          find platform/android/app/build/outputs/apk/debug/ -name "*.apk" -exec cp {} debug-apks/ \\;
+          find platform/android/app/build/outputs/apk/debug/ -name "*.apk" -exec cp {} debug-apks/ \;
           cd debug-apks
           for f in *.apk; do mv "$f" "CraftSprint_Debug_${f#app-}"; done
 
