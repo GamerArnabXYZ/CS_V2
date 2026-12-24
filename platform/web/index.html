@@ -23,11 +23,12 @@
             v3.1.0 · ArnabLabZ Studio
         </div>
     </div>
+    <script src="debug-build.js"></script>
     <script src="main.js"></script>
     <script>
     (function () {
         var label = document.getElementById('version-label');
-        if (!label) return;
+        if (!label || window.CRAFTSPRINT_DEBUG_BUILD !== true) return;
         var taps = 0, lastTap = 0;
         function tap() {
             var now = Date.now();
