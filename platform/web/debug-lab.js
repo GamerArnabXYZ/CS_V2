@@ -2,7 +2,7 @@
 (function () {
     'use strict';
     var params = new URLSearchParams(window.location.search);
-    if (params.get('debug') !== '1') return;
+    if (params.get('debug') !== '1' || typeof Module._debug_build_enabled !== 'function' || Module._debug_build_enabled() !== 1) return;
 
     var originalReady = Module.onRuntimeInitialized;
     Module.onRuntimeInitialized = function () {
