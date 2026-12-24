@@ -396,7 +396,13 @@ EMSCRIPTEN_KEEPALIVE void resume_game_loop() {
 }
 
 
+EMSCRIPTEN_KEEPALIVE int debug_build_enabled() {
 #if defined(CRAFTSPRINT_DEBUG_LAB)
+    return 1;
+#else
+    return 0;
+#endif
+}
 EMSCRIPTEN_KEEPALIVE int debug_version_tap(double timestampMs) {
     return emEngine && emEngine->debugVersionTap(static_cast<std::uint64_t>(timestampMs)) ? 1 : 0;
 }
@@ -422,7 +428,6 @@ EMSCRIPTEN_KEEPALIVE float debug_get_fps() {
 EMSCRIPTEN_KEEPALIVE float debug_get_frame_time_ms() {
     return emEngine ? emEngine->debugManager().stats().frameTimeMs : 0.0f;
 }
-#endif // CRAFTSPRINT_DEBUG_LAB
 
 EMSCRIPTEN_KEEPALIVE void handle_swipe(float dx, float dy) {
     InputManager::instance().handleSwipe(dx, dy);
