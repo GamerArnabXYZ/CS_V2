@@ -32,6 +32,25 @@ int main() {
     }
     assert(foundTop);
 
+    // Check outward winding for all six face directions (cross(edge1, edge2)).
+    for (std::size_t faceIndex = 0; faceIndex < 6; ++faceIndex) {
+        const VoxelMeshVertex& a = batches[0].vertices[faceIndex * 4];
+        const VoxelMeshVertex& b = batches[0].vertices[faceIndex * 4 + 1];
+        const VoxelMeshVertex& c = batches[0].vertices[faceIndex * 4 + 2];
+        const float abx = b.x - a.x, aby = b.y - a.y, abz = b.z - a.z;
+        const float acx = c.x - a.x, acy = c.y - a.y, acz = c.z - a.z;
+        const float nx = aby * acz - abz * acy;
+        const float ny = abz * acx - abx * acz;
+        const float nz = abx * acy - aby * acx;
+        const BlockFace direction = a.face;
+        if (direction == BlockFace::TOP) assert(ny > 0.0f);
+        if (direction == BlockFace::BOTTOM) assert(ny < 0.0f);
+        if (direction == BlockFace::NORTH) assert(nz < 0.0f);
+        if (direction == BlockFace::SOUTH) assert(nz > 0.0f);
+        if (direction == BlockFace::EAST) assert(nx > 0.0f);
+        if (direction == BlockFace::WEST) assert(nx < 0.0f);
+    }
+
     // Force small batches to verify whole-quad splitting and local 16-bit indices.
     const std::vector<VoxelMeshBatch> split = VoxelMeshBuilder::build(mesh, 8);
     assert(split.size() == 3);
