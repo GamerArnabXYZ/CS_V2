@@ -94,3 +94,12 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(craftsprint_block_material_registry_tests PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 add_test(NAME craftsprint_block_material_registry_tests COMMAND craftsprint_block_material_registry_tests)
+ 
+add_executable(craftsprint_debug_manager_tests
+    debug_manager_tests.cpp
+    ../engine/debug/DebugManager.cpp)
+target_include_directories(craftsprint_debug_manager_tests PRIVATE ${PROJECT_SOURCE_DIR})
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(craftsprint_debug_manager_tests PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_test(NAME craftsprint_debug_manager_tests COMMAND craftsprint_debug_manager_tests)
