@@ -1,0 +1,1 @@
+window.CRAFTSPRINT_DEBUG_BUILD = false;

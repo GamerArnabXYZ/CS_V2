@@ -1,0 +1,71 @@
+// CraftSprint experimental Debug Lab UI. Loaded only on game.html.
+(function () {
+    'use strict';
+    var params = new URLSearchParams(window.location.search);
+    if (params.get('debug') !== '1') return;
+
+    // Install the callback before the async Emscripten bundle initializes.
+    window.Module = window.Module || {};
+    var Module = window.Module;
+    var originalReady = Module.onRuntimeInitialized;
+    Module.onRuntimeInitialized = function () {
+        if (typeof originalReady === 'function') originalReady();
+        // The Wasm export is available only after runtime initialization.
+        if (typeof Module._debug_build_enabled !== 'function' ||
+            Module._debug_build_enabled() !== 1) return;
+        window.setTimeout(openDebugLab, 0);
+    };
+
+    function openDebugLab() {
+        if (typeof Module._debug_set_enabled !== 'function') return;
+        Module._debug_set_enabled(1);
+
+        var names = ['Voxel Lab', 'World Lab', 'Nature Lab', 'Render Lab',
+            'Player Lab', 'UI Lab', 'Performance Lab', 'Feature Sandbox'];
+        var states = ['PARTIAL', 'PARTIAL', 'NOT READY', 'PARTIAL',
+            'PARTIAL', 'PARTIAL', 'PARTIAL', 'NOT READY'];
+        var panel = document.createElement('section');
+        panel.id = 'craftsprint-debug-lab';
+        panel.style.cssText = 'position:fixed;z-index:9999;left:50%;top:50%;transform:translate(-50%,-50%);width:min(90vw,360px);max-height:82vh;overflow:auto;padding:14px;background:rgba(12,18,12,.96);border:3px solid #b6b6b6;box-shadow:0 8px 28px #000;color:#fff;font:12px monospace;touch-action:pan-y;';
+        panel.innerHTML = '<h3 style="margin:0 0 8px;color:#ffff55">CRAFTSPRINT // DEBUG LAB</h3><div id="cs-debug-selection" style="margin-bottom:6px;color:#ffff55">Selected: Voxel Lab [PARTIAL]</div><div id="cs-debug-stats" style="margin-bottom:10px;line-height:1.6;white-space:pre-line">FPS: -- · Frame: -- ms<br>Chunks: -- · Faces: --<br>Batches: -- · Mesh: -- KB</div><div id="cs-debug-list"></div><button id="cs-debug-close" style="width:100%;min-height:42px;margin-top:10px">Close Debug Lab</button>';
+        document.body.appendChild(panel);
+
+        var list = panel.querySelector('#cs-debug-list');
+        names.forEach(function (name, index) {
+            var button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = name + ' [' + states[index] + ']';
+            button.style.cssText = 'display:block;width:100%;min-height:42px;margin:5px 0;background:#343d34;color:white;border:2px solid #aaa;font:11px monospace;';
+            button.addEventListener('click', function () {
+                if (typeof Module._debug_select_lab === 'function') Module._debug_select_lab(index);
+                panel.querySelector('#cs-debug-selection').textContent = 'Selected: ' + name + ' [' + states[index] + ']';
+            });
+            list.appendChild(button);
+        });
+
+        panel.querySelector('#cs-debug-close').addEventListener('click', function () {
+            if (typeof Module._debug_set_enabled === 'function') Module._debug_set_enabled(0);
+            panel.remove();
+            var url = new URL(window.location.href);
+            url.searchParams.delete('debug');
+            window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+        });
+
+        var statsTimer = window.setInterval(function () {
+            if (!panel.isConnected) {
+                window.clearInterval(statsTimer);
+                return;
+            }
+            var fps = typeof Module._debug_get_fps === 'function' ? Module._debug_get_fps() : 0;
+            var ms = typeof Module._debug_get_frame_time_ms === 'function' ? Module._debug_get_frame_time_ms() : 0;
+            var chunks = typeof Module._debug_get_active_chunks === 'function' ? Module._debug_get_active_chunks() : 0;
+            var faces = typeof Module._debug_get_visible_faces === 'function' ? Module._debug_get_visible_faces() : 0;
+            var batches = typeof Module._debug_get_draw_calls === 'function' ? Module._debug_get_draw_calls() : 0;
+            var memory = typeof Module._debug_get_memory_kb === 'function' ? Module._debug_get_memory_kb() : 0;
+            panel.querySelector('#cs-debug-stats').textContent =
+                'FPS: ' + fps.toFixed(1) + ' · Frame: ' + ms.toFixed(2) + ' ms\n' +
+                'Chunks: ' + chunks + ' · Faces: ' + faces + '\n' +
+                'Batches: ' + batches + ' · Mesh: ' + memory + ' KB';
+        }, 500);
+    }
+})();
