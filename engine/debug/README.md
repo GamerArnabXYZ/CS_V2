@@ -26,7 +26,7 @@ PARTIAL means the lab entry and/or some underlying engine data exists, not that 
 
 ## Current implementation boundary
 
-The current Voxel Lab builds four deterministic 16×16×16 terrain chunks, suppresses internal chunk-boundary faces, converts the visible faces into CPU mesh batches, uploads them to the GLES2 renderer, and displays the terrain in a fixed overview camera. Android and Web panels expose FPS, frame time, active chunk count, visible face count, mesh batch count and estimated CPU/GPU mesh-buffer bytes. The memory figure is an estimate of mesh vertex/index storage, not total process or GPU memory. Other labs remain partial or placeholders; Voxel Lab camera orbit/zoom, block inspection and texture sampling are not implemented yet.
+The current Voxel Lab builds four deterministic 16×16×16 terrain chunks, suppresses internal chunk-boundary faces, converts the visible faces into CPU mesh batches, uploads them to the GLES2 renderer, and displays the terrain in a fixed overview camera. The first renderer pass uses deterministic block-type debug colours; the supplied PNG textures are not sampled yet. Android and Web panels expose FPS, frame time, active chunk count, visible face count, mesh batch count and estimated mesh-buffer storage. The memory figure estimates vertex/index buffer bytes, not total process or GPU memory. Other labs remain partial or placeholders; Voxel Lab camera orbit/zoom, block inspection and texture sampling are not implemented yet.
 
 ## Safety rules
 
