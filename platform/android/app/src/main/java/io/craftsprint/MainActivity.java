@@ -192,6 +192,7 @@ public class MainActivity extends Activity {
                 startActivity(debugIntent);
             }
         });
+        }
 
         // Scroll the menu on short displays instead of clipping the lower actions.
         ScrollView scroll = new ScrollView(this);
