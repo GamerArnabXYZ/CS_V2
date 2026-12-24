@@ -21,6 +21,7 @@ public:
 
     bool debugVersionTap(std::uint64_t timestampMs) { return debug.registerHiddenTriggerTap(timestampMs); }
     bool isDebugLabEnabled() const { return debug.isEnabled(); }
+    void setDebugLabEnabled(bool enabled) { debug.setEnabled(enabled); }
     bool selectDebugLab(std::uint8_t lab) { return debug.selectLab(static_cast<DebugLabId>(lab)); }
     void setDebugRenderDistance(std::uint8_t chunks) { debug.setRenderDistance(chunks); }
     const DebugManager& debugManager() const { return debug; }
