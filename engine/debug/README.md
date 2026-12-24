@@ -19,14 +19,14 @@ The Debug Lab is a development-only inspection entry point. It must not change n
 | Render Lab | PARTIAL | Render distance, visibility, LOD and wireframe |
 | Player Lab | PARTIAL | Model, skin and animation inspection |
 | UI Lab | PARTIAL | Layout, safe area, controls and screen scaling |
-| Performance Lab | PARTIAL | FPS and frame time; chunk, face, draw-call and memory counters when wired |
+| Performance Lab | PARTIAL | FPS, frame time, active chunks, visible faces, mesh batches and estimated mesh memory |
 | Feature Sandbox | NOT READY | Isolated experimental gameplay mechanics |
 
 PARTIAL means the lab entry and/or some underlying engine data exists, not that a complete visual test scene is implemented. NOT READY labs are navigation placeholders and must never claim to have run a test.
 
 ## Current implementation boundary
 
-This first increment supplies the C++ lab registry, hidden-trigger timing, selection state, bounded render-distance setting, frame-time sampling, Android JNI and WebAssembly bridge functions, and platform menu shells. It does not yet render the procedural voxel world or provide per-lab camera/test controls. Those are added lab-by-lab after the GPU chunk renderer is available.
+The current Voxel Lab builds four deterministic 16×16×16 terrain chunks, suppresses internal chunk-boundary faces, converts the visible faces into CPU mesh batches, uploads them to the GLES2 renderer, and displays the terrain in a fixed overview camera. Android and Web panels expose FPS, frame time, active chunk count, visible face count, mesh batch count and estimated CPU/GPU mesh-buffer bytes. The memory figure is an estimate of mesh vertex/index storage, not total process or GPU memory. Other labs remain partial or placeholders; Voxel Lab camera orbit/zoom, block inspection and texture sampling are not implemented yet.
 
 ## Safety rules
 
