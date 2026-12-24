@@ -27,7 +27,7 @@
         var panel = document.createElement('section');
         panel.id = 'craftsprint-debug-lab';
         panel.style.cssText = 'position:fixed;z-index:9999;left:50%;top:50%;transform:translate(-50%,-50%);width:min(90vw,360px);max-height:82vh;overflow:auto;padding:14px;background:rgba(12,18,12,.96);border:3px solid #b6b6b6;box-shadow:0 8px 28px #000;color:#fff;font:12px monospace;touch-action:pan-y;';
-        panel.innerHTML = '<h3 style="margin:0 0 8px;color:#ffff55">CRAFTSPRINT // DEBUG LAB</h3><div id="cs-debug-selection" style="margin-bottom:6px;color:#ffff55">Selected: Voxel Lab [PARTIAL]</div><div id="cs-debug-stats" style="margin-bottom:10px">FPS: -- · Frame: -- ms</div><div id="cs-debug-list"></div><button id="cs-debug-close" style="width:100%;min-height:42px;margin-top:10px">Close Debug Lab</button>';
+        panel.innerHTML = '<h3 style="margin:0 0 8px;color:#ffff55">CRAFTSPRINT // DEBUG LAB</h3><div id="cs-debug-selection" style="margin-bottom:6px;color:#ffff55">Selected: Voxel Lab [PARTIAL]</div><div id="cs-debug-stats" style="margin-bottom:10px;line-height:1.6;white-space:pre-line">FPS: -- · Frame: -- ms<br>Chunks: -- · Faces: --<br>Batches: -- · Mesh: -- KB</div><div id="cs-debug-list"></div><button id="cs-debug-close" style="width:100%;min-height:42px;margin-top:10px">Close Debug Lab</button>';
         document.body.appendChild(panel);
 
         var list = panel.querySelector('#cs-debug-list');
@@ -58,8 +58,14 @@
             }
             var fps = typeof Module._debug_get_fps === 'function' ? Module._debug_get_fps() : 0;
             var ms = typeof Module._debug_get_frame_time_ms === 'function' ? Module._debug_get_frame_time_ms() : 0;
+            var chunks = typeof Module._debug_get_active_chunks === 'function' ? Module._debug_get_active_chunks() : 0;
+            var faces = typeof Module._debug_get_visible_faces === 'function' ? Module._debug_get_visible_faces() : 0;
+            var batches = typeof Module._debug_get_draw_calls === 'function' ? Module._debug_get_draw_calls() : 0;
+            var memory = typeof Module._debug_get_memory_kb === 'function' ? Module._debug_get_memory_kb() : 0;
             panel.querySelector('#cs-debug-stats').textContent =
-                'FPS: ' + fps.toFixed(1) + ' · Frame: ' + ms.toFixed(2) + ' ms';
+                'FPS: ' + fps.toFixed(1) + ' · Frame: ' + ms.toFixed(2) + ' ms\n' +
+                'Chunks: ' + chunks + ' · Faces: ' + faces + '\n' +
+                'Batches: ' + batches + ' · Mesh: ' + memory + ' KB';
         }, 500);
     }
 })();
