@@ -472,9 +472,16 @@ void Engine::renderVoxelDebugScene() {
 
     const float aspect = static_cast<float>(screenW) / static_cast<float>(screenH);
     const Mat4 debugProjection = Mat4::perspective(55.0f * PI / 180.0f,
-        aspect, 0.1f, 180.0f);
-    const Mat4 view = debugLookAt(Vec3(25.0f, 24.0f, 48.0f),
-                                  Vec3(16.0f, 5.0f, 16.0f));
+        aspect, 0.1f, 220.0f);
+    // Portrait phones need a wider camera distance to keep the full 32×32
+    // test terrain visible instead of cropping the outer chunks.
+    const float fitScale = aspect < 1.0f
+        ? std::min(2.5f, 1.0f / aspect) : 1.0f;
+    const Vec3 target(16.0f, 5.0f, 16.0f);
+    const Vec3 eye(16.0f + 9.0f * fitScale,
+                   5.0f + 19.0f * fitScale,
+                   16.0f + 32.0f * fitScale);
+    const Mat4 view = debugLookAt(eye, target);
     Mat4 viewProjection = debugProjection;
     viewProjection.multiply(view);
     voxelDebugRenderer.draw(viewProjection);
