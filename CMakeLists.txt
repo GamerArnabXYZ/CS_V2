@@ -5,8 +5,14 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 include(CTest)
 
+option(CRAFTSPRINT_DEBUG_LAB "Enable hidden Experimental Debug Lab bridge" OFF)
+
 include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 file(GLOB_RECURSE ENGINE_SOURCES "engine/*.cpp")
+
+if(CRAFTSPRINT_DEBUG_LAB)
+    add_compile_definitions(CRAFTSPRINT_DEBUG_LAB=1)
+endif()
 
 if(EMSCRIPTEN)
     add_executable(craftsprint ${ENGINE_SOURCES}
