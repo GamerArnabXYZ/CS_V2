@@ -2,6 +2,7 @@
 #include "../engine/world/WorldSeed.hpp"
 #include "../engine/world/ChunkCoordinates.hpp"
 #include "../engine/world/TerrainGenerator.hpp"
+#include "../engine/world/ChunkGenerator.hpp"
 #include <cassert>
 #include <cstdint>
 #include <iostream>
@@ -52,6 +53,51 @@ int main() {
     assert(TerrainGenerator(1u, 7, 0, 16).heightAt(-999, 42) == 7);
     assert(TerrainGenerator(1u, 7, 4, 0).heightAt(10, 10) >= 3);
     assert(terrain.heightAt(-2147483647 - 1, 2147483647) >= 3);
+
+    // Chunk population must be deterministic and fill each column by surface depth.
+    ChunkGenerator chunkGenerator(424242u, 8, 5, 32, 3);
+    ChunkData surfaceChunk(ChunkCoord(0, 0, 0));
+    chunkGenerator.generate(surfaceChunk);
+    ChunkData repeatChunk(ChunkCoord(0, 0, 0));
+    chunkGenerator.generate(repeatChunk);
+    assert(surfaceChunk.rawCells() == repeatChunk.rawCells());
+
+    for (int z = 0; z < ChunkData::DEPTH; ++z) {
+        for (int x = 0; x < ChunkData::WIDTH; ++x) {
+            const std::int32_t surface = chunkGenerator.surfaceHeightAt(x, z);
+            assert(surface >= 3 && surface <= 13);
+            for (int y = 0; y < ChunkData::HEIGHT; ++y) {
+                const std::int32_t depth = surface - y;
+                const BlockType expected = y > surface ? BlockType::AIR
+                    : (y == surface ? BlockType::GRASS
+                    : (depth <= 3 ? BlockType::DIRT : BlockType::STONE));
+                assert(surfaceChunk.get(x, y, z) == static_cast<BlockId>(expected));
+            }
+        }
+    }
+
+    // Recycled chunks must clear old blocks, including every cell above terrain.
+    ChunkData recycledChunk(ChunkCoord(0, 1, 0));
+    for (int z = 0; z < ChunkData::DEPTH; ++z)
+        for (int y = 0; y < ChunkData::HEIGHT; ++y)
+            for (int x = 0; x < ChunkData::WIDTH; ++x)
+                recycledChunk.set(x, y, z, static_cast<BlockId>(BlockType::TNT));
+    chunkGenerator.generate(recycledChunk);
+    for (std::size_t i = 0; i < recycledChunk.rawCells().size(); ++i)
+        assert(recycledChunk.rawCells()[i] == static_cast<BlockId>(BlockType::AIR));
+
+    // Negative chunk coordinates use the same deterministic world-space sampler.
+    ChunkData negativeSurfaceChunk(ChunkCoord(-1, 0, -1));
+    chunkGenerator.generate(negativeSurfaceChunk);
+    for (int z = 0; z < ChunkData::DEPTH; ++z) {
+        for (int x = 0; x < ChunkData::WIDTH; ++x) {
+            const std::int32_t worldX = -16 + x;
+            const std::int32_t worldZ = -16 + z;
+            const std::int32_t surface = chunkGenerator.surfaceHeightAt(worldX, worldZ);
+            assert(negativeSurfaceChunk.get(x, surface, z) ==
+                   static_cast<BlockId>(BlockType::GRASS));
+        }
+    }
 
     BlockDefinition grass;
     grass.id = static_cast<BlockId>(BlockType::GRASS);
