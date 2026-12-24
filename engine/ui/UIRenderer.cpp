@@ -89,11 +89,25 @@ bool UIRenderer::init() {
     return true;
 }
 
+void UIRenderer::onContextLost() {
+    // The old context is already unavailable: never issue GL deletes here.
+    program = 0;
+    buffer = 0;
+    positionAttribute = -1;
+    colorAttribute = -1;
+    viewportUniform = -1;
+    ready = false;
+    vertices.clear();
+}
+
 void UIRenderer::shutdown() {
     // Must be called while the owning GL context is current.
     if (buffer) glDeleteBuffers(1, &buffer);
     if (program) glDeleteProgram(program);
     buffer = program = 0;
+    positionAttribute = -1;
+    colorAttribute = -1;
+    viewportUniform = -1;
     ready = false;
     vertices.clear();
 }
