@@ -64,7 +64,7 @@ public class GameActivity extends Activity {
     private FrameLayout   gameOverLayout;
     private TextView      finalScoreTv, highScoreTv, deathMsgTv;
     private LinearLayout  debugPanel;
-    private TextView      debugInfoTv;
+    private TextView      debugInfoTv, debugSelectionTv;
     private boolean       debugLaunch = false;
 
     // State
@@ -260,6 +260,8 @@ public class GameActivity extends Activity {
         debugPanel.addView(title, new LinearLayout.LayoutParams(-1, -2));
         debugInfoTv = makePillTv("FPS: --   Frame: -- ms", 11, Color.WHITE);
         debugPanel.addView(debugInfoTv, new LinearLayout.LayoutParams(-1, -2));
+        debugSelectionTv = makePillTv("Selected: Voxel Lab  [PARTIAL]", 11, Color.YELLOW);
+        debugPanel.addView(debugSelectionTv, new LinearLayout.LayoutParams(-1, -2));
 
         String[] names = {"Voxel Lab", "World Lab", "Nature Lab", "Render Lab",
             "Player Lab", "UI Lab", "Performance Lab", "Feature Sandbox"};
@@ -278,7 +280,7 @@ public class GameActivity extends Activity {
             item.setTextColor(Color.WHITE);
             item.setOnClickListener(v -> {
                 if (selectDebugLab(lab)) {
-                    debugInfoTv.setText(names[lab] + " selected  [" + states[lab] + "]");
+                    debugSelectionTv.setText("Selected: " + names[lab] + "  [" + states[lab] + "]");
                 }
             });
             items.addView(item, new LinearLayout.LayoutParams(-1, dp(44)));
