@@ -21,7 +21,10 @@ struct VoxelMeshVertex {
 };
 
 struct VoxelMeshBatch {
+    BlockTextureId texture;
     std::vector<VoxelMeshVertex> vertices;
+
+    VoxelMeshBatch() : texture(BlockTextureId::NONE) {}
     std::vector<std::uint16_t> indices;
 
     std::size_t faceCount() const { return indices.size() / 6; }
