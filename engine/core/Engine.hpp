@@ -5,6 +5,7 @@
 #include "../game/Player.hpp"
 #include "../game/World.hpp"
 #include "../assets/PlayerModelRuntime.hpp"
+#include "../debug/DebugManager.hpp"
 
 class Engine {
 public:
@@ -17,6 +18,12 @@ public:
     void restartGame();
     void stopGame();
     void setGraphicsQuality(int quality);
+
+    bool debugVersionTap(std::uint64_t timestampMs) { return debug.registerHiddenTriggerTap(timestampMs); }
+    bool isDebugLabEnabled() const { return debug.isEnabled(); }
+    bool selectDebugLab(std::uint8_t lab) { return debug.selectLab(static_cast<DebugLabId>(lab)); }
+    void setDebugRenderDistance(std::uint8_t chunks) { debug.setRenderDistance(chunks); }
+    const DebugManager& debugManager() const { return debug; }
     bool loadPlayerModel(const void* bytes, std::size_t byteCount, char* error, std::size_t errorCapacity);
     bool setPlayerSkinTexture(const unsigned char* bytes, std::size_t byteCount, char* error, std::size_t errorCapacity);
 
@@ -32,6 +39,7 @@ public:
 
 private:
     Renderer renderer;
+    DebugManager debug;
     PlayerModelRuntime playerModel;
     Player   player;
     World    world;
