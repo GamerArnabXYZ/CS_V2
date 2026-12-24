@@ -84,6 +84,7 @@ bool Engine::checkCollision(const Vec3& a, const Vec3& sa,
 }
 
 void Engine::update(float dt) {
+    debug.beginFrame(dt);
     Action action = InputManager::instance().popAction();
 
     // Keep visual timing consistent across 30/60/120 FPS devices.
