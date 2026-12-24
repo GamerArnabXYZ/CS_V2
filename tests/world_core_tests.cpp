@@ -1,5 +1,7 @@
 #include "../engine/world/Chunk.hpp"
 #include "../engine/world/WorldSeed.hpp"
+#include "../engine/world/ChunkCoordinates.hpp"
+#include "../engine/world/TerrainGenerator.hpp"
 #include <cassert>
 #include <cstdint>
 #include <iostream>
@@ -25,6 +27,31 @@ int main() {
     assert(a == b);
     assert(a != c);
     assert(a != worldHash(654321u, -17, 4, 900));
+
+    // Signed world positions map to the mathematically correct chunk and local cell.
+    const ChunkCoord negativeChunk = worldToChunkCoord(-1, -16, -17);
+    const LocalBlockCoord negativeLocal = worldToLocalCoord(-1, -16, -17);
+    assert(negativeChunk == ChunkCoord(-1, -1, -2));
+    assert(negativeLocal.x == 15 && negativeLocal.y == 0 && negativeLocal.z == 15);
+    assert(floorDivWorld(-17, 16) == -2);
+    assert(floorModWorld(-17, 16) == 15);
+    assert(floorDivWorld(-16, 16) == -1);
+    assert(floorModWorld(-16, 16) == 0);
+
+    const ChunkCoord boundaryChunk = worldToChunkCoord(16, 15, 0);
+    const LocalBlockCoord boundaryLocal = worldToLocalCoord(16, 15, 0);
+    assert(boundaryChunk == ChunkCoord(1, 0, 0));
+    assert(boundaryLocal.x == 0 && boundaryLocal.y == 15 && boundaryLocal.z == 0);
+
+    TerrainGenerator terrain(424242u, 8, 5, 32);
+    const std::int32_t heightA = terrain.heightAt(-1, -1);
+    assert(heightA == terrain.heightAt(-1, -1));
+    assert(heightA >= 3 && heightA <= 13);
+    assert(terrain.heightAt(0, 0) >= 3 && terrain.heightAt(0, 0) <= 13);
+    assert(terrain.heightAt(-32, 17) >= 3 && terrain.heightAt(-32, 17) <= 13);
+    assert(TerrainGenerator(1u, 7, 0, 16).heightAt(-999, 42) == 7);
+    assert(TerrainGenerator(1u, 7, 4, 0).heightAt(10, 10) >= 3);
+    assert(terrain.heightAt(-2147483647 - 1, 2147483647) >= 3);
 
     BlockDefinition grass;
     grass.id = static_cast<BlockId>(BlockType::GRASS);
