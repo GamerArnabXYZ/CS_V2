@@ -1,4 +1,5 @@
 #include "../engine/world/Chunk.hpp"
+#include "../engine/world/ChunkCoordinates.hpp"
 #include "../engine/world/WorldSeed.hpp"
 #include <cassert>
 #include <cstdint>
@@ -26,7 +27,7 @@ int main() {
     assert(a != c);
     assert(a != worldHash(654321u, -17, 4, 900));
 
-    BlockDefinition grass;
+    // Negative world positions must map to the preceding chunk with positive locals.\n    const ChunkCoord negativeChunk = worldToChunkCoord(-1, -16, -17);\n    const LocalBlockCoord negativeLocal = worldToLocalCoord(-1, -16, -17);\n    assert(negativeChunk == ChunkCoord(-1, -1, -2));\n    assert(negativeLocal.x == 15 && negativeLocal.y == 0 && negativeLocal.z == 15);\n\n    const ChunkCoord boundaryChunk = worldToChunkCoord(16, 15, 0);\n    const LocalBlockCoord boundaryLocal = worldToLocalCoord(16, 15, 0);\n    assert(boundaryChunk == ChunkCoord(1, 0, 0));\n    assert(boundaryLocal.x == 0 && boundaryLocal.y == 15 && boundaryLocal.z == 0);\n    assert(floorDivWorld(-17, 16) == -2);\n    assert(floorModWorld(-17, 16) == 15);\n    assert(floorDivWorld(-16, 16) == -1);\n    assert(floorModWorld(-16, 16) == 0);\n\n    BlockDefinition grass;
     grass.id = static_cast<BlockId>(BlockType::GRASS);
     grass.renderClass = BlockRenderClass::OPAQUE;
     grass.solid = true;
