@@ -66,10 +66,6 @@ std::vector<VoxelMeshBatch> VoxelMeshBuilder::build(
     const std::size_t facesPerBatch = verticesPerBatch / 4u;
     batches.reserve((mesh.faces.size() + facesPerBatch - 1u) / facesPerBatch);
 
-    VoxelMeshBatch batch;
-    batch.vertices.reserve(std::min(mesh.faces.size(), facesPerBatch) * 4u);
-    batch.indices.reserve(std::min(mesh.faces.size(), facesPerBatch) * 6u);
-
     for (std::size_t i = 0; i < mesh.faces.size(); ++i) {
         const VoxelFace& face = mesh.faces[i];
         const BlockTextureId texture = BlockMaterialRegistry::texture(face.block, face.face);
