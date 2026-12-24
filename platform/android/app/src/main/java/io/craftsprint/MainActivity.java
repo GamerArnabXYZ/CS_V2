@@ -179,6 +179,7 @@ public class MainActivity extends Activity {
         vP.topMargin = dp(22);
         col.addView(verTv, vP);
         verTv.setContentDescription("Version information");
+        if (BuildConfig.DEBUG) {
         verTv.setOnClickListener(v -> {
             long now = android.os.SystemClock.uptimeMillis();
             if (now - lastDebugTapMs > 1800L) debugTapCount = 0;
