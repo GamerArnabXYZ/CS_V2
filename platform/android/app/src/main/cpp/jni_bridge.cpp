@@ -150,6 +150,25 @@ Java_io_craftsprint_GameActivity_debugVersionTap(JNIEnv*, jobject, jlong timesta
         ? JNI_TRUE : JNI_FALSE;
 }
 
+JNIEXPORT void JNICALL
+Java_io_craftsprint_GameActivity_setDebugLabEnabled(JNIEnv*, jobject, jboolean enabled) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    if (gEngine) gEngine->setDebugLabEnabled(enabled == JNI_TRUE);
+}
+
+JNIEXPORT jint JNICALL
+Java_io_craftsprint_GameActivity_getDebugLabStatus(JNIEnv*, jobject, jint lab) {
+    if (lab < 0 || lab >= static_cast<jint>(DebugManager::LAB_COUNT))
+        return static_cast<jint>(DebugLabStatus::NOT_READY);
+    return static_cast<jint>(DebugManager::labInfoAt(static_cast<std::size_t>(lab)).status);
+}
+
+JNIEXPORT jfloat JNICALL
+Java_io_craftsprint_GameActivity_getDebugFrameTimeMs(JNIEnv*, jobject) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    return gEngine ? gEngine->debugManager().stats().frameTimeMs : 0.0f;
+}
+
 JNIEXPORT jboolean JNICALL
 Java_io_craftsprint_GameActivity_isDebugLabEnabled(JNIEnv*, jobject) {
     std::lock_guard<std::mutex> lock(gEngineMutex);
@@ -378,6 +397,7 @@ EMSCRIPTEN_KEEPALIVE void resume_game_loop() {
 EMSCRIPTEN_KEEPALIVE int debug_version_tap(double timestampMs) {
     return emEngine && emEngine->debugVersionTap(static_cast<std::uint64_t>(timestampMs)) ? 1 : 0;
 }
+EMSCRIPTEN_KEEPALIVE void debug_set_enabled(int enabled) { if (emEngine) emEngine->setDebugLabEnabled(enabled != 0); }
 EMSCRIPTEN_KEEPALIVE int debug_is_enabled() {
     return emEngine && emEngine->isDebugLabEnabled() ? 1 : 0;
 }
