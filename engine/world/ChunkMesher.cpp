@@ -97,7 +97,7 @@ bool ChunkMesher::isVisibleBlock(BlockId id) {
 ChunkMesh ChunkMesher::build(const ChunkData& chunk,
                              const ChunkNeighbors& neighbors) {
     ChunkMesh mesh;
-    mesh.faces.reserve(ChunkData::CELL_COUNT * 2);
+    // Grow only when visible faces are emitted; empty chunks allocate no face buffer.
 
     const BlockFace directions[6] = {
         BlockFace::TOP, BlockFace::BOTTOM, BlockFace::NORTH,
