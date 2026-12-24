@@ -122,6 +122,10 @@ bool VoxelChunkRenderer::initialize() {
 bool VoxelChunkRenderer::upload(const std::vector<VoxelMeshBatch>& batches) {
     if (!ready) return false;
 
+    // Clear stale errors first so rejected input cannot leave an unrelated
+    // GL error queued for the next renderer operation.
+    while (glGetError() != GL_NO_ERROR) {}
+
     std::vector<GpuBatch> replacement;
     std::size_t totalFaces = 0;
     replacement.reserve(batches.size());
@@ -140,9 +144,6 @@ bool VoxelChunkRenderer::upload(const std::vector<VoxelMeshBatch>& batches) {
             if (source.indices[i] >= source.vertices.size()) return false;
         }
     }
-
-    // Drain stale GL errors so the result below belongs to this upload.
-    while (glGetError() != GL_NO_ERROR) {}
 
     for (std::size_t batchIndex = 0; batchIndex < batches.size(); ++batchIndex) {
         const VoxelMeshBatch& source = batches[batchIndex];
