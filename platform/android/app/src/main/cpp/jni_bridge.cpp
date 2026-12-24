@@ -144,6 +144,7 @@ Java_io_craftsprint_GameActivity_setGraphicsQuality(JNIEnv*, jobject, jint quali
 
 
 #if defined(CRAFTSPRINT_DEBUG_LAB)
+JNIEXPORT jboolean JNICALL
 Java_io_craftsprint_GameActivity_debugVersionTap(JNIEnv*, jobject, jlong timestampMs) {
     std::lock_guard<std::mutex> lock(gEngineMutex);
     return (gEngine && gEngine->debugVersionTap(static_cast<std::uint64_t>(timestampMs)))
