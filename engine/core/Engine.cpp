@@ -2,6 +2,13 @@
 #include <cmath>
 #include <cstdlib>
 #include <ctime>
+#include <limits>
+#include <utility>
+
+#if defined(CRAFTSPRINT_DEBUG_LAB)
+#include "../world/ChunkGenerator.hpp"
+#include "../world/ChunkMesher.hpp"
+#endif
 
 static const float PI = 3.14159265f;
 
@@ -9,6 +16,47 @@ static inline float lerp(float a, float b, float t) { return a + (b - a) * t; }
 static inline Vec3 lerpV(Vec3 a, Vec3 b, float t) {
     return {lerp(a.x,b.x,t), lerp(a.y,b.y,t), lerp(a.z,b.z,t)};
 }
+
+#if defined(CRAFTSPRINT_DEBUG_LAB)
+static Mat4 debugLookAt(const Vec3& eye, const Vec3& target) {
+    Vec3 forward(target.x - eye.x, target.y - eye.y, target.z - eye.z);
+    const float forwardLength = std::sqrt(forward.x * forward.x +
+        forward.y * forward.y + forward.z * forward.z);
+    if (forwardLength > 0.0001f) {
+        forward.x /= forwardLength;
+        forward.y /= forwardLength;
+        forward.z /= forwardLength;
+    } else {
+        forward = Vec3(0.0f, 0.0f, -1.0f);
+    }
+
+    const Vec3 worldUp(0.0f, 1.0f, 0.0f);
+    Vec3 side(forward.y * worldUp.z - forward.z * worldUp.y,
+              forward.z * worldUp.x - forward.x * worldUp.z,
+              forward.x * worldUp.y - forward.y * worldUp.x);
+    const float sideLength = std::sqrt(side.x * side.x + side.y * side.y + side.z * side.z);
+    if (sideLength > 0.0001f) {
+        side.x /= sideLength;
+        side.y /= sideLength;
+        side.z /= sideLength;
+    } else {
+        side = Vec3(1.0f, 0.0f, 0.0f);
+    }
+    const Vec3 up(side.y * forward.z - side.z * forward.y,
+                  side.z * forward.x - side.x * forward.z,
+                  side.x * forward.y - side.y * forward.x);
+    const float dotSide = side.x * eye.x + side.y * eye.y + side.z * eye.z;
+    const float dotUp = up.x * eye.x + up.y * eye.y + up.z * eye.z;
+    const float dotForward = forward.x * eye.x + forward.y * eye.y + forward.z * eye.z;
+
+    Mat4 view;
+    view.m[0] = side.x; view.m[4] = side.y; view.m[8] = side.z; view.m[12] = -dotSide;
+    view.m[1] = up.x; view.m[5] = up.y; view.m[9] = up.z; view.m[13] = -dotUp;
+    view.m[2] = -forward.x; view.m[6] = -forward.y; view.m[10] = -forward.z;
+    view.m[14] = dotForward;
+    return view;
+}
+#endif
 
 void Engine::setGraphicsQuality(int quality) {
     if (quality < 1) quality = 1;
@@ -34,6 +82,11 @@ void Engine::surfaceCreated() {
     }
     renderer.init();
     playerModel.surfaceCreated();
+#if defined(CRAFTSPRINT_DEBUG_LAB)
+    if (voxelDebugBatches.empty()) buildVoxelDebugScene();
+    voxelDebugSceneReady = voxelDebugRenderer.initialize() &&
+        voxelDebugRenderer.upload(voxelDebugBatches);
+#endif
 }
 
 void Engine::resize(int width, int height) {
@@ -241,6 +294,13 @@ void Engine::render() {
         sky = lerpV(sky, {0.25f, 0.05f, 0.02f}, 0.85f);
 
     renderer.clear(sky);
+#if defined(CRAFTSPRINT_DEBUG_LAB)
+    if (debug.isEnabled() && debug.selectedLab() == DebugLabId::VOXEL &&
+        voxelDebugSceneReady) {
+        renderVoxelDebugScene();
+        return;
+    }
+#endif
     if (!isStarted && !isGameOver) return;
 
     renderer.beginBatch();
@@ -345,3 +405,77 @@ void Engine::render() {
         playerModel.draw(vp, Vec3(player.pos.x, modelY, player.pos.z), 1.0f);
     }
 }
+
+#if defined(CRAFTSPRINT_DEBUG_LAB)
+void Engine::buildVoxelDebugScene() {
+    voxelDebugBatches.clear();
+    voxelDebugFaceCount = 0;
+
+    std::vector<ChunkData> chunks;
+    chunks.reserve(4);
+    chunks.push_back(ChunkData(ChunkCoord(0, 0, 0)));
+    chunks.push_back(ChunkData(ChunkCoord(1, 0, 0)));
+    chunks.push_back(ChunkData(ChunkCoord(0, 0, 1)));
+    chunks.push_back(ChunkData(ChunkCoord(1, 0, 1)));
+
+    const ChunkGenerator generator(debug.getWorldSeed(), 8, 4, 28, 3);
+    for (std::size_t i = 0; i < chunks.size(); ++i) generator.generate(chunks[i]);
+
+    for (std::size_t i = 0; i < chunks.size(); ++i) {
+        ChunkNeighbors neighbors;
+        if (i == 0) {
+            neighbors.east = &chunks[1];
+            neighbors.south = &chunks[2];
+        } else if (i == 1) {
+            neighbors.west = &chunks[0];
+            neighbors.south = &chunks[3];
+        } else if (i == 2) {
+            neighbors.east = &chunks[3];
+            neighbors.north = &chunks[0];
+        } else {
+            neighbors.west = &chunks[2];
+            neighbors.north = &chunks[1];
+        }
+
+        ChunkMesh mesh = ChunkMesher::build(chunks[i], neighbors);
+        voxelDebugFaceCount += mesh.faceCount();
+        std::vector<VoxelMeshBatch> chunkBatches = VoxelMeshBuilder::build(mesh);
+        const float offsetX = static_cast<float>(chunks[i].position().x * ChunkData::WIDTH);
+        const float offsetZ = static_cast<float>(chunks[i].position().z * ChunkData::DEPTH);
+        for (std::size_t batch = 0; batch < chunkBatches.size(); ++batch) {
+            for (std::size_t vertex = 0; vertex < chunkBatches[batch].vertices.size(); ++vertex) {
+                chunkBatches[batch].vertices[vertex].x += offsetX;
+                chunkBatches[batch].vertices[vertex].z += offsetZ;
+            }
+            voxelDebugBatches.push_back(std::move(chunkBatches[batch]));
+        }
+    }
+
+    std::size_t estimatedBytes = 0;
+    for (std::size_t i = 0; i < voxelDebugBatches.size(); ++i) {
+        estimatedBytes += voxelDebugBatches[i].vertices.size() *
+            (sizeof(VoxelMeshVertex) + 7u * sizeof(float));
+        estimatedBytes += voxelDebugBatches[i].indices.size() * sizeof(std::uint16_t);
+    }
+    const std::size_t estimatedKb = (estimatedBytes + 1023u) / 1024u;
+    const std::uint32_t memoryKb = static_cast<std::uint32_t>(
+        std::min<std::size_t>(estimatedKb, std::numeric_limits<std::uint32_t>::max()));
+    debug.setWorldStats(static_cast<std::uint32_t>(chunks.size()),
+        static_cast<std::uint32_t>(voxelDebugFaceCount),
+        static_cast<std::uint32_t>(voxelDebugBatches.size()), memoryKb);
+}
+
+void Engine::renderVoxelDebugScene() {
+    if (!voxelDebugSceneReady || screenW <= 0 || screenH <= 0) return;
+    renderer.clear(Vec3(0.36f, 0.58f, 0.80f));
+
+    const float aspect = static_cast<float>(screenW) / static_cast<float>(screenH);
+    const Mat4 debugProjection = Mat4::perspective(55.0f * PI / 180.0f,
+        aspect, 0.1f, 180.0f);
+    const Mat4 view = debugLookAt(Vec3(25.0f, 24.0f, 48.0f),
+                                  Vec3(16.0f, 5.0f, 16.0f));
+    Mat4 viewProjection = debugProjection;
+    viewProjection.multiply(view);
+    voxelDebugRenderer.draw(viewProjection);
+}
+#endif
