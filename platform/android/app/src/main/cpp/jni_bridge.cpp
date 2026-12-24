@@ -188,6 +188,26 @@ Java_io_craftsprint_GameActivity_getDebugFps(JNIEnv*, jobject) {
     std::lock_guard<std::mutex> lock(gEngineMutex);
     return gEngine ? gEngine->debugManager().stats().fps : 0.0f;
 }
+JNIEXPORT jint JNICALL
+Java_io_craftsprint_GameActivity_getDebugActiveChunks(JNIEnv*, jobject) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    return gEngine ? static_cast<jint>(gEngine->debugManager().stats().activeChunks) : 0;
+}
+JNIEXPORT jint JNICALL
+Java_io_craftsprint_GameActivity_getDebugVisibleFaces(JNIEnv*, jobject) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    return gEngine ? static_cast<jint>(gEngine->debugManager().stats().visibleFaces) : 0;
+}
+JNIEXPORT jint JNICALL
+Java_io_craftsprint_GameActivity_getDebugDrawCalls(JNIEnv*, jobject) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    return gEngine ? static_cast<jint>(gEngine->debugManager().stats().drawCalls) : 0;
+}
+JNIEXPORT jint JNICALL
+Java_io_craftsprint_GameActivity_getDebugMemoryKb(JNIEnv*, jobject) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    return gEngine ? static_cast<jint>(gEngine->debugManager().stats().memoryEstimateKb) : 0;
+}
 #endif // CRAFTSPRINT_DEBUG_LAB
 
 } // extern "C"
