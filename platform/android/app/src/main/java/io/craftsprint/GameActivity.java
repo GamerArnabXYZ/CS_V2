@@ -260,7 +260,7 @@ public class GameActivity extends Activity {
         debugPanel.addView(title, new LinearLayout.LayoutParams(-1, -2));
         debugInfoTv = makePillTv("FPS: --   Frame: -- ms", 11, Color.WHITE);
         debugPanel.addView(debugInfoTv, new LinearLayout.LayoutParams(-1, -2));
-        debugSelectionTv = makePillTv("Selected: none", 11, Color.YELLOW);
+        debugSelectionTv = makePillTv("Selected: Voxel Lab  [PARTIAL]", 11, Color.YELLOW);
         debugPanel.addView(debugSelectionTv, new LinearLayout.LayoutParams(-1, -2));
 
         String[] names = {"Voxel Lab", "World Lab", "Nature Lab", "Render Lab",
