@@ -43,6 +43,8 @@ jobs:
           cp platform/web/about.html    dist/
           cp platform/web/style.css     dist/
           cp platform/web/main.js       dist/
+          cp platform/web/debug-lab.js  dist/
+          printf '%s\n' 'window.CRAFTSPRINT_DEBUG_BUILD = false;' > dist/debug-build.js
           cp -r assets                  dist/
 
       - name: Upload Web build artifact
