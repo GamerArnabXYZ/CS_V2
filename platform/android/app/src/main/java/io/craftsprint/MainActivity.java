@@ -45,6 +45,8 @@ public class MainActivity extends Activity {
     private SharedPreferences prefs;
     private Runnable panoramaLoop;
     private Runnable splashLoop;
+    private int debugTapCount = 0;
+    private long lastDebugTapMs = 0L;
 
     private static final String[] SPLASHES = {
         "Swipe to Survive!", "Creeper? Aw man!", "Never dig down!",
@@ -176,6 +178,19 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams vP = new LinearLayout.LayoutParams(-1, -2);
         vP.topMargin = dp(22);
         col.addView(verTv, vP);
+        verTv.setContentDescription("Version information");
+        verTv.setOnClickListener(v -> {
+            long now = android.os.SystemClock.uptimeMillis();
+            if (now - lastDebugTapMs > 1800L) debugTapCount = 0;
+            lastDebugTapMs = now;
+            debugTapCount++;
+            if (debugTapCount >= 7) {
+                debugTapCount = 0;
+                Intent debugIntent = new Intent(this, GameActivity.class);
+                debugIntent.putExtra("craftsprint_debug_lab", true);
+                startActivity(debugIntent);
+            }
+        });
 
         // Scroll the menu on short displays instead of clipping the lower actions.
         ScrollView scroll = new ScrollView(this);
