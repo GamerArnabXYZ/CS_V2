@@ -7,6 +7,12 @@
 #include "../assets/PlayerModelRuntime.hpp"
 #include "../debug/DebugManager.hpp"
 
+#if defined(CRAFTSPRINT_DEBUG_LAB)
+#include "../render/VoxelChunkRenderer.hpp"
+#include "../world/VoxelMeshBuilder.hpp"
+#include <vector>
+#endif
+
 class Engine {
 public:
     void init(int width, int height);
@@ -41,6 +47,12 @@ public:
 private:
     Renderer renderer;
     DebugManager debug;
+#if defined(CRAFTSPRINT_DEBUG_LAB)
+    VoxelChunkRenderer voxelDebugRenderer;
+    std::vector<VoxelMeshBatch> voxelDebugBatches;
+    std::size_t voxelDebugFaceCount = 0;
+    bool voxelDebugSceneReady = false;
+#endif
     PlayerModelRuntime playerModel;
     Player   player;
     World    world;
@@ -63,6 +75,10 @@ private:
     bool checkCollision(const Vec3& a, const Vec3& sa, const Vec3& b, const Vec3& sb);
     void addCloudRow(float baseZ);
     void renderBiomeGround(float playerZ);
+#if defined(CRAFTSPRINT_DEBUG_LAB)
+    void buildVoxelDebugScene();
+    void renderVoxelDebugScene();
+#endif
 };
 
 #endif
