@@ -52,7 +52,7 @@ int main() {
     assert(TerrainGenerator(1u, 7, 0, 16).heightAt(-999, 42) == 7);
     assert(TerrainGenerator(1u, 7, 4, 0).heightAt(10, 10) >= 3);
     assert(terrain.heightAt(-2147483647 - 1, 2147483647) >= 3);
-    
+
     BlockDefinition grass;
     grass.id = static_cast<BlockId>(BlockType::GRASS);
     grass.renderClass = BlockRenderClass::OPAQUE;
@@ -62,7 +62,6 @@ int main() {
     assert(grass.textureFor(BlockFace::TOP) == 1);
     assert(grass.textureFor(BlockFace::NORTH) == 2);
 
-    std::cout << "World core tests passed.
-";
+    std::cout << "World core tests passed.\\n";
     return 0;
 }
