@@ -1,0 +1,26 @@
+#ifndef CRAFTSPRINT_WORLD_BLOCK_MATERIAL_REGISTRY_HPP
+#define CRAFTSPRINT_WORLD_BLOCK_MATERIAL_REGISTRY_HPP
+
+#include "Block.hpp"
+
+// Stable IDs are CPU-side material keys; texture files remain separate assets.
+enum class BlockTextureId : std::uint16_t {
+    NONE = 0,
+    GRASS_TOP,
+    GRASS_SIDE,
+    DIRT,
+    STONE,
+    OAK_LOG_SIDE,
+    OAK_LOG_END,
+    TNT_SIDE
+};
+
+class BlockMaterialRegistry {
+public:
+    static const BlockDefinition& definition(BlockId id);
+    static BlockTextureId texture(BlockId id, BlockFace face);
+    static const char* texturePath(BlockTextureId id);
+    static bool hasTexture(BlockTextureId id);
+};
+
+#endif
