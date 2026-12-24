@@ -62,7 +62,7 @@ jobs:
           retention-days: 14
 
   deploy:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.debug_lab != true))
     needs: build
     runs-on: ubuntu-latest
     permissions:
