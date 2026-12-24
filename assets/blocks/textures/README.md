@@ -6,6 +6,7 @@ Original 16×16 RGBA PNG textures supplied for CraftSprint's voxel block materia
 |---|---|
 | `grass.png` | Grass block top |
 | `grass_side.png` | Grass block sides |
+| `dirt.png` | Dirt block faces and grass block bottom |
 | `log_oak.png` | Oak log side faces |
 | `log_oak_top.png` | Oak log end-grain faces |
 | `stone.png` | Stone block faces |
