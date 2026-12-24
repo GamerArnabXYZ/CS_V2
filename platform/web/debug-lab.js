@@ -63,8 +63,8 @@
             var batches = typeof Module._debug_get_draw_calls === 'function' ? Module._debug_get_draw_calls() : 0;
             var memory = typeof Module._debug_get_memory_kb === 'function' ? Module._debug_get_memory_kb() : 0;
             panel.querySelector('#cs-debug-stats').textContent =
-                'FPS: ' + fps.toFixed(1) + ' · Frame: ' + ms.toFixed(2) + ' ms\\n' +
-                'Chunks: ' + chunks + ' · Faces: ' + faces + '\\n' +
+                'FPS: ' + fps.toFixed(1) + ' · Frame: ' + ms.toFixed(2) + ' ms\n' +
+                'Chunks: ' + chunks + ' · Faces: ' + faces + '\n' +
                 'Batches: ' + batches + ' · Mesh: ' + memory + ' KB';
         }, 500);
     }
