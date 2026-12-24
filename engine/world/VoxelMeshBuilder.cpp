@@ -76,16 +76,27 @@ std::vector<VoxelMeshBatch> VoxelMeshBuilder::build(
         // Do not emit geometry for unknown/untextured blocks (e.g. pending foliage asset).
         if (!BlockMaterialRegistry::hasTexture(texture)) continue;
 
-        if (batch.vertices.size() + 4u > verticesPerBatch) {
-            batches.push_back(batch);
-            batch = VoxelMeshBatch();
-            batch.vertices.reserve(std::min(mesh.faces.size() - i, facesPerBatch) * 4u);
-            batch.indices.reserve(std::min(mesh.faces.size() - i, facesPerBatch) * 6u);
+        // Keep each draw batch bound to exactly one texture, avoiding per-face binds.
+        VoxelMeshBatch* target = 0;
+        for (std::size_t b = 0; b < batches.size(); ++b) {
+            if (batches[b].texture == texture &&
+                batches[b].vertices.size() + 4u <= verticesPerBatch) {
+                target = &batches[b];
+                break;
+            }
+        }
+        if (!target) {
+            VoxelMeshBatch created;
+            created.texture = texture;
+            created.vertices.reserve(std::min(mesh.faces.size(), facesPerBatch) * 4u);
+            created.indices.reserve(std::min(mesh.faces.size(), facesPerBatch) * 6u);
+            batches.push_back(created);
+            target = &batches.back();
         }
 
         float corners[12];
         faceCorners(face, corners);
-        const std::uint16_t base = static_cast<std::uint16_t>(batch.vertices.size());
+        const std::uint16_t base = static_cast<std::uint16_t>(target->vertices.size());
         const float light = faceLight(face.face);
         const float uv[8] = {0.0f,0.0f, 0.0f,1.0f, 1.0f,1.0f, 1.0f,0.0f};
 
@@ -100,17 +111,16 @@ std::vector<VoxelMeshBatch> VoxelMeshBuilder::build(
             vertex.face = face.face;
             vertex.texture = texture;
             vertex.light = light;
-            batch.vertices.push_back(vertex);
+            target->vertices.push_back(vertex);
         }
 
-        batch.indices.push_back(base);
-        batch.indices.push_back(static_cast<std::uint16_t>(base + 1u));
-        batch.indices.push_back(static_cast<std::uint16_t>(base + 2u));
-        batch.indices.push_back(base);
-        batch.indices.push_back(static_cast<std::uint16_t>(base + 2u));
-        batch.indices.push_back(static_cast<std::uint16_t>(base + 3u));
+        target->indices.push_back(base);
+        target->indices.push_back(static_cast<std::uint16_t>(base + 1u));
+        target->indices.push_back(static_cast<std::uint16_t>(base + 2u));
+        target->indices.push_back(base);
+        target->indices.push_back(static_cast<std::uint16_t>(base + 2u));
+        target->indices.push_back(static_cast<std::uint16_t>(base + 3u));
     }
 
-    if (!batch.vertices.empty()) batches.push_back(batch);
     return batches;
 }
