@@ -103,6 +103,34 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  debug_release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download Android Debug APK artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: craftsprint-android-debug-apks
+          path: debug-apks
+
+      - name: Update Experimental Debug Pre-release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: experimental-debug
+          name: "CraftSprint Experimental Debug Build"
+          files: debug-apks/*.apk
+          body: |
+            Experimental testing build containing the hidden Experimental Debug Lab.
+            This is a pre-release for testing, not the stable release.
+            Install this APK separately from the stable build if Android reports a signing conflict.
+          draft: false
+          prerelease: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build.outputs.release_ready == 'true'
     needs: build
