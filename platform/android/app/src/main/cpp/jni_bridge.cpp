@@ -144,6 +144,7 @@ Java_io_craftsprint_GameActivity_setGraphicsQuality(JNIEnv*, jobject, jint quali
 
 
 JNIEXPORT jboolean JNICALL
+#if defined(CRAFTSPRINT_DEBUG_LAB)
 Java_io_craftsprint_GameActivity_debugVersionTap(JNIEnv*, jobject, jlong timestampMs) {
     std::lock_guard<std::mutex> lock(gEngineMutex);
     return (gEngine && gEngine->debugVersionTap(static_cast<std::uint64_t>(timestampMs)))
@@ -187,6 +188,7 @@ Java_io_craftsprint_GameActivity_getDebugFps(JNIEnv*, jobject) {
     std::lock_guard<std::mutex> lock(gEngineMutex);
     return gEngine ? gEngine->debugManager().stats().fps : 0.0f;
 }
+#endif // CRAFTSPRINT_DEBUG_LAB
 
 } // extern "C"
 #endif // !__EMSCRIPTEN__
@@ -394,6 +396,7 @@ EMSCRIPTEN_KEEPALIVE void resume_game_loop() {
 }
 
 
+#if defined(CRAFTSPRINT_DEBUG_LAB)
 EMSCRIPTEN_KEEPALIVE int debug_version_tap(double timestampMs) {
     return emEngine && emEngine->debugVersionTap(static_cast<std::uint64_t>(timestampMs)) ? 1 : 0;
 }
@@ -419,6 +422,7 @@ EMSCRIPTEN_KEEPALIVE float debug_get_fps() {
 EMSCRIPTEN_KEEPALIVE float debug_get_frame_time_ms() {
     return emEngine ? emEngine->debugManager().stats().frameTimeMs : 0.0f;
 }
+#endif // CRAFTSPRINT_DEBUG_LAB
 
 EMSCRIPTEN_KEEPALIVE void handle_swipe(float dx, float dy) {
     InputManager::instance().handleSwipe(dx, dy);
