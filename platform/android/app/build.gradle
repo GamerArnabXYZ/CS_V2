@@ -6,6 +6,10 @@ def ciVersionCode = project.findProperty('ciVersionCode')
 def ciVersionName = project.findProperty('ciVersionName') ?: '3.1.0'
 
 android {
+    buildFeatures {
+        buildConfig true
+    }
+
     namespace 'io.craftsprint'
     compileSdk 34
 
