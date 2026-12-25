@@ -1,16 +1,14 @@
-// CraftSprint experimental Debug Lab UI. Loaded only on game.html.
+// Minecraft F3-inspired four-corner Debug HUD. Loaded only on game.html.
 (function () {
     'use strict';
     var params = new URLSearchParams(window.location.search);
     if (params.get('debug') !== '1') return;
 
-    // Install the callback before the async Emscripten bundle initializes.
     window.Module = window.Module || {};
     var Module = window.Module;
     var originalReady = Module.onRuntimeInitialized;
     Module.onRuntimeInitialized = function () {
         if (typeof originalReady === 'function') originalReady();
-        // The Wasm export is available only after runtime initialization.
         if (typeof Module._debug_build_enabled !== 'function' ||
             Module._debug_build_enabled() !== 1) return;
         window.setTimeout(openDebugLab, 0);
@@ -26,7 +24,14 @@
             'PARTIAL', 'PARTIAL', 'PARTIAL', 'NOT READY'];
         var panel = document.createElement('section');
         panel.id = 'craftsprint-debug-lab';
-        panel.style.cssText = 'position:fixed;z-index:99999;inset:0;width:100vw;height:100vh;height:100dvh;box-sizing:border-box;overflow:auto;padding:18px max(16px,env(safe-area-inset-right)) 18px max(16px,env(safe-area-inset-left));background:#101610;border:0;box-shadow:none;color:#fff;font:12px monospace;touch-action:pan-y;';
+        panel.style.cssText = [
+            'position:fixed','z-index:99999','inset:0','width:100vw',
+            'height:100vh','height:100dvh','box-sizing:border-box',
+            'pointer-events:none','overflow:hidden','background:transparent',
+            'color:#fff','font:10px monospace',
+            'padding:calc(8px + env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))'
+        ].join(';');
+
         var hiddenUi = ['#ui', '#dist-bar-wrap', '#biome-toast', '#game-over'];
         var previousDisplay = hiddenUi.map(function (selector) {
             var element = document.querySelector(selector);
@@ -35,44 +40,120 @@
             element.style.display = 'none';
             return { element: element, display: display };
         });
-        panel.innerHTML = '<h3 style="margin:0 0 8px;color:#ffff55">CRAFTSPRINT // DEBUG LAB</h3><div id="cs-debug-selection" style="margin-bottom:6px;color:#ffff55">Selected: Voxel Lab [PARTIAL]</div><div id="cs-debug-hint" style="margin-bottom:10px;padding:8px;background:#202a20;color:#eee;line-height:1.5">4 generated terrain chunks are active. Rotate and zoom to inspect them.</div><div id="cs-debug-stats" style="margin-bottom:10px;line-height:1.6;white-space:pre-line">FPS: -- · Frame: -- ms<br>Chunks: -- · Faces: --<br>Batches: -- · Mesh: -- KB</div><div id="cs-debug-camera" style="display:flex;gap:6px;margin:8px 0"><button data-yaw="-0.22">⟲ Rotate</button><button data-yaw="0.22">Rotate ⟳</button><button data-zoom="-0.15">− Zoom</button><button data-zoom="0.15">+ Zoom</button></div><div id="cs-debug-list"></div><button id="cs-debug-close" style="width:100%;min-height:42px;margin-top:10px">Close Debug Lab</button>';
+
+        var card = 'box-sizing:border-box;padding:7px 8px;background:rgba(12,18,14,.72);border:1px solid rgba(190,210,180,.48);border-radius:7px;box-shadow:0 2px 8px #0006;backdrop-filter:blur(2px);pointer-events:auto;';
+        var button = 'min-height:32px;padding:5px 8px;background:rgba(38,51,41,.94);color:#fff;border:1px solid #9bad92;border-radius:5px;font:10px monospace;pointer-events:auto;';
+        var corner = 'position:absolute;max-width:min(46vw,190px);';
+        panel.innerHTML =
+            '<div id="cs-debug-stats-panel" style="' + corner + 'top:8px;left:8px;' + card + '">' +
+              '<div style="color:#ffff70;font-weight:bold;margin-bottom:4px">CRAFTSPRINT // DEBUG</div>' +
+              '<div id="cs-debug-stats" style="line-height:1.55;white-space:pre-line">FPS: --\nFrame: -- ms\nDraw calls: --</div>' +
+            '</div>' +
+            '<div id="cs-debug-scene-panel" style="' + corner + 'top:8px;right:8px;' + card + '">' +
+              '<div style="color:#ffff70;font-weight:bold;margin-bottom:4px">SCENE SELECT</div>' +
+              '<select id="cs-debug-scene" style="max-width:100%;min-height:32px;background:#263329;color:#fff;border:1px solid #9bad92;border-radius:5px;font:10px monospace;pointer-events:auto"></select>' +
+              '<div id="cs-debug-scene-status" style="margin-top:5px;color:#e6efdc;line-height:1.35">PARTIAL · scene active</div>' +
+              '<button id="cs-debug-close" style="' + button + 'width:100%;margin-top:5px">CLOSE HUD ✕</button>' +
+            '</div>' +
+            '<div id="cs-debug-world-panel" style="' + corner + 'bottom:10px;left:8px;' + card + '">' +
+              '<div style="color:#ffff70;font-weight:bold;margin-bottom:4px">WORLD INFO</div>' +
+              '<div id="cs-debug-world" style="line-height:1.55;white-space:pre-line">Chunks: --\nFaces: --\nMesh: -- KB</div>' +
+            '</div>' +
+            '<div id="cs-debug-camera-panel" style="' + corner + 'bottom:10px;right:8px;' + card + '">' +
+              '<div style="color:#ffff70;font-weight:bold;margin-bottom:5px">CAMERA</div>' +
+              '<div style="display:flex;gap:5px">' +
+                '<button id="cs-debug-zoom-out" style="' + button + '">−</button>' +
+                '<button id="cs-debug-zoom-in" style="' + button + '">+</button>' +
+              '</div>' +
+              '<div style="margin-top:4px;color:#dce8d6;font-size:9px">Drag · Rotate<br>Pinch · Zoom</div>' +
+            '</div>';
         document.body.appendChild(panel);
 
-        panel.querySelectorAll('#cs-debug-camera button').forEach(function (button) {
-            button.style.cssText = 'flex:1;min-height:40px;background:#343d34;color:white;border:2px solid #aaa;font:11px monospace;';
-            button.addEventListener('click', function () {
-                if (typeof Module._debug_camera_adjust !== 'function') return;
-                Module._debug_camera_adjust(Number(button.getAttribute('data-yaw') || 0), 0,
-                    Number(button.getAttribute('data-zoom') || 0));
-            });
-        });
-        var list = panel.querySelector('#cs-debug-list');
+        var sceneSelect = panel.querySelector('#cs-debug-scene');
         names.forEach(function (name, index) {
-            var button = document.createElement('button');
-            button.type = 'button';
-            button.textContent = name + ' [' + states[index] + ']';
-            button.style.cssText = 'display:block;width:100%;min-height:42px;margin:5px 0;background:#343d34;color:white;border:2px solid #aaa;font:11px monospace;';
-            button.addEventListener('click', function () {
-                if (typeof Module._debug_select_lab === 'function') Module._debug_select_lab(index);
-                panel.querySelector('#cs-debug-selection').textContent = 'Selected: ' + name + ' [' + states[index] + ']';
-                panel.querySelector('#cs-debug-hint').textContent = index === 0
-                    ? '4 generated terrain chunks are active. Rotate and zoom to inspect them.'
-                    : 'No visual test scene is implemented for this lab yet. This selection is a placeholder.';
-                panel.querySelector('#cs-debug-camera').style.display = index === 0 ? 'flex' : 'none';
-            });
-            list.appendChild(button);
+            var option = document.createElement('option');
+            option.value = String(index);
+            option.textContent = name + ' · ' + states[index];
+            sceneSelect.appendChild(option);
+        });
+        sceneSelect.addEventListener('change', function () {
+            var index = Number(sceneSelect.value);
+            if (typeof Module._debug_select_lab === 'function' &&
+                Module._debug_select_lab(index) === 0) return;
+            panel.querySelector('#cs-debug-scene-status').textContent =
+                states[index] + (index === 0 ? ' · scene active' : ' · no visual scene yet');
         });
 
-        panel.querySelector('#cs-debug-close').addEventListener('click', function () {
-            if (typeof Module._debug_set_enabled === 'function') Module._debug_set_enabled(0);
-            panel.remove();
-            previousDisplay.forEach(function (entry) {
-                if (entry) entry.element.style.display = entry.display;
-            });
-            var url = new URL(window.location.href);
-            url.searchParams.delete('debug');
-            window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+        function adjustCamera(yaw, pitch, zoom) {
+            if (typeof Module._debug_camera_adjust === 'function')
+                Module._debug_camera_adjust(yaw, pitch, zoom);
+        }
+        panel.querySelector('#cs-debug-zoom-out').addEventListener('click', function () {
+            if (Number(sceneSelect.value) === 0) adjustCamera(0, 0, 0.12);
         });
+        panel.querySelector('#cs-debug-zoom-in').addEventListener('click', function () {
+            if (Number(sceneSelect.value) === 0) adjustCamera(0, 0, -0.12);
+        });
+
+        // Keep the WebGL canvas underneath the HUD and restore every touched inline offset.
+        var canvas = document.querySelector('#canvas');
+        var styleKeys = ['display', 'position', 'top', 'left', 'right', 'bottom',
+            'width', 'height', 'zIndex', 'touchAction'];
+        var oldCanvasStyles = null;
+        if (canvas) {
+            oldCanvasStyles = {};
+            styleKeys.forEach(function (key) { oldCanvasStyles[key] = canvas.style[key]; });
+            canvas.style.display = 'block';
+            canvas.style.position = 'fixed';
+            canvas.style.top = '0';
+            canvas.style.left = '0';
+            canvas.style.right = 'auto';
+            canvas.style.bottom = 'auto';
+            canvas.style.width = '100vw';
+            canvas.style.height = '100vh';
+            canvas.style.zIndex = '99998';
+            canvas.style.touchAction = 'none';
+        }
+
+        var pointers = new Map();
+        var previousDistance = 0;
+        function pointerDistance() {
+            var points = Array.from(pointers.values());
+            if (points.length < 2) return 0;
+            return Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
+        }
+        function onPointerDown(event) {
+            pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+            if (canvas && canvas.setPointerCapture) canvas.setPointerCapture(event.pointerId);
+            if (pointers.size === 2) previousDistance = pointerDistance();
+        }
+        function onPointerMove(event) {
+            if (!pointers.has(event.pointerId)) return;
+            var previous = pointers.get(event.pointerId);
+            pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+            if (pointers.size >= 2) {
+                var distance = pointerDistance();
+                if (previousDistance > 0 && distance > 0 &&
+                    Number(sceneSelect.value) === 0) {
+                    adjustCamera(0, 0, (previousDistance - distance) * 0.002);
+                }
+                previousDistance = distance;
+            } else if (Number(sceneSelect.value) === 0) {
+                adjustCamera((event.clientX - previous.x) * 0.008,
+                    -(event.clientY - previous.y) * 0.006, 0);
+            }
+            event.preventDefault();
+        }
+        function onPointerEnd(event) {
+            pointers.delete(event.pointerId);
+            previousDistance = pointers.size === 2 ? pointerDistance() : 0;
+        }
+        if (canvas) {
+            canvas.addEventListener('pointerdown', onPointerDown);
+            canvas.addEventListener('pointermove', onPointerMove);
+            canvas.addEventListener('pointerup', onPointerEnd);
+            canvas.addEventListener('pointercancel', onPointerEnd);
+        }
 
         var statsTimer = window.setInterval(function () {
             if (!panel.isConnected) {
@@ -86,9 +167,28 @@
             var batches = typeof Module._debug_get_draw_calls === 'function' ? Module._debug_get_draw_calls() : 0;
             var memory = typeof Module._debug_get_memory_kb === 'function' ? Module._debug_get_memory_kb() : 0;
             panel.querySelector('#cs-debug-stats').textContent =
-                'FPS: ' + fps.toFixed(1) + ' · Frame: ' + ms.toFixed(2) + ' ms\n' +
-                'Chunks: ' + chunks + ' · Faces: ' + faces + '\n' +
-                'Batches: ' + batches + ' · Mesh: ' + memory + ' KB';
+                'FPS: ' + fps.toFixed(1) + '\nFrame: ' + ms.toFixed(2) + ' ms\nDraw calls: ' + batches;
+            panel.querySelector('#cs-debug-world').textContent =
+                'Chunks: ' + chunks + '\nFaces: ' + faces + '\nMesh: ' + memory + ' KB';
         }, 500);
+
+        panel.querySelector('#cs-debug-close').addEventListener('click', function () {
+            if (typeof Module._debug_set_enabled === 'function') Module._debug_set_enabled(0);
+            window.clearInterval(statsTimer);
+            if (canvas) {
+                canvas.removeEventListener('pointerdown', onPointerDown);
+                canvas.removeEventListener('pointermove', onPointerMove);
+                canvas.removeEventListener('pointerup', onPointerEnd);
+                canvas.removeEventListener('pointercancel', onPointerEnd);
+                if (oldCanvasStyles) styleKeys.forEach(function (key) { canvas.style[key] = oldCanvasStyles[key]; });
+            }
+            panel.remove();
+            previousDisplay.forEach(function (entry) {
+                if (entry) entry.element.style.display = entry.display;
+            });
+            var url = new URL(window.location.href);
+            url.searchParams.delete('debug');
+            window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+        });
     }
 })();
