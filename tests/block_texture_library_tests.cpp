@@ -112,7 +112,9 @@ int main() {
     for (std::size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
         const std::vector<unsigned char> bytes = readAsset(cases[i].path);
         assert(!bytes.empty());
-        assert(library.load(cases[i].id, bytes.data(), bytes.size(), error, sizeof(error)));
+        const bool loaded = library.load(cases[i].id, bytes.data(), bytes.size(), error, sizeof(error));
+        assert(loaded);
+        if (!loaded) return 1;
         const DecodedImageRGBA* image = library.get(cases[i].id);
         assert(image != 0);
         assert(image->width == 16 && image->height == 16);
@@ -129,15 +131,20 @@ int main() {
     assert(stoneBefore != 0);
     const std::vector<unsigned char> originalStonePixels = stoneBefore->pixels;
     const std::vector<unsigned char> wrongSize = make32x32Png();
-    assert(!library.load(BlockTextureId::STONE, wrongSize.data(), wrongSize.size(),
-                         error, sizeof(error)));
+    const bool rejectedWrongSize = !library.load(
+        BlockTextureId::STONE, wrongSize.data(), wrongSize.size(), error, sizeof(error));
+    assert(rejectedWrongSize);
+    if (!rejectedWrongSize) return 1;
     const DecodedImageRGBA* stoneAfter = library.get(BlockTextureId::STONE);
     assert(stoneAfter != 0);
     assert(stoneAfter->width == 16 && stoneAfter->height == 16);
     assert(stoneAfter->pixels == originalStonePixels);
 
     const unsigned char invalid[] = {0, 1, 2, 3};
-    assert(!library.load(BlockTextureId::STONE, invalid, sizeof(invalid), error, sizeof(error)));
+    const bool rejectedInvalid = !library.load(
+        BlockTextureId::STONE, invalid, sizeof(invalid), error, sizeof(error));
+    assert(rejectedInvalid);
+    if (!rejectedInvalid) return 1;
     assert(library.isReady(BlockTextureId::STONE));
     assert(library.get(BlockTextureId::STONE)->pixels == originalStonePixels);
 
