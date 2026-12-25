@@ -258,8 +258,13 @@ public class GameActivity extends Activity {
     private void buildDebugPanel(FrameLayout root) {
         debugPanel = new LinearLayout(this);
         debugPanel.setOrientation(LinearLayout.VERTICAL);
-        debugPanel.setPadding(dp(12), dp(12), dp(12), dp(12));
-        debugPanel.setBackgroundColor(Color.argb(235, 18, 22, 18));
+        debugPanel.setPadding(dp(16), dp(24), dp(16), dp(16));
+        debugPanel.setBackgroundColor(Color.rgb(12, 16, 12));
+        debugPanel.setGravity(Gravity.CENTER_HORIZONTAL);
+        // Replace the live HUD with an opaque, full-screen test workspace.
+        if (root.getChildCount() > 1) root.getChildAt(1).setVisibility(View.GONE);
+        if (root.getChildCount() > 2) root.getChildAt(2).setVisibility(View.GONE);
+        if (root.getChildCount() > 3) root.getChildAt(3).setVisibility(View.GONE);
 
         TextView title = makePillTv("CRAFTSPRINT // DEBUG LAB", 14, Color.YELLOW);
         debugPanel.addView(title, new LinearLayout.LayoutParams(-1, -2));
@@ -319,11 +324,12 @@ public class GameActivity extends Activity {
             setDebugLabEnabled(false);
             debugPanel.setVisibility(View.GONE);
             debugLaunch = false;
+            if (root.getChildCount() > 1) root.getChildAt(1).setVisibility(View.VISIBLE);
+            if (root.getChildCount() > 2) root.getChildAt(2).setVisibility(View.VISIBLE);
         });
         debugPanel.addView(close, new LinearLayout.LayoutParams(-1, dp(44)));
 
-        int panelWidth = Math.min(getResources().getDisplayMetrics().widthPixels - dp(24), dp(360));
-        root.addView(debugPanel, new FrameLayout.LayoutParams(panelWidth, -2, Gravity.CENTER));
+        root.addView(debugPanel, new FrameLayout.LayoutParams(-1, -1));
     }
 
     // Load the bundled GLB on the GL thread after the context is ready.
@@ -345,6 +351,7 @@ public class GameActivity extends Activity {
     private void syncUI() {
         if (debugLaunch && debugInfoTv != null) {
             debugInfoTv.setText(String.format(java.util.Locale.US, "FPS: %.1f   Frame: %.2f ms\nChunks: %d   Faces: %d\nBatches: %d   Mesh: %d KB", getDebugFps(), getDebugFrameTimeMs(), getDebugActiveChunks(), getDebugVisibleFaces(), getDebugDrawCalls(), getDebugMemoryKb()));
+            return; // Keep gameplay HUD/death synchronization out of Debug Lab.
         }
         // Read one consistent, synchronized snapshot from the native game thread.
         int[] state = getUiState();
