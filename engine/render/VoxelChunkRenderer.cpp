@@ -10,27 +10,39 @@ struct GpuVertex {
     float position[3];
     float color[3];
     float light;
+    float uv[2];
+    float textured;
 };
 
 const char* VERTEX_SHADER =
     "attribute vec3 aPosition;"
     "attribute vec3 aColor;"
     "attribute float aLight;"
+    "attribute vec2 aUv;"
+    "attribute float aTextured;"
     "uniform mat4 uMvp;"
     "varying vec3 vColor;"
     "varying float vLight;"
+    "varying vec2 vUv;"
+    "varying float vTextured;"
     "void main(){"
     "  gl_Position = uMvp * vec4(aPosition, 1.0);"
     "  vColor = aColor;"
     "  vLight = aLight;"
+    "  vUv = aUv;"
+    "  vTextured = aTextured;"
     "}";
 
 const char* FRAGMENT_SHADER =
     "precision mediump float;"
     "varying vec3 vColor;"
     "varying float vLight;"
+    "varying vec2 vUv;"
+    "varying float vTextured;"
+    "uniform sampler2D uAtlas;"
     "void main(){"
-    "  gl_FragColor = vec4(vColor * vLight, 1.0);"
+    "  vec4 texel = vTextured > 0.5 ? texture2D(uAtlas, vUv) : vec4(1.0);"
+    "  gl_FragColor = vec4(vColor * texel.rgb * vLight, texel.a);"
     "}";
 
 GLuint compileShader(GLenum type, const char* source) {
@@ -64,8 +76,9 @@ void blockColor(BlockId block, float& r, float& g, float& b) {
 }
 
 VoxelChunkRenderer::VoxelChunkRenderer()
-    : program(0), positionAttribute(-1), colorAttribute(-1), lightAttribute(-1),
-      mvpUniform(-1), uploadedFaceCount(0), ready(false) {}
+    : program(0), textureAtlas(0), positionAttribute(-1), colorAttribute(-1), lightAttribute(-1),
+      uvAttribute(-1), texturedAttribute(-1), atlasSamplerUniform(-1), mvpUniform(-1),
+      uploadedFaceCount(0), ready(false) {}
 
 bool VoxelChunkRenderer::initialize() {
     // Context recreation invalidates old GL names; do not delete them here.
@@ -104,8 +117,11 @@ bool VoxelChunkRenderer::initialize() {
     const GLint position = glGetAttribLocation(candidate, "aPosition");
     const GLint color = glGetAttribLocation(candidate, "aColor");
     const GLint light = glGetAttribLocation(candidate, "aLight");
+    const GLint uv = glGetAttribLocation(candidate, "aUv");
+    const GLint textured = glGetAttribLocation(candidate, "aTextured");
     const GLint mvp = glGetUniformLocation(candidate, "uMvp");
-    if (position < 0 || color < 0 || light < 0 || mvp < 0) {
+    const GLint atlasSampler = glGetUniformLocation(candidate, "uAtlas");
+    if (position < 0 || color < 0 || light < 0 || uv < 0 || textured < 0 || mvp < 0 || atlasSampler < 0) {
         glDeleteProgram(candidate);
         return false;
     }
@@ -114,6 +130,9 @@ bool VoxelChunkRenderer::initialize() {
     positionAttribute = position;
     colorAttribute = color;
     lightAttribute = light;
+    uvAttribute = uv;
+    texturedAttribute = textured;
+    atlasSamplerUniform = atlasSampler;
     mvpUniform = mvp;
     ready = true;
     return true;
@@ -154,7 +173,17 @@ bool VoxelChunkRenderer::upload(const std::vector<VoxelMeshBatch>& batches) {
             output.position[0] = input.x;
             output.position[1] = input.y;
             output.position[2] = input.z;
-            blockColor(input.block, output.color[0], output.color[1], output.color[2]);
+            if (input.texture != BlockTextureId::NONE) {
+                output.color[0] = output.color[1] = output.color[2] = 1.0f;
+                const unsigned int slot = static_cast<unsigned int>(input.texture) - 1u;
+                output.uv[0] = (static_cast<float>(slot % 4u) + input.u) * 0.25f;
+                output.uv[1] = (static_cast<float>(slot / 4u) + input.v) * 0.5f;
+                output.textured = 1.0f;
+            } else {
+                blockColor(input.block, output.color[0], output.color[1], output.color[2]);
+                output.uv[0] = output.uv[1] = 0.0f;
+                output.textured = 0.0f;
+            }
             output.light = input.light;
         }
 
@@ -203,6 +232,32 @@ bool VoxelChunkRenderer::upload(const std::vector<VoxelMeshBatch>& batches) {
     return true;
 }
 
+bool VoxelChunkRenderer::uploadTextureAtlas(const unsigned char* rgba, unsigned int width, unsigned int height) {
+    if (!ready || !rgba || width != 64u || height != 32u) return false;
+    while (glGetError() != GL_NO_ERROR) {}
+    GLint previousBinding = 0, previousUnpack = 4;
+    glGetIntegerv(GL_TEXTURE_BINDING_2D, &previousBinding);
+    glGetIntegerv(GL_UNPACK_ALIGNMENT, &previousUnpack);
+    GLuint candidate = 0;
+    glGenTextures(1, &candidate);
+    if (!candidate) return false;
+    glBindTexture(GL_TEXTURE_2D, candidate);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 64, 32, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+    const GLenum error = glGetError();
+    glPixelStorei(GL_UNPACK_ALIGNMENT, previousUnpack);
+    glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(previousBinding));
+    if (error != GL_NO_ERROR) { glDeleteTextures(1, &candidate); return false; }
+    const GLuint previous = textureAtlas;
+    textureAtlas = candidate;
+    if (previous) glDeleteTextures(1, &previous);
+    return true;
+}
+
 void VoxelChunkRenderer::draw(const Mat4& viewProjection) const {
     Mat4 identity;
     draw(viewProjection, identity);
@@ -220,6 +275,9 @@ void VoxelChunkRenderer::draw(const Mat4& viewProjection, const Mat4& model) con
     glDisable(GL_BLEND);
 
     const GLsizei stride = static_cast<GLsizei>(sizeof(GpuVertex));
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, textureAtlas);
+    glUniform1i(atlasSamplerUniform, 0);
     for (std::size_t i = 0; i < gpuBatches.size(); ++i) {
         const GpuBatch& batch = gpuBatches[i];
         if (!batch.vertexBuffer || !batch.indexBuffer || batch.indexCount <= 0) continue;
@@ -230,18 +288,22 @@ void VoxelChunkRenderer::draw(const Mat4& viewProjection, const Mat4& model) con
                               reinterpret_cast<const void*>(0));
         glVertexAttribPointer(colorAttribute, 3, GL_FLOAT, GL_FALSE, stride,
                               reinterpret_cast<const void*>(3 * sizeof(float)));
-        glVertexAttribPointer(lightAttribute, 1, GL_FLOAT, GL_FALSE, stride,
-                              reinterpret_cast<const void*>(6 * sizeof(float)));
+        glVertexAttribPointer(lightAttribute, 1, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void*>(6 * sizeof(float)));
+        glVertexAttribPointer(uvAttribute, 2, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void*>(7 * sizeof(float)));
+        glVertexAttribPointer(texturedAttribute, 1, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void*>(9 * sizeof(float)));
         glEnableVertexAttribArray(positionAttribute);
         glEnableVertexAttribArray(colorAttribute);
         glEnableVertexAttribArray(lightAttribute);
+        glEnableVertexAttribArray(uvAttribute);
+        glEnableVertexAttribArray(texturedAttribute);
         glDrawElements(GL_TRIANGLES, batch.indexCount, GL_UNSIGNED_SHORT, 0);
     }
 }
 
 void VoxelChunkRenderer::invalidateContext() {
     program = 0;
-    positionAttribute = colorAttribute = lightAttribute = mvpUniform = -1;
+    textureAtlas = 0;
+    positionAttribute = colorAttribute = lightAttribute = uvAttribute = texturedAttribute = atlasSamplerUniform = mvpUniform = -1;
     gpuBatches.clear();
     uploadedFaceCount = 0;
     ready = false;
@@ -253,5 +315,6 @@ void VoxelChunkRenderer::release() {
         if (gpuBatches[i].indexBuffer) glDeleteBuffers(1, &gpuBatches[i].indexBuffer);
     }
     if (program) glDeleteProgram(program);
+    if (textureAtlas) glDeleteTextures(1, &textureAtlas);
     invalidateContext();
 }
