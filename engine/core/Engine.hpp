@@ -33,6 +33,7 @@ public:
     const DebugManager& debugManager() const { return debug; }
 #if defined(CRAFTSPRINT_DEBUG_LAB)
     void adjustDebugCamera(float yawDelta, float zoomDelta);
+    bool isVoxelDebugSceneReady() const { return voxelDebugSceneReady; }
 #endif
     bool loadPlayerModel(const void* bytes, std::size_t byteCount, char* error, std::size_t errorCapacity);
     bool setPlayerSkinTexture(const unsigned char* bytes, std::size_t byteCount, char* error, std::size_t errorCapacity);
