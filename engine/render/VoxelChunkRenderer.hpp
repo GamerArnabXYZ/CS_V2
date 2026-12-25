@@ -15,6 +15,8 @@ public:
     VoxelChunkRenderer();
     bool initialize();
     bool upload(const std::vector<VoxelMeshBatch>& batches);
+    bool uploadTextureAtlas(const unsigned char* rgba, unsigned int width, unsigned int height);
+    bool hasTextureAtlas() const { return textureAtlas != 0; }
     void draw(const Mat4& viewProjection, const Mat4& model) const;
     void draw(const Mat4& viewProjection) const;
     void invalidateContext();
@@ -34,9 +36,13 @@ private:
     };
 
     GLuint program;
+    GLuint textureAtlas;
     GLint positionAttribute;
     GLint colorAttribute;
     GLint lightAttribute;
+    GLint uvAttribute;
+    GLint atlasSamplerUniform;
+    GLint useTextureUniform;
     GLint mvpUniform;
     std::vector<GpuBatch> gpuBatches;
     std::size_t uploadedFaceCount;
