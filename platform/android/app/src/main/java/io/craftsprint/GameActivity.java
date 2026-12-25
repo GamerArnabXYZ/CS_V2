@@ -267,84 +267,45 @@ public class GameActivity extends Activity {
         debugPanel.setClipToPadding(false);
         debugPanel.setBackgroundColor(Color.TRANSPARENT);
 
-        if (root.getChildCount() > 1) root.getChildAt(1).setVisibility(View.GONE);
-        if (root.getChildCount() > 2) root.getChildAt(2).setVisibility(View.GONE);
-        if (root.getChildCount() > 3) root.getChildAt(3).setVisibility(View.GONE);
+        // Root order: GL view, gameplay HUD, distance bar, game-over overlay.
+        for (int i = 1; i <= 3 && i < root.getChildCount(); i++)
+            root.getChildAt(i).setVisibility(View.GONE);
 
-        LinearLayout topBar = new LinearLayout(this);
-        topBar.setOrientation(LinearLayout.HORIZONTAL);
-        topBar.setGravity(Gravity.CENTER_VERTICAL);
-        topBar.setPadding(dp(10), dp(5), dp(5), dp(5));
-        topBar.setBackground(debugCardBackground(220));
-        TextView heading = makePillTv("DEBUG LAB", 12, Color.YELLOW);
-        heading.setBackgroundColor(Color.TRANSPARENT);
-        heading.setPadding(dp(4), dp(4), dp(4), dp(4));
-        topBar.addView(heading, new LinearLayout.LayoutParams(0, dp(38), 1f));
+        debugCompactTv = makePillTv("CRAFTSPRINT // DEBUG", 10, Color.YELLOW);
+        debugCompactTv.setBackground(debugCardBackground(170));
+        debugCompactTv.setPadding(dp(8), dp(5), dp(8), dp(5));
+        FrameLayout.LayoutParams titleParams = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        titleParams.topMargin = dp(8);
+        debugPanel.addView(debugCompactTv, titleParams);
 
-        Button labPicker = makeDebugButton("VOXEL ▾", 10);
-        topBar.addView(labPicker, new LinearLayout.LayoutParams(-2, dp(38)));
-        Button close = makeDebugButton("✕", 12);
-        close.setMinWidth(dp(38));
-        topBar.addView(close, new LinearLayout.LayoutParams(dp(42), dp(38)));
-        close.setOnClickListener(v -> {
-            setDebugLabEnabled(false);
-            debugPanel.setVisibility(View.GONE);
-            debugPanel.setOnTouchListener(null);
-            debugLaunch = false;
-            if (root.getChildCount() > 1) root.getChildAt(1).setVisibility(View.VISIBLE);
-            if (root.getChildCount() > 2) root.getChildAt(2).setVisibility(View.VISIBLE);
-            if (root.getChildCount() > 3) root.getChildAt(3).setVisibility(View.VISIBLE);
-        });
+        // Top-left: live performance telemetry.
+        debugInfoTv = makePillTv("FPS: --\\nFrame: -- ms\\nDraw calls: --", 9, Color.WHITE);
+        debugInfoTv.setBackground(debugCardBackground(178));
+        FrameLayout.LayoutParams statsParams = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.LEFT);
+        statsParams.setMargins(dp(8), dp(8), 0, 0);
+        debugPanel.addView(debugInfoTv, statsParams);
 
-        FrameLayout.LayoutParams topParams = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
-        topParams.setMargins(dp(10), dp(10), dp(10), 0);
-        debugPanel.addView(topBar, topParams);
+        // Top-right: scene picker, availability and close control.
+        LinearLayout sceneCard = new LinearLayout(this);
+        sceneCard.setOrientation(LinearLayout.VERTICAL);
+        sceneCard.setPadding(dp(6), dp(6), dp(6), dp(6));
+        sceneCard.setBackground(debugCardBackground(190));
+        Button labPicker = makeDebugButton("VOXEL LAB  ▾", 9);
+        sceneCard.addView(labPicker, new LinearLayout.LayoutParams(-1, dp(34)));
+        debugSelectionTv = makePillTv("PARTIAL · scene active", 8, Color.YELLOW);
+        debugSelectionTv.setBackgroundColor(Color.TRANSPARENT);
+        debugSelectionTv.setPadding(dp(3), dp(4), dp(3), dp(2));
+        sceneCard.addView(debugSelectionTv, new LinearLayout.LayoutParams(-1, -2));
+        Button close = makeDebugButton("CLOSE HUD  ✕", 8);
+        sceneCard.addView(close, new LinearLayout.LayoutParams(-1, dp(32)));
+        FrameLayout.LayoutParams sceneParams = new FrameLayout.LayoutParams(dp(148), -2, Gravity.TOP | Gravity.RIGHT);
+        sceneParams.setMargins(0, dp(8), dp(8), 0);
+        debugPanel.addView(sceneCard, sceneParams);
 
-        LinearLayout bottomSheet = new LinearLayout(this);
-        bottomSheet.setOrientation(LinearLayout.VERTICAL);
-        bottomSheet.setPadding(dp(10), dp(8), dp(10), dp(8));
-        bottomSheet.setBackground(debugCardBackground(232));
-
-        debugCompactTv = makePillTv("FPS --  ·  CHUNKS --  ·  VOXEL LAB", 10, Color.WHITE);
-        debugCompactTv.setBackgroundColor(Color.TRANSPARENT);
-        debugCompactTv.setPadding(dp(2), dp(4), dp(2), dp(4));
-
-        debugInfoTv = makePillTv("FPS: --   Frame: -- ms\nChunks: --   Faces: --\nBatches: --   Mesh: -- KB", 10, Color.WHITE);
-        debugInfoTv.setVisibility(View.GONE);
-        debugSelectionTv = makePillTv("Voxel Lab  [PARTIAL]", 10, Color.YELLOW);
-        debugSelectionTv.setVisibility(View.GONE);
-        debugHintTv = makePillTv("Scene: checking renderer...", 10, Color.WHITE);
-        debugHintTv.setVisibility(View.GONE);
-
-        android.widget.HorizontalScrollView labStrip = new android.widget.HorizontalScrollView(this);
-        labStrip.setHorizontalScrollBarEnabled(false);
-        labStrip.setVisibility(View.GONE);
-        LinearLayout labItems = new LinearLayout(this);
-        labItems.setOrientation(LinearLayout.HORIZONTAL);
         String[] names = {"Voxel Lab", "World Lab", "Nature Lab", "Render Lab",
             "Player Lab", "UI Lab", "Performance Lab", "Feature Sandbox"};
         String[] states = {"PARTIAL", "PARTIAL", "NOT READY", "PARTIAL",
             "PARTIAL", "PARTIAL", "PARTIAL", "NOT READY"};
-        for (int i = 0; i < names.length; i++) {
-            final int lab = i;
-            Button chip = makeDebugButton(names[i], 9);
-            LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(-2, dp(36));
-            chipParams.setMargins(0, dp(3), dp(5), dp(3));
-            labItems.addView(chip, chipParams);
-            chip.setOnClickListener(v -> {
-                if (!selectDebugLab(lab)) return;
-                selectedDebugLab = lab;
-                debugSelectedLabName = names[lab].replace(" Lab", "").toUpperCase(java.util.Locale.US);
-                debugCompactTv.setText(debugSelectedLabName + "  ·  FPS --  ·  CHUNKS --");
-                labPicker.setText(names[lab].toUpperCase(java.util.Locale.US) + " ▾");
-                debugSelectionTv.setText(names[lab] + "  [" + states[lab] + "]");
-                debugHintTv.setText(lab == 0
-                    ? "Scene: 4 generated terrain chunks. Drag to rotate; pinch to zoom."
-                    : "PLACEHOLDER · No visual test scene is implemented yet.");
-            });
-        }
-        labStrip.addView(labItems);
-
         labPicker.setOnClickListener(v -> {
             android.widget.PopupMenu menu = new android.widget.PopupMenu(this, labPicker);
             for (int i = 0; i < names.length; i++)
@@ -354,44 +315,52 @@ public class GameActivity extends Activity {
                 if (!selectDebugLab(lab)) return false;
                 selectedDebugLab = lab;
                 debugSelectedLabName = names[lab].replace(" Lab", "").toUpperCase(java.util.Locale.US);
-                debugCompactTv.setText(debugSelectedLabName + "  ·  FPS --  ·  CHUNKS --");
-                labPicker.setText(names[lab].toUpperCase(java.util.Locale.US) + " ▾");
-                debugSelectionTv.setText(names[lab] + "  [" + states[lab] + "]");
+                labPicker.setText(names[lab].toUpperCase(java.util.Locale.US) + "  ▾");
+                debugSelectionTv.setText(states[lab] + (lab == 0 ? " · scene active" : " · placeholder"));
                 debugHintTv.setText(lab == 0
-                    ? "Scene: 4 generated terrain chunks. Drag to rotate; pinch to zoom."
-                    : "PLACEHOLDER · No visual test scene is implemented yet.");
+                    ? "WORLD\\nChunks: " + getDebugActiveChunks() + "\\nFaces: " + getDebugVisibleFaces() + "\\nMesh: " + getDebugMemoryKb() + " KB"
+                    : "WORLD\\n" + names[lab].toUpperCase(java.util.Locale.US) + "\\nNo visual test scene implemented yet.");
                 return true;
             });
             menu.show();
         });
 
-        LinearLayout dockRow = new LinearLayout(this);
-        dockRow.setOrientation(LinearLayout.HORIZONTAL);
-        dockRow.setGravity(Gravity.CENTER_VERTICAL);
-        dockRow.addView(debugCompactTv, new LinearLayout.LayoutParams(0, dp(34), 1f));
-        Button detailsToggle = makeDebugButton("DETAILS +", 10);
-        dockRow.addView(detailsToggle, new LinearLayout.LayoutParams(-2, dp(34)));
-        detailsToggle.setOnClickListener(v -> {
-            debugDetailsExpanded = !debugDetailsExpanded;
-            int visibility = debugDetailsExpanded ? View.VISIBLE : View.GONE;
-            debugInfoTv.setVisibility(visibility);
-            debugSelectionTv.setVisibility(visibility);
-            debugHintTv.setVisibility(visibility);
-            labStrip.setVisibility(visibility);
-            detailsToggle.setText(debugDetailsExpanded ? "LESS −" : "DETAILS +");
+        // Bottom-left: world/geometry counters.
+        debugHintTv = makePillTv("WORLD\\nChunks: --\\nFaces: --\\nMesh: -- KB", 9, Color.WHITE);
+        debugHintTv.setBackground(debugCardBackground(178));
+        FrameLayout.LayoutParams worldParams = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.LEFT);
+        worldParams.setMargins(dp(8), 0, 0, dp(12));
+        debugPanel.addView(debugHintTv, worldParams);
+
+        // Bottom-right: touch-friendly camera zoom controls.
+        LinearLayout cameraCard = new LinearLayout(this);
+        cameraCard.setOrientation(LinearLayout.VERTICAL);
+        cameraCard.setPadding(dp(5), dp(5), dp(5), dp(5));
+        cameraCard.setBackground(debugCardBackground(190));
+        TextView cameraLabel = makePillTv("CAMERA", 8, Color.YELLOW);
+        cameraLabel.setBackgroundColor(Color.TRANSPARENT);
+        cameraLabel.setPadding(dp(3), dp(2), dp(3), dp(3));
+        cameraCard.addView(cameraLabel);
+        Button zoomIn = makeDebugButton("+ ZOOM", 9);
+        Button zoomOut = makeDebugButton("− ZOOM", 9);
+        cameraCard.addView(zoomIn, new LinearLayout.LayoutParams(dp(92), dp(34)));
+        cameraCard.addView(zoomOut, new LinearLayout.LayoutParams(dp(92), dp(34)));
+        zoomIn.setOnClickListener(v -> { if (selectedDebugLab == 0) adjustDebugCamera(0f, 0f, -0.12f); });
+        zoomOut.setOnClickListener(v -> { if (selectedDebugLab == 0) adjustDebugCamera(0f, 0f, 0.12f); });
+        FrameLayout.LayoutParams cameraParams = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.RIGHT);
+        cameraParams.setMargins(0, 0, dp(8), dp(12));
+        debugPanel.addView(cameraCard, cameraParams);
+
+        close.setOnClickListener(v -> {
+            setDebugLabEnabled(false);
+            debugPanel.setVisibility(View.GONE);
+            debugPanel.setOnTouchListener(null);
+            debugLaunch = false;
+            for (int i = 1; i <= 3 && i < root.getChildCount(); i++)
+                root.getChildAt(i).setVisibility(View.VISIBLE);
         });
 
-        bottomSheet.addView(dockRow);
-        bottomSheet.addView(debugInfoTv, new LinearLayout.LayoutParams(-1, -2));
-        bottomSheet.addView(debugSelectionTv, new LinearLayout.LayoutParams(-1, -2));
-        bottomSheet.addView(debugHintTv, new LinearLayout.LayoutParams(-1, -2));
-        bottomSheet.addView(labStrip, new LinearLayout.LayoutParams(-1, dp(42)));
-
-        FrameLayout.LayoutParams bottomParams = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
-        bottomParams.setMargins(dp(10), 0, dp(10), dp(10));
-        debugPanel.addView(bottomSheet, bottomParams);
         root.addView(debugPanel, new FrameLayout.LayoutParams(-1, -1));
-        debugDetailsExpanded = false;
         installDebugPreviewTouchControls();
         refreshDebugHint();
     }
@@ -413,31 +382,29 @@ public class GameActivity extends Activity {
                 if (action == MotionEvent.ACTION_DOWN) {
                     lastX = event.getX();
                     lastY = event.getY();
-                    lastPinchDistance = 0f;
                     multiTouch = false;
                     return true;
                 }
                 if (action == MotionEvent.ACTION_POINTER_DOWN) {
-                    multiTouch = true;
                     lastPinchDistance = pointerDistance(event);
+                    multiTouch = true;
                     return true;
                 }
                 if (action == MotionEvent.ACTION_MOVE) {
                     if (event.getPointerCount() >= 2) {
                         float distance = pointerDistance(event);
-                        if (lastPinchDistance > 0f && distance > 0f) {
-                            float zoomDelta = ((lastPinchDistance - distance) / densityScale()) * 0.002f;
-                            if (selectedDebugLab == 0) adjustDebugCamera(0f, 0f, zoomDelta);
+                        if (lastPinchDistance > 0f && distance > 0f && selectedDebugLab == 0) {
+                            float delta = ((lastPinchDistance - distance) / densityScale()) * 0.002f;
+                            adjustDebugCamera(0f, 0f, delta);
                         }
                         lastPinchDistance = distance;
-                        multiTouch = true;
-                    } else if (!multiTouch) {
+                    } else if (!multiTouch && selectedDebugLab == 0) {
                         float dx = (event.getX() - lastX) / densityScale();
                         float dy = (event.getY() - lastY) / densityScale();
-                        if (selectedDebugLab == 0) adjustDebugCamera(dx * 0.008f, -dy * 0.006f, 0f);
-                        lastX = event.getX();
-                        lastY = event.getY();
+                        adjustDebugCamera(dx * 0.008f, -dy * 0.006f, 0f);
                     }
+                    lastX = event.getX();
+                    lastY = event.getY();
                     return true;
                 }
                 if (action == MotionEvent.ACTION_POINTER_UP || action == MotionEvent.ACTION_UP ||
@@ -458,8 +425,8 @@ public class GameActivity extends Activity {
     private GradientDrawable debugCardBackground(int alpha) {
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(Color.argb(alpha, 12, 18, 14));
-        bg.setCornerRadius(dp(8));
-        bg.setStroke(dp(1), Color.argb(150, 190, 210, 180));
+        bg.setCornerRadius(dp(7));
+        bg.setStroke(dp(1), Color.argb(125, 190, 210, 180));
         return bg;
     }
 
@@ -471,8 +438,8 @@ public class GameActivity extends Activity {
         button.setAllCaps(false);
         button.setTypeface(mcFont);
         button.setMinWidth(dp(0));
-        button.setPadding(dp(8), 0, dp(8), 0);
-        button.setBackground(debugCardBackground(245));
+        button.setPadding(dp(5), 0, dp(5), 0);
+        button.setBackground(debugCardBackground(235));
         return button;
     }
 
@@ -505,7 +472,8 @@ public class GameActivity extends Activity {
     private void syncUI() {
         if (debugLaunch && debugInfoTv != null) {
             debugInfoTv.setText(String.format(java.util.Locale.US, "FPS: %.1f   Frame: %.2f ms\nChunks: %d   Faces: %d\nBatches: %d   Mesh: %d KB", getDebugFps(), getDebugFrameTimeMs(), getDebugActiveChunks(), getDebugVisibleFaces(), getDebugDrawCalls(), getDebugMemoryKb()));
-            if (debugCompactTv != null) debugCompactTv.setText(String.format(java.util.Locale.US, "%s  ·  FPS %.0f  ·  %d CHUNKS", debugSelectedLabName, getDebugFps(), getDebugActiveChunks()));
+            if (debugCompactTv != null) debugCompactTv.setText("CRAFTSPRINT // DEBUG");
+            if (debugHintTv != null && selectedDebugLab == 0) debugHintTv.setText(String.format(java.util.Locale.US, "WORLD\\nChunks: %d\\nFaces: %d\\nMesh: %d KB", getDebugActiveChunks(), getDebugVisibleFaces(), getDebugMemoryKb()));
             if (selectedDebugLab == 0) {
                 boolean ready = isVoxelDebugSceneReady();
                 if (!debugSceneStatusInitialized || ready != lastDebugSceneReady) refreshDebugHint();
