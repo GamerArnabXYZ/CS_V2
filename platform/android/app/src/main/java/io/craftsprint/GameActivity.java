@@ -69,7 +69,7 @@ public class GameActivity extends Activity {
     private FrameLayout   gameOverLayout;
     private TextView      finalScoreTv, highScoreTv, deathMsgTv;
     private LinearLayout  debugPanel;
-    private TextView      debugInfoTv, debugSelectionTv;
+    private TextView      debugInfoTv, debugSelectionTv, debugHintTv;
     private boolean       debugLaunch = false;
 
     // State
