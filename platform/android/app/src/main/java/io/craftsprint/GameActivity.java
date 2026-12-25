@@ -272,6 +272,8 @@ public class GameActivity extends Activity {
         debugPanel.addView(debugInfoTv, new LinearLayout.LayoutParams(-1, -2));
         debugSelectionTv = makePillTv("Selected: Voxel Lab  [PARTIAL]", 11, Color.YELLOW);
         debugPanel.addView(debugSelectionTv, new LinearLayout.LayoutParams(-1, -2));
+        debugHintTv = makePillTv("4 generated terrain chunks are active. Rotate and zoom to inspect them.", 10, Color.WHITE);
+        debugPanel.addView(debugHintTv, new LinearLayout.LayoutParams(-1, -2));
 
         LinearLayout cameraControls = new LinearLayout(this);
         cameraControls.setOrientation(LinearLayout.HORIZONTAL);
@@ -310,6 +312,10 @@ public class GameActivity extends Activity {
             item.setOnClickListener(v -> {
                 if (selectDebugLab(lab)) {
                     debugSelectionTv.setText("Selected: " + names[lab] + "  [" + states[lab] + "]");
+                    debugHintTv.setText(lab == 0
+                        ? "4 generated terrain chunks are active. Rotate and zoom to inspect them."
+                        : "No visual test scene is implemented for this lab yet. This selection is a placeholder.");
+                    cameraControls.setVisibility(lab == 0 ? View.VISIBLE : View.GONE);
                 }
             });
             items.addView(item, new LinearLayout.LayoutParams(-1, dp(44)));
