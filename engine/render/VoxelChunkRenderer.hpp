@@ -41,8 +41,8 @@ private:
     GLint colorAttribute;
     GLint lightAttribute;
     GLint uvAttribute;
+    GLint texturedAttribute;
     GLint atlasSamplerUniform;
-    GLint useTextureUniform;
     GLint mvpUniform;
     std::vector<GpuBatch> gpuBatches;
     std::size_t uploadedFaceCount;
