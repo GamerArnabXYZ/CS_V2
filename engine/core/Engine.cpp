@@ -480,9 +480,13 @@ void Engine::buildVoxelDebugScene() {
         static_cast<std::uint32_t>(voxelDebugBatches.size()), memoryKb);
 }
 
-void Engine::adjustDebugCamera(float yawDelta, float zoomDelta) {
+void Engine::adjustDebugCamera(float yawDelta, float pitchDelta, float zoomDelta) {
     if (!debug.isEnabled() || debug.selectedLab() != DebugLabId::VOXEL) return;
-    if (std::isfinite(yawDelta)) voxelDebugCameraYaw += std::max(-0.5f, std::min(0.5f, yawDelta));
+    if (std::isfinite(yawDelta))
+        voxelDebugCameraYaw += std::max(-0.5f, std::min(0.5f, yawDelta));
+    if (std::isfinite(pitchDelta))
+        voxelDebugCameraPitch = std::max(0.18f, std::min(1.25f,
+            voxelDebugCameraPitch + std::max(-0.5f, std::min(0.5f, pitchDelta))));
     if (std::isfinite(zoomDelta)) {
         voxelDebugCameraZoom *= 1.0f + std::max(-0.35f, std::min(0.35f, zoomDelta));
         voxelDebugCameraZoom = std::max(0.65f, std::min(2.2f, voxelDebugCameraZoom));
