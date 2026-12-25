@@ -75,6 +75,47 @@ bool Engine::setPlayerSkinTexture(const unsigned char* bytes, std::size_t byteCo
     return playerModel.setSkinTexturePng(bytes, byteCount, error, errorCapacity);
 }
 
+#if defined(CRAFTSPRINT_DEBUG_LAB)
+std::size_t Engine::loadedBlockTextureCount() const {
+    std::size_t count = 0;
+    for (unsigned int value = static_cast<unsigned int>(BlockTextureId::GRASS_TOP);
+         value < static_cast<unsigned int>(BlockTextureId::COUNT); ++value) {
+        if (blockTextures.isReady(static_cast<BlockTextureId>(value))) ++count;
+    }
+    return count;
+}
+
+bool Engine::loadBlockTexture(BlockTextureId id, const unsigned char* bytes,
+                              std::size_t byteCount, char* error,
+                              std::size_t errorCapacity) {
+    if (!blockTextures.load(id, bytes, byteCount, error, errorCapacity)) return false;
+    if (loadedBlockTextureCount() !=
+        static_cast<std::size_t>(BlockTextureId::COUNT) - 1u) return true;
+
+    // Eight standalone 16x16 PNGs become one compact 64x32 nearest-filter atlas.
+    const unsigned int atlasWidth = 64;
+    const unsigned int atlasHeight = 32;
+    std::vector<unsigned char> atlas(atlasWidth * atlasHeight * 4u, 0u);
+    for (unsigned int value = 1; value < static_cast<unsigned int>(BlockTextureId::COUNT); ++value) {
+        const DecodedImageRGBA* image = blockTextures.get(static_cast<BlockTextureId>(value));
+        if (!image || image->width != 16 || image->height != 16 ||
+            image->pixels.size() != 16u * 16u * 4u) return false;
+        const unsigned int slot = value - 1u;
+        const unsigned int offsetX = (slot % 4u) * 16u;
+        const unsigned int offsetY = (slot / 4u) * 16u;
+        for (unsigned int row = 0; row < 16u; ++row) {
+            const std::size_t source = static_cast<std::size_t>(row) * 16u * 4u;
+            const std::size_t target =
+                (static_cast<std::size_t>(offsetY + row) * atlasWidth + offsetX) * 4u;
+            std::copy(image->pixels.begin() + source,
+                      image->pixels.begin() + source + 16u * 4u,
+                      atlas.begin() + target);
+        }
+    }
+    return voxelDebugRenderer.uploadTextureAtlas(atlas.data(), atlasWidth, atlasHeight);
+}
+#endif
+
 void Engine::surfaceCreated() {
     // Called only when the platform creates or recreates the GL context.
     if (!randomSeeded) {
