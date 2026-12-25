@@ -220,6 +220,24 @@ Java_io_craftsprint_GameActivity_getDebugMemoryKb(JNIEnv*, jobject) {
     std::lock_guard<std::mutex> lock(gEngineMutex);
     return gEngine ? static_cast<jint>(gEngine->debugManager().stats().memoryEstimateKb) : 0;
 }
+JNIEXPORT jboolean JNICALL
+Java_io_craftsprint_GameActivity_loadBlockTexture(JNIEnv* env, jobject, jint textureId, jbyteArray data) {
+    if (!data || textureId <= 0 || textureId >= static_cast<jint>(BlockTextureId::COUNT)) return JNI_FALSE;
+    const jsize length = env->GetArrayLength(data);
+    if (length <= 0) return JNI_FALSE;
+    jbyte* bytes = env->GetByteArrayElements(data, nullptr);
+    if (!bytes) return JNI_FALSE;
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    char error[256] = {};
+    const bool loaded = gEngine && gEngine->loadBlockTexture(
+        static_cast<BlockTextureId>(textureId),
+        reinterpret_cast<const unsigned char*>(bytes), static_cast<std::size_t>(length),
+        error, sizeof(error));
+    env->ReleaseByteArrayElements(data, bytes, JNI_ABORT);
+    if (!loaded) __android_log_print(ANDROID_LOG_WARN, "CraftSprint", "Block texture load failed: %s", error);
+    return loaded ? JNI_TRUE : JNI_FALSE;
+}
+
 #endif // CRAFTSPRINT_DEBUG_LAB
 
 } // extern "C"
