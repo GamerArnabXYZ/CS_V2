@@ -74,6 +74,7 @@ public class GameActivity extends Activity {
     private boolean       debugLaunch = false;
     private int           selectedDebugLab = 0;
     private boolean       lastDebugSceneReady = false;
+    private boolean       debugSceneStatusInitialized = false;
 
     // State
     private float   startX, startY;
@@ -366,6 +367,7 @@ public class GameActivity extends Activity {
         if (debugHintTv == null) return;
         boolean ready = isVoxelDebugSceneReady();
         lastDebugSceneReady = ready;
+        debugSceneStatusInitialized = true;
         debugHintTv.setText(ready
             ? "SCENE READY: 4 chunks rendered. Use rotate and zoom controls."
             : "SCENE NOT READY: GPU renderer or mesh upload failed. Check Android log.");
@@ -392,7 +394,7 @@ public class GameActivity extends Activity {
             debugInfoTv.setText(String.format(java.util.Locale.US, "FPS: %.1f   Frame: %.2f ms\nChunks: %d   Faces: %d\nBatches: %d   Mesh: %d KB", getDebugFps(), getDebugFrameTimeMs(), getDebugActiveChunks(), getDebugVisibleFaces(), getDebugDrawCalls(), getDebugMemoryKb()));
             if (selectedDebugLab == 0) {
                 boolean ready = isVoxelDebugSceneReady();
-                if (ready != lastDebugSceneReady) refreshDebugHint();
+                if (!debugSceneStatusInitialized || ready != lastDebugSceneReady) refreshDebugHint();
             }
             return; // Keep gameplay HUD/death synchronization out of Debug Lab.
         }
