@@ -24,6 +24,9 @@ int main() {
     for (std::size_t i = 0; i < batches[0].vertices.size(); ++i) {
         const VoxelMeshVertex& vertex = batches[0].vertices[i];
         assert(vertex.block == static_cast<BlockId>(BlockType::STONE));
+        assert(vertex.texture == BlockTextureId::STONE);
+        assert(vertex.u >= 0.0f && vertex.u <= 1.0f);
+        assert(vertex.v >= 0.0f && vertex.v <= 1.0f);
         if (vertex.face == BlockFace::TOP) {
             assert(vertex.y == 4.0f);
             assert(vertex.light == 1.0f);
@@ -31,6 +34,37 @@ int main() {
         }
     }
     assert(foundTop);
+
+    // UVs cover one complete standalone texture tile on every visible face.
+    const float expectedUv[4][2] = {{0.0f,1.0f},{0.0f,0.0f},{1.0f,0.0f},{1.0f,1.0f}};
+    for (std::size_t corner = 0; corner < 4; ++corner) {
+        assert(batches[0].vertices[corner].u == expectedUv[corner][0]);
+        assert(batches[0].vertices[corner].v == expectedUv[corner][1]);
+    }
+
+    // Material registry selects the grass top and side textures independently.
+    ChunkData grassChunk(ChunkCoord(0, 0, 0));
+    grassChunk.set(1, 1, 1, static_cast<BlockId>(BlockType::GRASS));
+    const std::vector<VoxelMeshBatch> grassBatches =
+        VoxelMeshBuilder::build(ChunkMesher::build(grassChunk));
+    bool foundGrassTop = false;
+    bool foundGrassSide = false;
+    for (std::size_t i = 0; i < grassBatches.size(); ++i) {
+        for (std::size_t v = 0; v < grassBatches[i].vertices.size(); ++v) {
+            const VoxelMeshVertex& vertex = grassBatches[i].vertices[v];
+            if (vertex.face == BlockFace::TOP) {
+                assert(vertex.texture == BlockTextureId::GRASS_TOP);
+                foundGrassTop = true;
+            } else if (vertex.face == BlockFace::NORTH || vertex.face == BlockFace::SOUTH ||
+                       vertex.face == BlockFace::EAST || vertex.face == BlockFace::WEST) {
+                assert(vertex.texture == BlockTextureId::GRASS_SIDE);
+                foundGrassSide = true;
+            } else if (vertex.face == BlockFace::BOTTOM) {
+                assert(vertex.texture == BlockTextureId::DIRT);
+            }
+        }
+    }
+    assert(foundGrassTop && foundGrassSide);
 
     // Check outward winding for all six face directions (cross(edge1, edge2)).
     for (std::size_t faceIndex = 0; faceIndex < 6; ++faceIndex) {
