@@ -495,7 +495,7 @@ void Engine::renderVoxelDebugScene() {
 
     const float aspect = static_cast<float>(screenW) / static_cast<float>(screenH);
     const Mat4 debugProjection = Mat4::perspective(55.0f * PI / 180.0f,
-        aspect, 0.1f, 220.0f);
+        aspect, 0.1f, 400.0f); // Covers portrait fit distance at maximum debug zoom.
     // Portrait phones need a wider camera distance to keep the full 32×32
     // test terrain visible instead of cropping the outer chunks.
     const float fitScale = aspect < 1.0f
