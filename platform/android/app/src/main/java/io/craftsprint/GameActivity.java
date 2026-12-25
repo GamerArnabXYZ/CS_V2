@@ -75,6 +75,7 @@ public class GameActivity extends Activity {
     private boolean       debugDetailsExpanded = false;
     private String        debugSelectedLabName = "VOXEL";
     private boolean       debugLaunch = false;
+    private boolean       debugTexturesLoaded = false;
     private int           selectedDebugLab = 0;
     private boolean       lastDebugSceneReady = false;
     private boolean       debugSceneStatusInitialized = false;
@@ -134,7 +135,7 @@ public class GameActivity extends Activity {
                 surfaceCreated();
                 if (debugLaunch) {
                     setDebugLabEnabled(true);
-                    loadBundledBlockTextures();
+                    if (!debugTexturesLoaded) debugTexturesLoaded = loadBundledBlockTextures();
                 }
                 loadBundledPlayerModel();
                 SharedPreferences prefs = getSharedPreferences("craftsprint", Context.MODE_PRIVATE);
@@ -463,7 +464,8 @@ public class GameActivity extends Activity {
     }
 
     // Load the eight small 16x16 block PNGs on the GL thread during Debug Lab startup.
-    private void loadBundledBlockTextures() {
+    private boolean loadBundledBlockTextures() {
+        boolean allLoaded = true;
         String[] files = {"grass.png", "grass_side.png", "dirt.png", "stone.png",
             "log_oak.png", "log_oak_top.png", "tnt_side.png", "tnt_top.png"};
         for (int i = 0; i < files.length; i++) {
@@ -473,12 +475,15 @@ public class GameActivity extends Activity {
                 int count;
                 while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
                 if (!loadBlockTexture(i + 1, output.toByteArray())) {
+                    allLoaded = false;
                     android.util.Log.w("CraftSprint", "Debug block texture rejected: " + files[i]);
                 }
             } catch (Exception error) {
+                allLoaded = false;
                 android.util.Log.w("CraftSprint", "Unable to load Debug block texture: " + files[i], error);
             }
         }
+        return allLoaded;
     }
 
     // Load the bundled GLB on the GL thread after the context is ready.
