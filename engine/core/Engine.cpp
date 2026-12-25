@@ -139,6 +139,13 @@ bool Engine::checkCollision(const Vec3& a, const Vec3& sa,
 
 void Engine::update(float dt) {
     debug.beginFrame(dt);
+#if defined(CRAFTSPRINT_DEBUG_LAB)
+    // Debug Lab is a separate test mode: discard gameplay input and freeze the run.
+    if (debug.isEnabled()) {
+        InputManager::instance().popAction();
+        return;
+    }
+#endif
     Action action = InputManager::instance().popAction();
 
     // Keep visual timing consistent across 30/60/120 FPS devices.
@@ -299,6 +306,13 @@ void Engine::render() {
     if (debug.isEnabled() && debug.selectedLab() == DebugLabId::VOXEL &&
         voxelDebugSceneReady) {
         renderVoxelDebugScene();
+        return;
+    }
+#endif
+#if defined(CRAFTSPRINT_DEBUG_LAB)
+    // Non-voxel labs must never fall through to the live runner scene.
+    if (debug.isEnabled()) {
+        renderer.clear(Vec3(0.035f, 0.045f, 0.055f));
         return;
     }
 #endif
@@ -466,6 +480,15 @@ void Engine::buildVoxelDebugScene() {
         static_cast<std::uint32_t>(voxelDebugBatches.size()), memoryKb);
 }
 
+void Engine::adjustDebugCamera(float yawDelta, float zoomDelta) {
+    if (!debug.isEnabled() || debug.selectedLab() != DebugLabId::VOXEL) return;
+    if (std::isfinite(yawDelta)) voxelDebugCameraYaw += std::max(-0.5f, std::min(0.5f, yawDelta));
+    if (std::isfinite(zoomDelta)) {
+        voxelDebugCameraZoom *= 1.0f + std::max(-0.35f, std::min(0.35f, zoomDelta));
+        voxelDebugCameraZoom = std::max(0.65f, std::min(2.2f, voxelDebugCameraZoom));
+    }
+}
+
 void Engine::renderVoxelDebugScene() {
     if (!voxelDebugSceneReady || screenW <= 0 || screenH <= 0) return;
     renderer.clear(Vec3(0.36f, 0.58f, 0.80f));
@@ -478,9 +501,11 @@ void Engine::renderVoxelDebugScene() {
     const float fitScale = aspect < 1.0f
         ? std::min(3.5f, 1.4f / aspect) : 1.0f;
     const Vec3 target(16.0f, 5.0f, 16.0f);
-    const Vec3 eye(16.0f + 9.0f * fitScale,
-                   5.0f + 19.0f * fitScale,
-                   16.0f + 32.0f * fitScale);
+    const float distance = 38.4f * fitScale * voxelDebugCameraZoom;
+    const float horizontal = std::cos(voxelDebugCameraPitch) * distance;
+    const Vec3 eye(target.x + std::sin(voxelDebugCameraYaw) * horizontal,
+                   target.y + std::sin(voxelDebugCameraPitch) * distance,
+                   target.z + std::cos(voxelDebugCameraYaw) * horizontal);
     const Mat4 view = debugLookAt(eye, target);
     Mat4 viewProjection = debugProjection;
     viewProjection.multiply(view);
