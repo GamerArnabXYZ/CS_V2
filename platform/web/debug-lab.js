@@ -35,7 +35,7 @@
             element.style.display = 'none';
             return { element: element, display: display };
         });
-        panel.innerHTML = '<h3 style="margin:0 0 8px;color:#ffff55">CRAFTSPRINT // DEBUG LAB</h3><div id="cs-debug-selection" style="margin-bottom:6px;color:#ffff55">Selected: Voxel Lab [PARTIAL]</div><div id="cs-debug-stats" style="margin-bottom:10px;line-height:1.6;white-space:pre-line">FPS: -- · Frame: -- ms<br>Chunks: -- · Faces: --<br>Batches: -- · Mesh: -- KB</div><div id="cs-debug-camera" style="display:flex;gap:6px;margin:8px 0"><button data-yaw="-0.22">⟲ Rotate</button><button data-yaw="0.22">Rotate ⟳</button><button data-zoom="-0.15">− Zoom</button><button data-zoom="0.15">+ Zoom</button></div><div id="cs-debug-list"></div><button id="cs-debug-close" style="width:100%;min-height:42px;margin-top:10px">Close Debug Lab</button>';
+        panel.innerHTML = '<h3 style="margin:0 0 8px;color:#ffff55">CRAFTSPRINT // DEBUG LAB</h3><div id="cs-debug-selection" style="margin-bottom:6px;color:#ffff55">Selected: Voxel Lab [PARTIAL]</div><div id="cs-debug-hint" style="margin-bottom:10px;padding:8px;background:#202a20;color:#eee;line-height:1.5">4 generated terrain chunks are active. Rotate and zoom to inspect them.</div><div id="cs-debug-stats" style="margin-bottom:10px;line-height:1.6;white-space:pre-line">FPS: -- · Frame: -- ms<br>Chunks: -- · Faces: --<br>Batches: -- · Mesh: -- KB</div><div id="cs-debug-camera" style="display:flex;gap:6px;margin:8px 0"><button data-yaw="-0.22">⟲ Rotate</button><button data-yaw="0.22">Rotate ⟳</button><button data-zoom="-0.15">− Zoom</button><button data-zoom="0.15">+ Zoom</button></div><div id="cs-debug-list"></div><button id="cs-debug-close" style="width:100%;min-height:42px;margin-top:10px">Close Debug Lab</button>';
         document.body.appendChild(panel);
 
         panel.querySelectorAll('#cs-debug-camera button').forEach(function (button) {
@@ -55,6 +55,10 @@
             button.addEventListener('click', function () {
                 if (typeof Module._debug_select_lab === 'function') Module._debug_select_lab(index);
                 panel.querySelector('#cs-debug-selection').textContent = 'Selected: ' + name + ' [' + states[index] + ']';
+                panel.querySelector('#cs-debug-hint').textContent = index === 0
+                    ? '4 generated terrain chunks are active. Rotate and zoom to inspect them.'
+                    : 'No visual test scene is implemented for this lab yet. This selection is a placeholder.';
+                panel.querySelector('#cs-debug-camera').style.display = index === 0 ? 'flex' : 'none';
             });
             list.appendChild(button);
         });
