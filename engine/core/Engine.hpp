@@ -6,6 +6,9 @@
 #include "../game/World.hpp"
 #include "../assets/PlayerModelRuntime.hpp"
 #include "../debug/DebugManager.hpp"
+#if defined(CRAFTSPRINT_DEBUG_LAB)
+#include "../world/BlockTextureLibrary.hpp"
+#endif
 
 #if defined(CRAFTSPRINT_DEBUG_LAB)
 #include "../render/VoxelChunkRenderer.hpp"
@@ -34,6 +37,8 @@ public:
 #if defined(CRAFTSPRINT_DEBUG_LAB)
     void adjustDebugCamera(float yawDelta, float pitchDelta, float zoomDelta);
     bool isVoxelDebugSceneReady() const { return voxelDebugSceneReady; }
+    bool loadBlockTexture(BlockTextureId id, const unsigned char* bytes, std::size_t byteCount, char* error, std::size_t errorCapacity);
+    std::size_t loadedBlockTextureCount() const;
 #endif
     bool loadPlayerModel(const void* bytes, std::size_t byteCount, char* error, std::size_t errorCapacity);
     bool setPlayerSkinTexture(const unsigned char* bytes, std::size_t byteCount, char* error, std::size_t errorCapacity);
@@ -53,6 +58,7 @@ private:
     DebugManager debug;
 #if defined(CRAFTSPRINT_DEBUG_LAB)
     VoxelChunkRenderer voxelDebugRenderer;
+    BlockTextureLibrary blockTextures;
     std::vector<VoxelMeshBatch> voxelDebugBatches;
     std::size_t voxelDebugFaceCount = 0;
     bool voxelDebugSceneReady = false;
