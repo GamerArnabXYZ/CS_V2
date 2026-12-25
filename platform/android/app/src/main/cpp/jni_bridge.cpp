@@ -327,6 +327,45 @@ static void register_webgl_context_callbacks() {
                                   restored == EMSCRIPTEN_RESULT_SUCCESS);
 }
 
+#if defined(CRAFTSPRINT_DEBUG_LAB)
+static void load_embedded_block_textures() {
+    const char* paths[] = {
+        "/assets/blocks/textures/grass.png",
+        "/assets/blocks/textures/grass_side.png",
+        "/assets/blocks/textures/dirt.png",
+        "/assets/blocks/textures/stone.png",
+        "/assets/blocks/textures/log_oak.png",
+        "/assets/blocks/textures/log_oak_top.png",
+        "/assets/blocks/textures/tnt_side.png",
+        "/assets/blocks/textures/tnt_top.png"
+    };
+    for (std::size_t i = 0; i < sizeof(paths) / sizeof(paths[0]); ++i) {
+        FILE* file = std::fopen(paths[i], "rb");
+        if (!file) {
+            std::fprintf(stderr, "CraftSprint: missing Debug block texture %s\\n", paths[i]);
+            continue;
+        }
+        std::fseek(file, 0, SEEK_END);
+        long length = std::ftell(file);
+        std::rewind(file);
+        if (length <= 0 || length > 1024 * 1024) {
+            std::fclose(file);
+            continue;
+        }
+        std::vector<unsigned char> bytes(static_cast<std::size_t>(length));
+        const bool readOk = std::fread(bytes.data(), 1, bytes.size(), file) == bytes.size();
+        std::fclose(file);
+        if (!readOk) continue;
+        char error[256] = {};
+        if (!emEngine->loadBlockTexture(static_cast<BlockTextureId>(i + 1u),
+                bytes.data(), bytes.size(), error, sizeof(error))) {
+            std::fprintf(stderr, "CraftSprint: block texture load failed (%s): %s\\n",
+                         paths[i], error);
+        }
+    }
+}
+#endif
+
 static void main_loop() {
     if (!emEngine) return;
 
@@ -395,6 +434,9 @@ EMSCRIPTEN_KEEPALIVE void start_game() {
 
     if (!emEngine) emEngine = new Engine();
     emEngine->init(canvasPixelW, canvasPixelH);
+#if defined(CRAFTSPRINT_DEBUG_LAB)
+    load_embedded_block_textures();
+#endif
     // The GLB is embedded by Emscripten so the web build needs no extra network request.
     FILE* modelFile = std::fopen("/assets/player/steve.glb", "rb");
     if (modelFile) {
