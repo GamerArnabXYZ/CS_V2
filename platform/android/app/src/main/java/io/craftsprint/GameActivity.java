@@ -448,9 +448,10 @@ public class GameActivity extends Activity {
         boolean ready = isVoxelDebugSceneReady();
         lastDebugSceneReady = ready;
         debugSceneStatusInitialized = true;
+        debugSelectionTv.setText(ready ? "PARTIAL · SCENE READY" : "PARTIAL · SCENE NOT READY");
         debugHintTv.setText(ready
-            ? "SCENE READY: 4 chunks rendered. Drag to rotate; pinch to zoom."
-            : "SCENE NOT READY: GPU renderer or mesh upload failed. Check Android log.");
+            ? "WORLD\\n4 chunks rendered. Drag to rotate; pinch to zoom."
+            : "WORLD\\nGPU renderer or mesh upload failed. Check Android log.");
     }
 
     // Load the bundled GLB on the GL thread after the context is ready.
