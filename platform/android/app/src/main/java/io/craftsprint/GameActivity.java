@@ -407,8 +407,12 @@ public class GameActivity extends Activity {
                     lastY = event.getY();
                     return true;
                 }
-                if (action == MotionEvent.ACTION_POINTER_UP || action == MotionEvent.ACTION_UP ||
-                    action == MotionEvent.ACTION_CANCEL) {
+                if (action == MotionEvent.ACTION_POINTER_UP) {
+                    lastPinchDistance = 0f;
+                    multiTouch = true;
+                    return true;
+                }
+                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
                     lastPinchDistance = 0f;
                     multiTouch = false;
                     return true;
