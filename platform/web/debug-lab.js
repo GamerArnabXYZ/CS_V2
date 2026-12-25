@@ -26,7 +26,15 @@
             'PARTIAL', 'PARTIAL', 'PARTIAL', 'NOT READY'];
         var panel = document.createElement('section');
         panel.id = 'craftsprint-debug-lab';
-        panel.style.cssText = 'position:fixed;z-index:9999;left:50%;top:50%;transform:translate(-50%,-50%);width:min(90vw,360px);max-height:82vh;overflow:auto;padding:14px;background:rgba(12,18,12,.96);border:3px solid #b6b6b6;box-shadow:0 8px 28px #000;color:#fff;font:12px monospace;touch-action:pan-y;';
+        panel.style.cssText = 'position:fixed;z-index:99999;inset:0;width:100vw;height:100vh;height:100dvh;box-sizing:border-box;overflow:auto;padding:18px max(16px,env(safe-area-inset-right)) 18px max(16px,env(safe-area-inset-left));background:#101610;border:0;box-shadow:none;color:#fff;font:12px monospace;touch-action:pan-y;';
+        var hiddenUi = ['#ui', '#dist-bar-wrap', '#biome-toast', '#game-over'];
+        var previousDisplay = hiddenUi.map(function (selector) {
+            var element = document.querySelector(selector);
+            if (!element) return null;
+            var display = element.style.display;
+            element.style.display = 'none';
+            return { element: element, display: display };
+        });
         panel.innerHTML = '<h3 style="margin:0 0 8px;color:#ffff55">CRAFTSPRINT // DEBUG LAB</h3><div id="cs-debug-selection" style="margin-bottom:6px;color:#ffff55">Selected: Voxel Lab [PARTIAL]</div><div id="cs-debug-stats" style="margin-bottom:10px;line-height:1.6;white-space:pre-line">FPS: -- · Frame: -- ms<br>Chunks: -- · Faces: --<br>Batches: -- · Mesh: -- KB</div><div id="cs-debug-camera" style="display:flex;gap:6px;margin:8px 0"><button data-yaw="-0.22">⟲ Rotate</button><button data-yaw="0.22">Rotate ⟳</button><button data-zoom="-0.15">− Zoom</button><button data-zoom="0.15">+ Zoom</button></div><div id="cs-debug-list"></div><button id="cs-debug-close" style="width:100%;min-height:42px;margin-top:10px">Close Debug Lab</button>';
         document.body.appendChild(panel);
 
@@ -54,6 +62,9 @@
         panel.querySelector('#cs-debug-close').addEventListener('click', function () {
             if (typeof Module._debug_set_enabled === 'function') Module._debug_set_enabled(0);
             panel.remove();
+            previousDisplay.forEach(function (entry) {
+                if (entry) entry.element.style.display = entry.display;
+            });
             var url = new URL(window.location.href);
             url.searchParams.delete('debug');
             window.history.replaceState({}, '', url.pathname + url.search + url.hash);
