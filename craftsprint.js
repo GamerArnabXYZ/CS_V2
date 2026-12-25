@@ -3743,8 +3743,8 @@ p:_glGenBuffers, I:_glGenTextures, i:_glGetAttribLocation, u:_glGetError, z:_glG
   return (_debug_get_selected_lab = Module._debug_get_selected_lab = wasmExports.Da)();
 }, _debug_get_lab_status = Module._debug_get_lab_status = function(a) {
   return (_debug_get_lab_status = Module._debug_get_lab_status = wasmExports.Ea)(a);
-}, _debug_camera_adjust = Module._debug_camera_adjust = function(a, b) {
-  return (_debug_camera_adjust = Module._debug_camera_adjust = wasmExports.Fa)(a, b);
+}, _debug_camera_adjust = Module._debug_camera_adjust = function(a, b, c) {
+  return (_debug_camera_adjust = Module._debug_camera_adjust = wasmExports.Fa)(a, b, c);
 }, _debug_get_fps = Module._debug_get_fps = function() {
   return (_debug_get_fps = Module._debug_get_fps = wasmExports.Ga)();
 }, _debug_get_frame_time_ms = Module._debug_get_frame_time_ms = function() {
