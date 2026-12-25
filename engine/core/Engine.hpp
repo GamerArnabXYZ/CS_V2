@@ -32,7 +32,7 @@ public:
     void setDebugRenderDistance(std::uint8_t chunks) { debug.setRenderDistance(chunks); }
     const DebugManager& debugManager() const { return debug; }
 #if defined(CRAFTSPRINT_DEBUG_LAB)
-    void adjustDebugCamera(float yawDelta, float zoomDelta);
+    void adjustDebugCamera(float yawDelta, float pitchDelta, float zoomDelta);
     bool isVoxelDebugSceneReady() const { return voxelDebugSceneReady; }
 #endif
     bool loadPlayerModel(const void* bytes, std::size_t byteCount, char* error, std::size_t errorCapacity);
