@@ -72,6 +72,7 @@ public class GameActivity extends Activity {
     private FrameLayout   debugPanel;
     private TextView      debugInfoTv, debugSelectionTv, debugHintTv, debugCompactTv;
     private boolean       debugDetailsExpanded = false;
+    private String        debugSelectedLabName = "VOXEL";
     private boolean       debugLaunch = false;
     private int           selectedDebugLab = 0;
     private boolean       lastDebugSceneReady = false;
@@ -333,6 +334,8 @@ public class GameActivity extends Activity {
             chip.setOnClickListener(v -> {
                 if (!selectDebugLab(lab)) return;
                 selectedDebugLab = lab;
+                debugSelectedLabName = names[lab].replace(" Lab", "").toUpperCase(java.util.Locale.US);
+                debugCompactTv.setText(debugSelectedLabName + "  ·  FPS --  ·  CHUNKS --");
                 labPicker.setText(names[lab].toUpperCase(java.util.Locale.US) + " ▾");
                 debugSelectionTv.setText(names[lab] + "  [" + states[lab] + "]");
                 debugHintTv.setText(lab == 0
@@ -350,6 +353,8 @@ public class GameActivity extends Activity {
                 int lab = item.getItemId();
                 if (!selectDebugLab(lab)) return false;
                 selectedDebugLab = lab;
+                debugSelectedLabName = names[lab].replace(" Lab", "").toUpperCase(java.util.Locale.US);
+                debugCompactTv.setText(debugSelectedLabName + "  ·  FPS --  ·  CHUNKS --");
                 labPicker.setText(names[lab].toUpperCase(java.util.Locale.US) + " ▾");
                 debugSelectionTv.setText(names[lab] + "  [" + states[lab] + "]");
                 debugHintTv.setText(lab == 0
@@ -500,7 +505,7 @@ public class GameActivity extends Activity {
     private void syncUI() {
         if (debugLaunch && debugInfoTv != null) {
             debugInfoTv.setText(String.format(java.util.Locale.US, "FPS: %.1f   Frame: %.2f ms\nChunks: %d   Faces: %d\nBatches: %d   Mesh: %d KB", getDebugFps(), getDebugFrameTimeMs(), getDebugActiveChunks(), getDebugVisibleFaces(), getDebugDrawCalls(), getDebugMemoryKb()));
-            if (debugCompactTv != null) debugCompactTv.setText(String.format(java.util.Locale.US, "FPS %.0f  ·  %d CHUNKS  ·  %d FACES", getDebugFps(), getDebugActiveChunks(), getDebugVisibleFaces()));
+            if (debugCompactTv != null) debugCompactTv.setText(String.format(java.util.Locale.US, "%s  ·  FPS %.0f  ·  %d CHUNKS", debugSelectedLabName, getDebugFps(), getDebugActiveChunks()));
             if (selectedDebugLab == 0) {
                 boolean ready = isVoxelDebugSceneReady();
                 if (!debugSceneStatusInitialized || ready != lastDebugSceneReady) refreshDebugHint();
