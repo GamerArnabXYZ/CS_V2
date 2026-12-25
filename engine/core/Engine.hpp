@@ -31,6 +31,9 @@ public:
     bool selectDebugLab(std::uint8_t lab) { return debug.selectLab(static_cast<DebugLabId>(lab)); }
     void setDebugRenderDistance(std::uint8_t chunks) { debug.setRenderDistance(chunks); }
     const DebugManager& debugManager() const { return debug; }
+#if defined(CRAFTSPRINT_DEBUG_LAB)
+    void adjustDebugCamera(float yawDelta, float zoomDelta);
+#endif
     bool loadPlayerModel(const void* bytes, std::size_t byteCount, char* error, std::size_t errorCapacity);
     bool setPlayerSkinTexture(const unsigned char* bytes, std::size_t byteCount, char* error, std::size_t errorCapacity);
 
@@ -52,6 +55,9 @@ private:
     std::vector<VoxelMeshBatch> voxelDebugBatches;
     std::size_t voxelDebugFaceCount = 0;
     bool voxelDebugSceneReady = false;
+    float voxelDebugCameraYaw = 0.274f;
+    float voxelDebugCameraPitch = 0.531f;
+    float voxelDebugCameraZoom = 1.0f;
 #endif
     PlayerModelRuntime playerModel;
     Player   player;
