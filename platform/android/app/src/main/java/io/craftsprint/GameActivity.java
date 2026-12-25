@@ -288,6 +288,7 @@ public class GameActivity extends Activity {
         close.setOnClickListener(v -> {
             setDebugLabEnabled(false);
             debugPanel.setVisibility(View.GONE);
+            debugPanel.setOnTouchListener(null);
             debugLaunch = false;
             if (root.getChildCount() > 1) root.getChildAt(1).setVisibility(View.VISIBLE);
             if (root.getChildCount() > 2) root.getChildAt(2).setVisibility(View.VISIBLE);
@@ -386,7 +387,67 @@ public class GameActivity extends Activity {
         debugPanel.addView(bottomSheet, bottomParams);
         root.addView(debugPanel, new FrameLayout.LayoutParams(-1, -1));
         debugDetailsExpanded = false;
+        installDebugPreviewTouchControls();
         refreshDebugHint();
+    }
+
+    private void installDebugPreviewTouchControls() {
+        debugPanel.setOnTouchListener(new View.OnTouchListener() {
+            private float lastX, lastY, lastPinchDistance;
+            private boolean multiTouch;
+
+            private float pointerDistance(MotionEvent event) {
+                if (event.getPointerCount() < 2) return 0f;
+                float dx = event.getX(0) - event.getX(1);
+                float dy = event.getY(0) - event.getY(1);
+                return (float) Math.sqrt(dx * dx + dy * dy);
+            }
+
+            @Override public boolean onTouch(View view, MotionEvent event) {
+                int action = event.getActionMasked();
+                if (action == MotionEvent.ACTION_DOWN) {
+                    lastX = event.getX();
+                    lastY = event.getY();
+                    lastPinchDistance = 0f;
+                    multiTouch = false;
+                    return true;
+                }
+                if (action == MotionEvent.ACTION_POINTER_DOWN) {
+                    multiTouch = true;
+                    lastPinchDistance = pointerDistance(event);
+                    return true;
+                }
+                if (action == MotionEvent.ACTION_MOVE) {
+                    if (event.getPointerCount() >= 2) {
+                        float distance = pointerDistance(event);
+                        if (lastPinchDistance > 0f && distance > 0f) {
+                            float zoomDelta = ((lastPinchDistance - distance) / densityScale()) * 0.002f;
+                            if (selectedDebugLab == 0) adjustDebugCamera(0f, 0f, zoomDelta);
+                        }
+                        lastPinchDistance = distance;
+                        multiTouch = true;
+                    } else if (!multiTouch) {
+                        float dx = (event.getX() - lastX) / densityScale();
+                        float dy = (event.getY() - lastY) / densityScale();
+                        if (selectedDebugLab == 0) adjustDebugCamera(dx * 0.008f, -dy * 0.006f, 0f);
+                        lastX = event.getX();
+                        lastY = event.getY();
+                    }
+                    return true;
+                }
+                if (action == MotionEvent.ACTION_POINTER_UP || action == MotionEvent.ACTION_UP ||
+                    action == MotionEvent.ACTION_CANCEL) {
+                    lastPinchDistance = 0f;
+                    multiTouch = false;
+                    return true;
+                }
+                return true;
+            }
+        });
+    }
+
+    private float densityScale() {
+        return getResources().getDisplayMetrics().density;
     }
 
     private GradientDrawable debugCardBackground(int alpha) {
