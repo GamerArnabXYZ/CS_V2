@@ -91,6 +91,7 @@ private:
 #if defined(CRAFTSPRINT_DEBUG_LAB)
     void buildVoxelDebugScene();
     void renderVoxelDebugScene();
+    bool rebuildVoxelTextureAtlas();
 #endif
 };
 
