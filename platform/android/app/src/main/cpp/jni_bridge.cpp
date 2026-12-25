@@ -220,6 +220,24 @@ Java_io_craftsprint_GameActivity_getDebugMemoryKb(JNIEnv*, jobject) {
     std::lock_guard<std::mutex> lock(gEngineMutex);
     return gEngine ? static_cast<jint>(gEngine->debugManager().stats().memoryEstimateKb) : 0;
 }
+JNIEXPORT jboolean JNICALL
+Java_io_craftsprint_GameActivity_loadBlockTexture(JNIEnv* env, jobject, jint textureId, jbyteArray data) {
+    if (!data || textureId <= 0 || textureId >= static_cast<jint>(BlockTextureId::COUNT)) return JNI_FALSE;
+    const jsize length = env->GetArrayLength(data);
+    if (length <= 0) return JNI_FALSE;
+    jbyte* bytes = env->GetByteArrayElements(data, nullptr);
+    if (!bytes) return JNI_FALSE;
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    char error[256] = {};
+    const bool loaded = gEngine && gEngine->loadBlockTexture(
+        static_cast<BlockTextureId>(textureId),
+        reinterpret_cast<const unsigned char*>(bytes), static_cast<std::size_t>(length),
+        error, sizeof(error));
+    env->ReleaseByteArrayElements(data, bytes, JNI_ABORT);
+    if (!loaded) __android_log_print(ANDROID_LOG_WARN, "CraftSprint", "Block texture load failed: %s", error);
+    return loaded ? JNI_TRUE : JNI_FALSE;
+}
+
 #endif // CRAFTSPRINT_DEBUG_LAB
 
 } // extern "C"
@@ -309,6 +327,45 @@ static void register_webgl_context_callbacks() {
                                   restored == EMSCRIPTEN_RESULT_SUCCESS);
 }
 
+#if defined(CRAFTSPRINT_DEBUG_LAB)
+static void load_embedded_block_textures() {
+    const char* paths[] = {
+        "/assets/blocks/textures/grass.png",
+        "/assets/blocks/textures/grass_side.png",
+        "/assets/blocks/textures/dirt.png",
+        "/assets/blocks/textures/stone.png",
+        "/assets/blocks/textures/log_oak.png",
+        "/assets/blocks/textures/log_oak_top.png",
+        "/assets/blocks/textures/tnt_side.png",
+        "/assets/blocks/textures/tnt_top.png"
+    };
+    for (std::size_t i = 0; i < sizeof(paths) / sizeof(paths[0]); ++i) {
+        FILE* file = std::fopen(paths[i], "rb");
+        if (!file) {
+            std::fprintf(stderr, "CraftSprint: missing Debug block texture %s\\n", paths[i]);
+            continue;
+        }
+        std::fseek(file, 0, SEEK_END);
+        long length = std::ftell(file);
+        std::rewind(file);
+        if (length <= 0 || length > 1024 * 1024) {
+            std::fclose(file);
+            continue;
+        }
+        std::vector<unsigned char> bytes(static_cast<std::size_t>(length));
+        const bool readOk = std::fread(bytes.data(), 1, bytes.size(), file) == bytes.size();
+        std::fclose(file);
+        if (!readOk) continue;
+        char error[256] = {};
+        if (!emEngine->loadBlockTexture(static_cast<BlockTextureId>(i + 1u),
+                bytes.data(), bytes.size(), error, sizeof(error))) {
+            std::fprintf(stderr, "CraftSprint: block texture load failed (%s): %s\\n",
+                         paths[i], error);
+        }
+    }
+}
+#endif
+
 static void main_loop() {
     if (!emEngine) return;
 
@@ -377,6 +434,9 @@ EMSCRIPTEN_KEEPALIVE void start_game() {
 
     if (!emEngine) emEngine = new Engine();
     emEngine->init(canvasPixelW, canvasPixelH);
+#if defined(CRAFTSPRINT_DEBUG_LAB)
+    load_embedded_block_textures();
+#endif
     // The GLB is embedded by Emscripten so the web build needs no extra network request.
     FILE* modelFile = std::fopen("/assets/player/steve.glb", "rb");
     if (modelFile) {

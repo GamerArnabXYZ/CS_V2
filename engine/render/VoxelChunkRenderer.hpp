@@ -7,14 +7,15 @@
 #include "../math/Math.hpp"
 #include "../world/VoxelMeshBuilder.hpp"
 
-// Uploads one CPU-built chunk mesh as a small number of GLES2 draw batches.
-// Initial Debug Lab pass uses block-type colours; per-face PNG materials follow
-// once the texture-array/atlas path is integrated.
+// Uploads CPU-built voxel batches and samples a compact GLES2-compatible PNG atlas.
+// The atlas keeps the original standalone 16x16 textures as the source assets.
 class VoxelChunkRenderer {
 public:
     VoxelChunkRenderer();
     bool initialize();
     bool upload(const std::vector<VoxelMeshBatch>& batches);
+    bool uploadTextureAtlas(const unsigned char* rgba, unsigned int width, unsigned int height);
+    bool hasTextureAtlas() const { return textureAtlas != 0; }
     void draw(const Mat4& viewProjection, const Mat4& model) const;
     void draw(const Mat4& viewProjection) const;
     void invalidateContext();
@@ -34,9 +35,13 @@ private:
     };
 
     GLuint program;
+    GLuint textureAtlas;
     GLint positionAttribute;
     GLint colorAttribute;
     GLint lightAttribute;
+    GLint uvAttribute;
+    GLint texturedAttribute;
+    GLint atlasSamplerUniform;
     GLint mvpUniform;
     std::vector<GpuBatch> gpuBatches;
     std::size_t uploadedFaceCount;
