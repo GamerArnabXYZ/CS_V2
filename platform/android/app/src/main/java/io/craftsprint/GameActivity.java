@@ -53,6 +53,7 @@ public class GameActivity extends Activity {
     private native void    setGraphicsQuality(int quality);
     private native void    setDebugLabEnabled(boolean enabled);
     private native boolean selectDebugLab(int lab);
+    private native void adjustDebugCamera(float yawDelta, float zoomDelta);
     private native int     getDebugLabStatus(int lab);
     private native float   getDebugFps();
     private native float   getDebugFrameTimeMs();
@@ -257,8 +258,13 @@ public class GameActivity extends Activity {
     private void buildDebugPanel(FrameLayout root) {
         debugPanel = new LinearLayout(this);
         debugPanel.setOrientation(LinearLayout.VERTICAL);
-        debugPanel.setPadding(dp(12), dp(12), dp(12), dp(12));
-        debugPanel.setBackgroundColor(Color.argb(235, 18, 22, 18));
+        debugPanel.setPadding(dp(16), dp(24), dp(16), dp(16));
+        debugPanel.setBackgroundColor(Color.rgb(12, 16, 12));
+        debugPanel.setGravity(Gravity.CENTER_HORIZONTAL);
+        // Replace the live HUD with an opaque, full-screen test workspace.
+        if (root.getChildCount() > 1) root.getChildAt(1).setVisibility(View.GONE);
+        if (root.getChildCount() > 2) root.getChildAt(2).setVisibility(View.GONE);
+        if (root.getChildCount() > 3) root.getChildAt(3).setVisibility(View.GONE);
 
         TextView title = makePillTv("CRAFTSPRINT // DEBUG LAB", 14, Color.YELLOW);
         debugPanel.addView(title, new LinearLayout.LayoutParams(-1, -2));
@@ -266,6 +272,27 @@ public class GameActivity extends Activity {
         debugPanel.addView(debugInfoTv, new LinearLayout.LayoutParams(-1, -2));
         debugSelectionTv = makePillTv("Selected: Voxel Lab  [PARTIAL]", 11, Color.YELLOW);
         debugPanel.addView(debugSelectionTv, new LinearLayout.LayoutParams(-1, -2));
+        debugHintTv = makePillTv("4 generated terrain chunks are active. Rotate and zoom to inspect them.", 10, Color.WHITE);
+        debugPanel.addView(debugHintTv, new LinearLayout.LayoutParams(-1, -2));
+
+        LinearLayout cameraControls = new LinearLayout(this);
+        cameraControls.setOrientation(LinearLayout.HORIZONTAL);
+        String[] cameraLabels = {"⟲", "⟳", "−", "+"};
+        for (int i = 0; i < cameraLabels.length; i++) {
+            final int control = i;
+            Button cameraButton = new Button(this);
+            cameraButton.setText(cameraLabels[i]);
+            cameraButton.setAllCaps(false);
+            cameraButton.setTextSize(18);
+            cameraButton.setOnClickListener(v -> {
+                if (control == 0) adjustDebugCamera(-0.22f, 0.0f);
+                else if (control == 1) adjustDebugCamera(0.22f, 0.0f);
+                else if (control == 2) adjustDebugCamera(0.0f, -0.15f);
+                else adjustDebugCamera(0.0f, 0.15f);
+            });
+            cameraControls.addView(cameraButton, new LinearLayout.LayoutParams(0, dp(44), 1f));
+        }
+        debugPanel.addView(cameraControls, new LinearLayout.LayoutParams(-1, dp(48)));
 
         String[] names = {"Voxel Lab", "World Lab", "Nature Lab", "Render Lab",
             "Player Lab", "UI Lab", "Performance Lab", "Feature Sandbox"};
@@ -285,6 +312,10 @@ public class GameActivity extends Activity {
             item.setOnClickListener(v -> {
                 if (selectDebugLab(lab)) {
                     debugSelectionTv.setText("Selected: " + names[lab] + "  [" + states[lab] + "]");
+                    debugHintTv.setText(lab == 0
+                        ? "4 generated terrain chunks are active. Rotate and zoom to inspect them."
+                        : "No visual test scene is implemented for this lab yet. This selection is a placeholder.");
+                    cameraControls.setVisibility(lab == 0 ? View.VISIBLE : View.GONE);
                 }
             });
             items.addView(item, new LinearLayout.LayoutParams(-1, dp(44)));
@@ -299,11 +330,12 @@ public class GameActivity extends Activity {
             setDebugLabEnabled(false);
             debugPanel.setVisibility(View.GONE);
             debugLaunch = false;
+            if (root.getChildCount() > 1) root.getChildAt(1).setVisibility(View.VISIBLE);
+            if (root.getChildCount() > 2) root.getChildAt(2).setVisibility(View.VISIBLE);
         });
         debugPanel.addView(close, new LinearLayout.LayoutParams(-1, dp(44)));
 
-        int panelWidth = Math.min(getResources().getDisplayMetrics().widthPixels - dp(24), dp(360));
-        root.addView(debugPanel, new FrameLayout.LayoutParams(panelWidth, -2, Gravity.CENTER));
+        root.addView(debugPanel, new FrameLayout.LayoutParams(-1, -1));
     }
 
     // Load the bundled GLB on the GL thread after the context is ready.
@@ -325,6 +357,7 @@ public class GameActivity extends Activity {
     private void syncUI() {
         if (debugLaunch && debugInfoTv != null) {
             debugInfoTv.setText(String.format(java.util.Locale.US, "FPS: %.1f   Frame: %.2f ms\nChunks: %d   Faces: %d\nBatches: %d   Mesh: %d KB", getDebugFps(), getDebugFrameTimeMs(), getDebugActiveChunks(), getDebugVisibleFaces(), getDebugDrawCalls(), getDebugMemoryKb()));
+            return; // Keep gameplay HUD/death synchronization out of Debug Lab.
         }
         // Read one consistent, synchronized snapshot from the native game thread.
         int[] state = getUiState();
