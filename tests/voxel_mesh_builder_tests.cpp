@@ -35,11 +35,21 @@ int main() {
     }
     assert(foundTop);
 
-    // UVs cover one complete standalone texture tile on every visible face.
-    const float expectedUv[4][2] = {{0.0f,1.0f},{0.0f,0.0f},{1.0f,0.0f},{1.0f,1.0f}};
-    for (std::size_t corner = 0; corner < 4; ++corner) {
-        assert(batches[0].vertices[corner].u == expectedUv[corner][0]);
-        assert(batches[0].vertices[corner].v == expectedUv[corner][1]);
+    // UVs keep horizontal faces and upright side textures correctly oriented.
+    const float horizontalUvs[4][2] = {
+        {0.0f,1.0f},{0.0f,0.0f},{1.0f,0.0f},{1.0f,1.0f}
+    };
+    const float verticalUvs[4][2] = {
+        {0.0f,1.0f},{1.0f,1.0f},{1.0f,0.0f},{0.0f,0.0f}
+    };
+    for (std::size_t faceStart = 0; faceStart < batches[0].vertices.size(); faceStart += 4) {
+        const BlockFace face = batches[0].vertices[faceStart].face;
+        const bool horizontal = face == BlockFace::TOP || face == BlockFace::BOTTOM;
+        const float (*expected)[2] = horizontal ? horizontalUvs : verticalUvs;
+        for (std::size_t corner = 0; corner < 4; ++corner) {
+            assert(batches[0].vertices[faceStart + corner].u == expected[corner][0]);
+            assert(batches[0].vertices[faceStart + corner].v == expected[corner][1]);
+        }
     }
 
     // Material registry selects the grass top and side textures independently.
