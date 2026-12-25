@@ -38,11 +38,57 @@
         panel.innerHTML = '<h3 style="margin:0 0 8px;color:#ffff55">CRAFTSPRINT // DEBUG LAB</h3><div id="cs-debug-selection" style="margin-bottom:6px;color:#ffff55">Selected: Voxel Lab [PARTIAL]</div><div id="cs-debug-hint" style="margin-bottom:10px;padding:8px;background:#202a20;color:#eee;line-height:1.5">4 generated terrain chunks are active. Rotate and zoom to inspect them.</div><div id="cs-debug-stats" style="margin-bottom:10px;line-height:1.6;white-space:pre-line">FPS: -- · Frame: -- ms<br>Chunks: -- · Faces: --<br>Batches: -- · Mesh: -- KB</div><div id="cs-debug-camera" style="display:flex;gap:6px;margin:8px 0"><button data-yaw="-0.22">⟲ Rotate</button><button data-yaw="0.22">Rotate ⟳</button><button data-zoom="-0.15">− Zoom</button><button data-zoom="0.15">+ Zoom</button></div><div id="cs-debug-list"></div><button id="cs-debug-close" style="width:100%;min-height:42px;margin-top:10px">Close Debug Lab</button>';
         document.body.appendChild(panel);
 
+        var previewTouch = document.createElement('div');
+        previewTouch.id = 'cs-debug-preview-touch';
+        previewTouch.style.cssText = 'position:fixed;z-index:100000;left:0;right:0;top:54px;height:42vh;touch-action:none;background:transparent;';
+        panel.appendChild(previewTouch);
+        var lastPointerX = 0, lastPointerY = 0, lastPinchDistance = 0;
+        var activePointers = new Map();
+        function applyCamera(yaw, pitch, zoom) {
+            if (typeof Module._debug_camera_adjust === 'function')
+                Module._debug_camera_adjust(yaw, pitch, zoom);
+        }
+        function pointerDistance() {
+            var points = Array.from(activePointers.values());
+            if (points.length < 2) return 0;
+            var dx = points[0].x - points[1].x, dy = points[0].y - points[1].y;
+            return Math.sqrt(dx * dx + dy * dy);
+        }
+        previewTouch.addEventListener('pointerdown', function (event) {
+            if (Number(Module._debug_get_selected_lab ? Module._debug_get_selected_lab() : 0) !== 0) return;
+            previewTouch.setPointerCapture(event.pointerId);
+            activePointers.set(event.pointerId, {x:event.clientX,y:event.clientY});
+            lastPointerX = event.clientX; lastPointerY = event.clientY;
+            lastPinchDistance = pointerDistance();
+            event.preventDefault();
+        });
+        previewTouch.addEventListener('pointermove', function (event) {
+            if (!activePointers.has(event.pointerId)) return;
+            var previous = activePointers.get(event.pointerId);
+            activePointers.set(event.pointerId, {x:event.clientX,y:event.clientY});
+            if (activePointers.size >= 2) {
+                var distance = pointerDistance();
+                if (lastPinchDistance > 0 && distance > 0)
+                    applyCamera(0, 0, (lastPinchDistance - distance) * 0.003);
+                lastPinchDistance = distance;
+            } else {
+                applyCamera((event.clientX - previous.x) * 0.008,
+                    -(event.clientY - previous.y) * 0.006, 0);
+            }
+            event.preventDefault();
+        });
+        function releasePointer(event) {
+            activePointers.delete(event.pointerId);
+            lastPinchDistance = pointerDistance();
+        }
+        previewTouch.addEventListener('pointerup', releasePointer);
+        previewTouch.addEventListener('pointercancel', releasePointer);
+
         panel.querySelectorAll('#cs-debug-camera button').forEach(function (button) {
             button.style.cssText = 'flex:1;min-height:40px;background:#343d34;color:white;border:2px solid #aaa;font:11px monospace;';
             button.addEventListener('click', function () {
                 if (typeof Module._debug_camera_adjust !== 'function') return;
-                Module._debug_camera_adjust(Number(button.getAttribute('data-yaw') || 0),
+                Module._debug_camera_adjust(Number(button.getAttribute('data-yaw') || 0), 0,
                     Number(button.getAttribute('data-zoom') || 0));
             });
         });
