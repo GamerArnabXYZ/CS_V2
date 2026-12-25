@@ -53,7 +53,7 @@ public class GameActivity extends Activity {
     private native void    setGraphicsQuality(int quality);
     private native void    setDebugLabEnabled(boolean enabled);
     private native boolean selectDebugLab(int lab);
-    private native void adjustDebugCamera(float yawDelta, float zoomDelta);
+    private native void adjustDebugCamera(float yawDelta, float pitchDelta, float zoomDelta);
     private native boolean isVoxelDebugSceneReady();
     private native int     getDebugLabStatus(int lab);
     private native float   getDebugFps();
@@ -276,6 +276,70 @@ public class GameActivity extends Activity {
         debugPanel.addView(previewBanner, new LinearLayout.LayoutParams(-1, dp(38)));
 
         View previewSpace = new View(this);
+        previewSpace.setBackgroundColor(Color.TRANSPARENT);
+        previewSpace.setOnTouchListener(new View.OnTouchListener() {
+            private float lastX, lastY, lastPinchDistance;
+            private boolean multiTouch;
+
+            private float densityScale() {
+                return getResources().getDisplayMetrics().density;
+            }
+
+            private float pointerDistance(MotionEvent event) {
+                if (event.getPointerCount() < 2) return 0f;
+                float dx = event.getX(0) - event.getX(1);
+                float dy = event.getY(0) - event.getY(1);
+                return (float) Math.sqrt(dx * dx + dy * dy) / densityScale();
+            }
+
+            @Override public boolean onTouch(View view, MotionEvent event) {
+                if (selectedDebugLab != 0) return false;
+                int action = event.getActionMasked();
+                if (action == MotionEvent.ACTION_DOWN) {
+                    lastX = event.getX();
+                    lastY = event.getY();
+                    lastPinchDistance = 0f;
+                    multiTouch = false;
+                    return true;
+                }
+                if (action == MotionEvent.ACTION_POINTER_DOWN) {
+                    multiTouch = true;
+                    lastPinchDistance = pointerDistance(event);
+                    return true;
+                }
+                if (action == MotionEvent.ACTION_MOVE) {
+                    if (event.getPointerCount() >= 2) {
+                        float distance = pointerDistance(event);
+                        if (lastPinchDistance > 0f && distance > 0f) {
+                            float zoomDelta = (lastPinchDistance - distance) * 0.002f;
+                            adjustDebugCamera(0f, 0f, zoomDelta);
+                        }
+                        lastPinchDistance = distance;
+                        multiTouch = true;
+                    } else if (!multiTouch) {
+                        float x = event.getX();
+                        float y = event.getY();
+                        float dx = (x - lastX) / densityScale();
+                        float dy = (y - lastY) / densityScale();
+                        adjustDebugCamera(dx * 0.008f, -dy * 0.006f, 0f);
+                        lastX = x;
+                        lastY = y;
+                    }
+                    return true;
+                }
+                if (action == MotionEvent.ACTION_POINTER_UP) {
+                    lastPinchDistance = 0f;
+                    multiTouch = true;
+                    return true;
+                }
+                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    multiTouch = false;
+                    lastPinchDistance = 0f;
+                    return true;
+                }
+                return true;
+            }
+        });
         debugPanel.addView(previewSpace, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         LinearLayout controlsCard = new LinearLayout(this);
@@ -293,26 +357,7 @@ public class GameActivity extends Activity {
         debugHintTv = makePillTv("Checking Voxel Lab renderer...", 10, Color.WHITE);
         controlsCard.addView(debugHintTv, new LinearLayout.LayoutParams(-1, -2));
 
-        LinearLayout cameraControls = new LinearLayout(this);
-        cameraControls.setOrientation(LinearLayout.HORIZONTAL);
-        String[] cameraLabels = {"⟲ Rotate", "Rotate ⟳", "Zoom −", "Zoom +"};
-        for (int i = 0; i < cameraLabels.length; i++) {
-            final int control = i;
-            Button cameraButton = new Button(this);
-            cameraButton.setText(cameraLabels[i]);
-            cameraButton.setAllCaps(false);
-            cameraButton.setTextSize(10);
-            cameraButton.setOnClickListener(v -> {
-                if (selectedDebugLab != 0) return;
-                if (control == 0) adjustDebugCamera(-0.22f, 0.0f);
-                else if (control == 1) adjustDebugCamera(0.22f, 0.0f);
-                else if (control == 2) adjustDebugCamera(0.0f, -0.15f);
-                else adjustDebugCamera(0.0f, 0.15f);
-                debugHintTv.setText(control < 2 ? "Voxel camera rotated." : "Voxel camera zoom adjusted.");
-            });
-            cameraControls.addView(cameraButton, new LinearLayout.LayoutParams(0, dp(42), 1f));
-        }
-        controlsCard.addView(cameraControls, new LinearLayout.LayoutParams(-1, dp(46)));
+        debugHintTv.setText("Drag on preview to rotate. Pinch with two fingers to zoom.");
 
         String[] names = {"Voxel Lab", "World Lab", "Nature Lab", "Render Lab",
             "Player Lab", "UI Lab", "Performance Lab", "Feature Sandbox"};
@@ -337,7 +382,6 @@ public class GameActivity extends Activity {
                     for (int j = 0; j < labButtons.length; j++)
                         labButtons[j].setText((j == lab ? "✓ " : "") + names[j] + "  [" + states[j] + "]");
                     debugSelectionTv.setText("Selected: " + names[lab] + "  [" + states[lab] + "]");
-                    cameraControls.setVisibility(lab == 0 ? View.VISIBLE : View.GONE);
                     if (lab == 0) refreshDebugHint();
                     else debugHintTv.setText("Placeholder only: this lab has no visual test scene yet.");
                 }
@@ -369,7 +413,7 @@ public class GameActivity extends Activity {
         lastDebugSceneReady = ready;
         debugSceneStatusInitialized = true;
         debugHintTv.setText(ready
-            ? "SCENE READY: 4 chunks rendered. Use rotate and zoom controls."
+            ? "SCENE READY: 4 chunks rendered. Drag to rotate; pinch to zoom."
             : "SCENE NOT READY: GPU renderer or mesh upload failed. Check Android log.");
     }
 

@@ -42,7 +42,7 @@
             button.style.cssText = 'flex:1;min-height:40px;background:#343d34;color:white;border:2px solid #aaa;font:11px monospace;';
             button.addEventListener('click', function () {
                 if (typeof Module._debug_camera_adjust !== 'function') return;
-                Module._debug_camera_adjust(Number(button.getAttribute('data-yaw') || 0),
+                Module._debug_camera_adjust(Number(button.getAttribute('data-yaw') || 0), 0,
                     Number(button.getAttribute('data-zoom') || 0));
             });
         });
