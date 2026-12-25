@@ -170,6 +170,12 @@ Java_io_craftsprint_GameActivity_adjustDebugCamera(JNIEnv*, jobject, jfloat yawD
     if (gEngine) gEngine->adjustDebugCamera(yawDelta, zoomDelta);
 }
 
+JNIEXPORT jboolean JNICALL
+Java_io_craftsprint_GameActivity_isVoxelDebugSceneReady(JNIEnv*, jobject) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    return (gEngine && gEngine->isVoxelDebugSceneReady()) ? JNI_TRUE : JNI_FALSE;
+}
+
 JNIEXPORT jfloat JNICALL
 Java_io_craftsprint_GameActivity_getDebugFrameTimeMs(JNIEnv*, jobject) {
     std::lock_guard<std::mutex> lock(gEngineMutex);
