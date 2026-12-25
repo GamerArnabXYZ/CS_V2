@@ -281,11 +281,15 @@ public class GameActivity extends Activity {
             private float lastX, lastY, lastPinchDistance;
             private boolean multiTouch;
 
+            private float densityScale() {
+                return getResources().getDisplayMetrics().density;
+            }
+
             private float pointerDistance(MotionEvent event) {
                 if (event.getPointerCount() < 2) return 0f;
                 float dx = event.getX(0) - event.getX(1);
                 float dy = event.getY(0) - event.getY(1);
-                return (float) Math.sqrt(dx * dx + dy * dy);
+                return (float) Math.sqrt(dx * dx + dy * dy) / densityScale();
             }
 
             @Override public boolean onTouch(View view, MotionEvent event) {
@@ -315,8 +319,8 @@ public class GameActivity extends Activity {
                     } else if (!multiTouch) {
                         float x = event.getX();
                         float y = event.getY();
-                        float dx = x - lastX;
-                        float dy = y - lastY;
+                        float dx = (x - lastX) / densityScale();
+                        float dy = (y - lastY) / densityScale();
                         adjustDebugCamera(dx * 0.008f, -dy * 0.006f, 0f);
                         lastX = x;
                         lastY = y;
