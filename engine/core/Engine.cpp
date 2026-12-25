@@ -91,8 +91,13 @@ bool Engine::loadBlockTexture(BlockTextureId id, const unsigned char* bytes,
     if (!blockTextures.load(id, bytes, byteCount, error, errorCapacity)) return false;
     if (loadedBlockTextureCount() !=
         static_cast<std::size_t>(BlockTextureId::COUNT) - 1u) return true;
+    return rebuildVoxelTextureAtlas();
+}
 
-    // Eight standalone 16x16 PNGs become one compact 64x32 nearest-filter atlas.
+bool Engine::rebuildVoxelTextureAtlas() {
+    if (!voxelDebugRenderer.isReady() ||
+        loadedBlockTextureCount() != static_cast<std::size_t>(BlockTextureId::COUNT) - 1u)
+        return false;
     const unsigned int atlasWidth = 64;
     const unsigned int atlasHeight = 32;
     std::vector<unsigned char> atlas(atlasWidth * atlasHeight * 4u, 0u);
@@ -112,7 +117,9 @@ bool Engine::loadBlockTexture(BlockTextureId id, const unsigned char* bytes,
                       atlas.begin() + target);
         }
     }
-    return voxelDebugRenderer.uploadTextureAtlas(atlas.data(), atlasWidth, atlasHeight);
+    if (!voxelDebugRenderer.uploadTextureAtlas(atlas.data(), atlasWidth, atlasHeight))
+        return false;
+    return voxelDebugRenderer.upload(voxelDebugBatches);
 }
 #endif
 
@@ -128,6 +135,8 @@ void Engine::surfaceCreated() {
     if (voxelDebugBatches.empty()) buildVoxelDebugScene();
     voxelDebugSceneReady = voxelDebugRenderer.initialize() &&
         voxelDebugRenderer.upload(voxelDebugBatches);
+    if (voxelDebugSceneReady && loadedBlockTextureCount() ==
+        static_cast<std::size_t>(BlockTextureId::COUNT) - 1u) rebuildVoxelTextureAtlas();
 #endif
 }
 
