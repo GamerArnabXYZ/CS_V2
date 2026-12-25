@@ -66,6 +66,31 @@ int main() {
     }
     assert(foundGrassTop && foundGrassSide);
 
+    // TNT uses its dedicated top tile; the side tile is a safe bottom fallback.
+    ChunkData tntChunk(ChunkCoord(0, 0, 0));
+    tntChunk.set(1, 1, 1, static_cast<BlockId>(BlockType::TNT));
+    const std::vector<VoxelMeshBatch> tntBatches =
+        VoxelMeshBuilder::build(ChunkMesher::build(tntChunk));
+    bool foundTntTop = false;
+    bool foundTntSide = false;
+    bool foundTntBottomFallback = false;
+    for (std::size_t i = 0; i < tntBatches.size(); ++i) {
+        for (std::size_t v = 0; v < tntBatches[i].vertices.size(); ++v) {
+            const VoxelMeshVertex& vertex = tntBatches[i].vertices[v];
+            if (vertex.face == BlockFace::TOP) {
+                assert(vertex.texture == BlockTextureId::TNT_TOP);
+                foundTntTop = true;
+            } else if (vertex.face == BlockFace::BOTTOM) {
+                assert(vertex.texture == BlockTextureId::TNT_SIDE);
+                foundTntBottomFallback = true;
+            } else {
+                assert(vertex.texture == BlockTextureId::TNT_SIDE);
+                foundTntSide = true;
+            }
+        }
+    }
+    assert(foundTntTop && foundTntSide && foundTntBottomFallback);
+
     // Check outward winding for all six face directions (cross(edge1, edge2)).
     for (std::size_t faceIndex = 0; faceIndex < 6; ++faceIndex) {
         const VoxelMeshVertex& a = batches[0].vertices[faceIndex * 4];
