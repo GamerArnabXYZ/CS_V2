@@ -7,9 +7,8 @@
 #include "../math/Math.hpp"
 #include "../world/VoxelMeshBuilder.hpp"
 
-// Uploads one CPU-built chunk mesh as a small number of GLES2 draw batches.
-// Initial Debug Lab pass uses block-type colours; per-face PNG materials follow
-// once the texture-array/atlas path is integrated.
+// Uploads CPU-built voxel batches and samples a compact GLES2-compatible PNG atlas.
+// The atlas keeps the original standalone 16x16 textures as the source assets.
 class VoxelChunkRenderer {
 public:
     VoxelChunkRenderer();
