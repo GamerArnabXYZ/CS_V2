@@ -34,6 +34,7 @@ public class GameActivity extends Activity {
     private native boolean loadPlayerModel(byte[] data);
     // Invoke on the GL thread after model load; PNG dimensions must match its UV skin.
     private native boolean loadPlayerSkinTextureOnGlThread(byte[] data);
+    private native boolean loadBlockTexture(int textureId, byte[] data);
 
     // Queue texture upload on GLSurfaceView's GL thread; callers can invoke this from the UI thread.
     public void applyPlayerSkinTexture(final byte[] data) {
@@ -131,7 +132,10 @@ public class GameActivity extends Activity {
             private boolean freshRunStarted = false;
             public void onSurfaceCreated(GL10 gl, EGLConfig cfg) {
                 surfaceCreated();
-                if (debugLaunch) setDebugLabEnabled(true);
+                if (debugLaunch) {
+                    setDebugLabEnabled(true);
+                    loadBundledBlockTextures();
+                }
                 loadBundledPlayerModel();
                 SharedPreferences prefs = getSharedPreferences("craftsprint", Context.MODE_PRIVATE);
                 setGraphicsQuality(prefs.getInt("gfx-quality", 3));
@@ -456,6 +460,25 @@ public class GameActivity extends Activity {
         debugHintTv.setText(ready
             ? "WORLD\n4 chunks rendered. Drag to rotate; pinch to zoom."
             : "WORLD\nGPU renderer or mesh upload failed. Check Android log.");
+    }
+
+    // Load the eight small 16x16 block PNGs on the GL thread during Debug Lab startup.
+    private void loadBundledBlockTextures() {
+        String[] files = {"grass.png", "grass_side.png", "dirt.png", "stone.png",
+            "log_oak.png", "log_oak_top.png", "tnt_side.png", "tnt_top.png"};
+        for (int i = 0; i < files.length; i++) {
+            try (InputStream input = getAssets().open("blocks/textures/" + files[i]);
+                 ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+                byte[] buffer = new byte[1024];
+                int count;
+                while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+                if (!loadBlockTexture(i + 1, output.toByteArray())) {
+                    android.util.Log.w("CraftSprint", "Debug block texture rejected: " + files[i]);
+                }
+            } catch (Exception error) {
+                android.util.Log.w("CraftSprint", "Unable to load Debug block texture: " + files[i], error);
+            }
+        }
     }
 
     // Load the bundled GLB on the GL thread after the context is ready.
