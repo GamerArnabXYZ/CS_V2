@@ -28,7 +28,8 @@ if(EMSCRIPTEN)
         "-sEXPORTED_FUNCTIONS=['_start_game','_handle_swipe','_stop_game','_restart_game','_debug_build_enabled','_debug_version_tap','_debug_set_enabled','_debug_is_enabled','_debug_select_lab','_debug_get_selected_lab','_debug_get_lab_status','_debug_get_fps','_debug_get_frame_time_ms','_debug_get_active_chunks','_debug_get_visible_faces','_debug_get_draw_calls','_debug_get_memory_kb','_debug_camera_adjust','_malloc','_free']"
         "-sEXPORTED_RUNTIME_METHODS=['ccall','cwrap']"
         "-sNO_EXIT_RUNTIME=1" "-sDISABLE_EXCEPTION_CATCHING=1"
-        "-sFILESYSTEM=1" "--embed-file=${CMAKE_SOURCE_DIR}/assets/player/steve.glb@/assets/player/steve.glb" "--no-entry" "-fno-exceptions" "-O3")
+        "-sFILESYSTEM=1" "--embed-file=${CMAKE_SOURCE_DIR}/assets/player/steve.glb@/assets/player/steve.glb"
+        "--embed-file=${CMAKE_SOURCE_DIR}/assets/blocks/textures@/assets/blocks/textures" "--no-entry" "-fno-exceptions" "-O3")
 elseif(ANDROID)
     add_library(craftsprint SHARED ${ENGINE_SOURCES}
         "platform/android/app/src/main/cpp/jni_bridge.cpp")
