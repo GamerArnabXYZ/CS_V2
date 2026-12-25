@@ -279,7 +279,7 @@ public class GameActivity extends Activity {
         debugPanel.addView(debugCompactTv, titleParams);
 
         // Top-left: live performance telemetry.
-        debugInfoTv = makePillTv("FPS: --\\nFrame: -- ms\\nDraw calls: --", 9, Color.WHITE);
+        debugInfoTv = makePillTv("FPS: --\nFrame: -- ms\nDraw calls: --", 9, Color.WHITE);
         debugInfoTv.setBackground(debugCardBackground(178));
         FrameLayout.LayoutParams statsParams = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.LEFT);
         statsParams.setMargins(dp(8), dp(8), 0, 0);
@@ -318,15 +318,15 @@ public class GameActivity extends Activity {
                 labPicker.setText(names[lab].toUpperCase(java.util.Locale.US) + "  ▾");
                 debugSelectionTv.setText(states[lab] + (lab == 0 ? " · scene active" : " · placeholder"));
                 debugHintTv.setText(lab == 0
-                    ? "WORLD\\nChunks: " + getDebugActiveChunks() + "\\nFaces: " + getDebugVisibleFaces() + "\\nMesh: " + getDebugMemoryKb() + " KB"
-                    : "WORLD\\n" + names[lab].toUpperCase(java.util.Locale.US) + "\\nNo visual test scene implemented yet.");
+                    ? "WORLD\nChunks: " + getDebugActiveChunks() + "\nFaces: " + getDebugVisibleFaces() + "\nMesh: " + getDebugMemoryKb() + " KB"
+                    : "WORLD\n" + names[lab].toUpperCase(java.util.Locale.US) + "\nNo visual test scene implemented yet.");
                 return true;
             });
             menu.show();
         });
 
         // Bottom-left: world/geometry counters.
-        debugHintTv = makePillTv("WORLD\\nChunks: --\\nFaces: --\\nMesh: -- KB", 9, Color.WHITE);
+        debugHintTv = makePillTv("WORLD\nChunks: --\nFaces: --\nMesh: -- KB", 9, Color.WHITE);
         debugHintTv.setBackground(debugCardBackground(178));
         FrameLayout.LayoutParams worldParams = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.LEFT);
         worldParams.setMargins(dp(8), 0, 0, dp(12));
@@ -450,8 +450,8 @@ public class GameActivity extends Activity {
         debugSceneStatusInitialized = true;
         debugSelectionTv.setText(ready ? "PARTIAL · SCENE READY" : "PARTIAL · SCENE NOT READY");
         debugHintTv.setText(ready
-            ? "WORLD\\n4 chunks rendered. Drag to rotate; pinch to zoom."
-            : "WORLD\\nGPU renderer or mesh upload failed. Check Android log.");
+            ? "WORLD\n4 chunks rendered. Drag to rotate; pinch to zoom."
+            : "WORLD\nGPU renderer or mesh upload failed. Check Android log.");
     }
 
     // Load the bundled GLB on the GL thread after the context is ready.
@@ -474,7 +474,7 @@ public class GameActivity extends Activity {
         if (debugLaunch && debugInfoTv != null) {
             debugInfoTv.setText(String.format(java.util.Locale.US, "FPS: %.1f   Frame: %.2f ms\nChunks: %d   Faces: %d\nBatches: %d   Mesh: %d KB", getDebugFps(), getDebugFrameTimeMs(), getDebugActiveChunks(), getDebugVisibleFaces(), getDebugDrawCalls(), getDebugMemoryKb()));
             if (debugCompactTv != null) debugCompactTv.setText("CRAFTSPRINT // DEBUG");
-            if (debugHintTv != null && selectedDebugLab == 0) debugHintTv.setText(String.format(java.util.Locale.US, "WORLD\\nChunks: %d\\nFaces: %d\\nMesh: %d KB", getDebugActiveChunks(), getDebugVisibleFaces(), getDebugMemoryKb()));
+            if (debugHintTv != null && selectedDebugLab == 0) debugHintTv.setText(String.format(java.util.Locale.US, "WORLD\nChunks: %d\nFaces: %d\nMesh: %d KB", getDebugActiveChunks(), getDebugVisibleFaces(), getDebugMemoryKb()));
             if (selectedDebugLab == 0) {
                 boolean ready = isVoxelDebugSceneReady();
                 if (!debugSceneStatusInitialized || ready != lastDebugSceneReady) refreshDebugHint();
