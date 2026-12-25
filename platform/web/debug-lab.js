@@ -93,8 +93,17 @@
         });
 
         // The overlay ignores preview touches; the canvas receives drag and pinch gestures.
-        var canvas = document.querySelector('canvas');
-        var oldTouchAction = canvas ? canvas.style.touchAction : '';
+        var canvas = document.querySelector('#canvas');
+        var oldCanvasStyles = canvas ? { display: canvas.style.display, position: canvas.style.position, inset: canvas.style.inset, width: canvas.style.width, height: canvas.style.height, zIndex: canvas.style.zIndex, touchAction: canvas.style.touchAction } : null;
+        if (canvas) {
+            canvas.style.display = 'block';
+            canvas.style.position = 'fixed';
+            canvas.style.inset = '0';
+            canvas.style.width = '100vw';
+            canvas.style.height = '100vh';
+            canvas.style.zIndex = '99998';
+            canvas.style.touchAction = 'none';
+        }
         var pointers = new Map();
         var previousDistance = 0;
         if (canvas) {
@@ -143,7 +152,7 @@
                 canvas.removeEventListener('pointermove', onPointerMove);
                 canvas.removeEventListener('pointerup', onPointerEnd);
                 canvas.removeEventListener('pointercancel', onPointerEnd);
-                canvas.style.touchAction = oldTouchAction;
+                if (oldCanvasStyles) Object.keys(oldCanvasStyles).forEach(function (key) { canvas.style[key] = oldCanvasStyles[key]; });
             }
             panel.remove();
             previousDisplay.forEach(function (entry) {
