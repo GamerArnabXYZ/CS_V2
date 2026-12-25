@@ -104,3 +104,15 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(craftsprint_debug_manager_tests PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 add_test(NAME craftsprint_debug_manager_tests COMMAND craftsprint_debug_manager_tests)
+
+add_executable(craftsprint_block_texture_library_tests
+    block_texture_library_tests.cpp
+    ../engine/world/BlockTextureLibrary.cpp
+    ../engine/world/BlockMaterialRegistry.cpp
+    ../engine/assets/ImageDecoder.cpp)
+target_include_directories(craftsprint_block_texture_library_tests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_definitions(craftsprint_block_texture_library_tests PRIVATE CRAFTSPRINT_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(craftsprint_block_texture_library_tests PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_test(NAME craftsprint_block_texture_library_tests COMMAND craftsprint_block_texture_library_tests)

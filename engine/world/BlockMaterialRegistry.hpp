@@ -13,7 +13,8 @@ enum class BlockTextureId : std::uint16_t {
     OAK_LOG_SIDE,
     OAK_LOG_END,
     TNT_SIDE,
-    TNT_TOP
+    TNT_TOP,
+    COUNT
 };
 
 class BlockMaterialRegistry {

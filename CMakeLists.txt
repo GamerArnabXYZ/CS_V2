@@ -9,6 +9,9 @@ option(CRAFTSPRINT_DEBUG_LAB "Enable hidden Experimental Debug Lab bridge" OFF)
 
 include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 file(GLOB_RECURSE ENGINE_SOURCES "engine/*.cpp")
+# Explicitly include newly added engine sources in already-configured platform builds.
+list(APPEND ENGINE_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/engine/world/BlockTextureLibrary.cpp")
+list(REMOVE_DUPLICATES ENGINE_SOURCES)
 
 if(CRAFTSPRINT_DEBUG_LAB)
     add_definitions(-DCRAFTSPRINT_DEBUG_LAB=1)
