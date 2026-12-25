@@ -2,18 +2,22 @@
 #define CRAFTSPRINT_WORLD_VOXEL_MESH_BUILDER_HPP
 
 #include "ChunkMesher.hpp"
+#include "BlockMaterialRegistry.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <vector>
 
-// CPU-side vertex format. Texture atlas UVs are intentionally deferred until
-// the block material registry defines per-face texture selection.
+// CPU-side vertex format carries explicit per-face material and UV data.
+// The GPU renderer can bind one standalone PNG per material without an atlas.
 struct VoxelMeshVertex {
     float x;
     float y;
     float z;
     BlockId block;
     BlockFace face;
+    BlockTextureId texture;
+    float u;
+    float v;
     float light;
 };
 

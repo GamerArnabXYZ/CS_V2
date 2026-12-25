@@ -12,7 +12,8 @@ enum class BlockTextureId : std::uint16_t {
     STONE,
     OAK_LOG_SIDE,
     OAK_LOG_END,
-    TNT_SIDE
+    TNT_SIDE,
+    TNT_TOP
 };
 
 class BlockMaterialRegistry {

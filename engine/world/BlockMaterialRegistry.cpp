@@ -55,7 +55,7 @@ const BlockDefinition OAK_LEAVES = makeDefinition(
     BlockTextureId::NONE, BlockTextureId::NONE, BlockTextureId::NONE);
 const BlockDefinition TNT = makeDefinition(
     ID_TNT, BlockRenderClass::OPAQUE, true,
-    BlockTextureId::TNT_SIDE, BlockTextureId::TNT_SIDE, BlockTextureId::TNT_SIDE,
+    BlockTextureId::TNT_TOP, BlockTextureId::TNT_SIDE, BlockTextureId::TNT_SIDE,
     BlockTextureId::TNT_SIDE, BlockTextureId::TNT_SIDE, BlockTextureId::TNT_SIDE);
 }
 
@@ -87,6 +87,7 @@ const char* BlockMaterialRegistry::texturePath(BlockTextureId id) {
         case BlockTextureId::OAK_LOG_SIDE: return "assets/blocks/textures/log_oak.png";
         case BlockTextureId::OAK_LOG_END: return "assets/blocks/textures/log_oak_top.png";
         case BlockTextureId::TNT_SIDE: return "assets/blocks/textures/tnt_side.png";
+        case BlockTextureId::TNT_TOP: return "assets/blocks/textures/tnt_top.png";
         default: return 0;
     }
 }

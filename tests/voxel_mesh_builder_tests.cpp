@@ -24,6 +24,9 @@ int main() {
     for (std::size_t i = 0; i < batches[0].vertices.size(); ++i) {
         const VoxelMeshVertex& vertex = batches[0].vertices[i];
         assert(vertex.block == static_cast<BlockId>(BlockType::STONE));
+        assert(vertex.texture == BlockTextureId::STONE);
+        assert(vertex.u >= 0.0f && vertex.u <= 1.0f);
+        assert(vertex.v >= 0.0f && vertex.v <= 1.0f);
         if (vertex.face == BlockFace::TOP) {
             assert(vertex.y == 4.0f);
             assert(vertex.light == 1.0f);
@@ -31,6 +34,72 @@ int main() {
         }
     }
     assert(foundTop);
+
+    // UVs keep horizontal faces and upright side textures correctly oriented.
+    const float horizontalUvs[4][2] = {
+        {0.0f,1.0f},{0.0f,0.0f},{1.0f,0.0f},{1.0f,1.0f}
+    };
+    const float verticalUvs[4][2] = {
+        {0.0f,1.0f},{1.0f,1.0f},{1.0f,0.0f},{0.0f,0.0f}
+    };
+    for (std::size_t faceStart = 0; faceStart < batches[0].vertices.size(); faceStart += 4) {
+        const BlockFace face = batches[0].vertices[faceStart].face;
+        const bool horizontal = face == BlockFace::TOP || face == BlockFace::BOTTOM;
+        const float (*expected)[2] = horizontal ? horizontalUvs : verticalUvs;
+        for (std::size_t corner = 0; corner < 4; ++corner) {
+            assert(batches[0].vertices[faceStart + corner].u == expected[corner][0]);
+            assert(batches[0].vertices[faceStart + corner].v == expected[corner][1]);
+        }
+    }
+
+    // Material registry selects the grass top and side textures independently.
+    ChunkData grassChunk(ChunkCoord(0, 0, 0));
+    grassChunk.set(1, 1, 1, static_cast<BlockId>(BlockType::GRASS));
+    const std::vector<VoxelMeshBatch> grassBatches =
+        VoxelMeshBuilder::build(ChunkMesher::build(grassChunk));
+    bool foundGrassTop = false;
+    bool foundGrassSide = false;
+    for (std::size_t i = 0; i < grassBatches.size(); ++i) {
+        for (std::size_t v = 0; v < grassBatches[i].vertices.size(); ++v) {
+            const VoxelMeshVertex& vertex = grassBatches[i].vertices[v];
+            if (vertex.face == BlockFace::TOP) {
+                assert(vertex.texture == BlockTextureId::GRASS_TOP);
+                foundGrassTop = true;
+            } else if (vertex.face == BlockFace::NORTH || vertex.face == BlockFace::SOUTH ||
+                       vertex.face == BlockFace::EAST || vertex.face == BlockFace::WEST) {
+                assert(vertex.texture == BlockTextureId::GRASS_SIDE);
+                foundGrassSide = true;
+            } else if (vertex.face == BlockFace::BOTTOM) {
+                assert(vertex.texture == BlockTextureId::DIRT);
+            }
+        }
+    }
+    assert(foundGrassTop && foundGrassSide);
+
+    // TNT uses its dedicated top tile; the side tile is a safe bottom fallback.
+    ChunkData tntChunk(ChunkCoord(0, 0, 0));
+    tntChunk.set(1, 1, 1, static_cast<BlockId>(BlockType::TNT));
+    const std::vector<VoxelMeshBatch> tntBatches =
+        VoxelMeshBuilder::build(ChunkMesher::build(tntChunk));
+    bool foundTntTop = false;
+    bool foundTntSide = false;
+    bool foundTntBottomFallback = false;
+    for (std::size_t i = 0; i < tntBatches.size(); ++i) {
+        for (std::size_t v = 0; v < tntBatches[i].vertices.size(); ++v) {
+            const VoxelMeshVertex& vertex = tntBatches[i].vertices[v];
+            if (vertex.face == BlockFace::TOP) {
+                assert(vertex.texture == BlockTextureId::TNT_TOP);
+                foundTntTop = true;
+            } else if (vertex.face == BlockFace::BOTTOM) {
+                assert(vertex.texture == BlockTextureId::TNT_SIDE);
+                foundTntBottomFallback = true;
+            } else {
+                assert(vertex.texture == BlockTextureId::TNT_SIDE);
+                foundTntSide = true;
+            }
+        }
+    }
+    assert(foundTntTop && foundTntSide && foundTntBottomFallback);
 
     // Check outward winding for all six face directions (cross(edge1, edge2)).
     for (std::size_t faceIndex = 0; faceIndex < 6; ++faceIndex) {

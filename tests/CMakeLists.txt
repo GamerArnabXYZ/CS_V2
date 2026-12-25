@@ -79,7 +79,8 @@ add_test(NAME craftsprint_voxel_mesher_tests COMMAND craftsprint_voxel_mesher_te
 add_executable(craftsprint_voxel_mesh_builder_tests
     voxel_mesh_builder_tests.cpp
     ../engine/world/ChunkMesher.cpp
-    ../engine/world/VoxelMeshBuilder.cpp)
+    ../engine/world/VoxelMeshBuilder.cpp
+    ../engine/world/BlockMaterialRegistry.cpp)
 target_include_directories(craftsprint_voxel_mesh_builder_tests PRIVATE ${PROJECT_SOURCE_DIR})
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(craftsprint_voxel_mesh_builder_tests PRIVATE -Wall -Wextra -Wpedantic)

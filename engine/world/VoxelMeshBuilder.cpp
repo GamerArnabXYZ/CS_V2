@@ -100,6 +100,21 @@ std::vector<VoxelMeshBatch> VoxelMeshBuilder::build(
             vertex.z = corners[corner * 3 + 2];
             vertex.block = face.block;
             vertex.face = face.face;
+            vertex.texture = BlockMaterialRegistry::texture(face.block, face.face);
+            // One complete 16x16 tile per face; texture files remain standalone.
+            static const float TOP_BOTTOM_UVS[4][2] = {
+                {0.0f, 1.0f}, {0.0f, 0.0f}, {1.0f, 0.0f}, {1.0f, 1.0f}
+            };
+            // Side-face corner 0->1 is horizontal and 1->2 is vertical.
+            // Map those edges to U and V respectively to keep bark/grass upright.
+            static const float SIDE_UVS[4][2] = {
+                {0.0f, 1.0f}, {1.0f, 1.0f}, {1.0f, 0.0f}, {0.0f, 0.0f}
+            };
+            const bool horizontalFace = face.face == BlockFace::TOP ||
+                                        face.face == BlockFace::BOTTOM;
+            const float (*uvs)[2] = horizontalFace ? TOP_BOTTOM_UVS : SIDE_UVS;
+            vertex.u = uvs[corner][0];
+            vertex.v = uvs[corner][1];
             vertex.light = light;
             batch.vertices.push_back(vertex);
         }
