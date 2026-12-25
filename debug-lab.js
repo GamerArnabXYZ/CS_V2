@@ -139,8 +139,8 @@
                 }
                 previousDistance = distance;
             } else if (Number(sceneSelect.value) === 0) {
-                adjustCamera((event.clientX - previous.x) * 0.008,
-                    -(event.clientY - previous.y) * 0.006, 0);
+                adjustCamera(-(event.clientX - previous.x) * 0.008,
+                    (event.clientY - previous.y) * 0.006, 0);
             }
             event.preventDefault();
         }
