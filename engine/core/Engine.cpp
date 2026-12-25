@@ -139,6 +139,13 @@ bool Engine::checkCollision(const Vec3& a, const Vec3& sa,
 
 void Engine::update(float dt) {
     debug.beginFrame(dt);
+#if defined(CRAFTSPRINT_DEBUG_LAB)
+    // Debug Lab is a separate test mode: discard gameplay input and freeze the run.
+    if (debug.isEnabled()) {
+        InputManager::instance().popAction();
+        return;
+    }
+#endif
     Action action = InputManager::instance().popAction();
 
     // Keep visual timing consistent across 30/60/120 FPS devices.
@@ -299,6 +306,13 @@ void Engine::render() {
     if (debug.isEnabled() && debug.selectedLab() == DebugLabId::VOXEL &&
         voxelDebugSceneReady) {
         renderVoxelDebugScene();
+        return;
+    }
+#endif
+#if defined(CRAFTSPRINT_DEBUG_LAB)
+    // Non-voxel labs must never fall through to the live runner scene.
+    if (debug.isEnabled()) {
+        renderer.clear(Vec3(0.035f, 0.045f, 0.055f));
         return;
     }
 #endif
