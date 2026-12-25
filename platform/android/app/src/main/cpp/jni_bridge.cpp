@@ -165,9 +165,9 @@ Java_io_craftsprint_GameActivity_getDebugLabStatus(JNIEnv*, jobject, jint lab) {
 }
 
 JNIEXPORT void JNICALL
-Java_io_craftsprint_GameActivity_adjustDebugCamera(JNIEnv*, jobject, jfloat yawDelta, jfloat zoomDelta) {
+Java_io_craftsprint_GameActivity_adjustDebugCamera(JNIEnv*, jobject, jfloat yawDelta, jfloat pitchDelta, jfloat zoomDelta) {
     std::lock_guard<std::mutex> lock(gEngineMutex);
-    if (gEngine) gEngine->adjustDebugCamera(yawDelta, zoomDelta);
+    if (gEngine) gEngine->adjustDebugCamera(yawDelta, pitchDelta, zoomDelta);
 }
 
 JNIEXPORT jboolean JNICALL
@@ -454,11 +454,12 @@ EMSCRIPTEN_KEEPALIVE int debug_get_lab_status(int lab) {
         return static_cast<int>(DebugLabStatus::NOT_READY);
     return static_cast<int>(DebugManager::labInfoAt(static_cast<std::size_t>(lab)).status);
 }
-EMSCRIPTEN_KEEPALIVE void debug_camera_adjust(float yawDelta, float zoomDelta) {
+EMSCRIPTEN_KEEPALIVE void debug_camera_adjust(float yawDelta, float pitchDelta, float zoomDelta) {
 #if defined(CRAFTSPRINT_DEBUG_LAB)
-    if (emEngine) emEngine->adjustDebugCamera(yawDelta, zoomDelta);
+    if (emEngine) emEngine->adjustDebugCamera(yawDelta, pitchDelta, zoomDelta);
 #else
     (void)yawDelta;
+    (void)pitchDelta;
     (void)zoomDelta;
 #endif
 }
