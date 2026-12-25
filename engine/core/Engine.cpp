@@ -519,7 +519,7 @@ void Engine::buildVoxelDebugScene() {
     std::size_t estimatedBytes = 0;
     for (std::size_t i = 0; i < voxelDebugBatches.size(); ++i) {
         estimatedBytes += voxelDebugBatches[i].vertices.size() *
-            (sizeof(VoxelMeshVertex) + 7u * sizeof(float));
+            (sizeof(VoxelMeshVertex) + 10u * sizeof(float));
         estimatedBytes += voxelDebugBatches[i].indices.size() * sizeof(std::uint16_t);
     }
     const std::size_t estimatedKb = (estimatedBytes + 1023u) / 1024u;
