@@ -41,6 +41,7 @@ public:
     void moveWorldDebugPlayer(float rightAxis, float forwardAxis, float deltaSeconds);
     void setWorldDebugFly(bool enabled);
     void setWorldDebugSneak(bool enabled);
+    void setWorldDebugSprint(bool enabled);
     void setWorldDebugVerticalInput(float axis);
     void jumpWorldDebugPlayer();
     bool isVoxelDebugSceneReady() const { return voxelDebugSceneReady; }
@@ -100,6 +101,7 @@ private:
     bool worldDebugGrounded = true;
     bool worldDebugFlyMode = false;
     bool worldDebugSneakMode = false;
+    bool worldDebugSprintMode = false;
     bool worldDebugJumpQueued = false;
     struct WorldDebugChunkState {
         ChunkData data;
