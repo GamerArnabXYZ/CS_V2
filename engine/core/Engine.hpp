@@ -77,7 +77,6 @@ private:
     float worldDebugCameraPitch = 0.531f;
     float worldDebugCameraZoom = 1.0f;
     std::int32_t worldDebugCenterChunkZ = 0;
-    float worldDebugStreamAccumulator = 0.0f;
 #endif
     PlayerModelRuntime playerModel;
     Player   player;
