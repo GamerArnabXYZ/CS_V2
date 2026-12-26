@@ -3846,8 +3846,8 @@ n:_glGenBuffers, D:_glGenTextures, g:_glGetAttribLocation, j:_glGetError, R:_glG
   return (_debug_camera_move = Module._debug_camera_move = wasmExports.Ha)(a, b);
 }, _debug_world_player_move = Module._debug_world_player_move = function(a, b, c) {
   return (_debug_world_player_move = Module._debug_world_player_move = wasmExports.Ia)(a, b, c);
-}, _debug_world_player_modes = Module._debug_world_player_modes = function(a, b) {
-  return (_debug_world_player_modes = Module._debug_world_player_modes = wasmExports.Ja)(a, b);
+}, _debug_world_player_modes = Module._debug_world_player_modes = function(a, b, c) {
+  return (_debug_world_player_modes = Module._debug_world_player_modes = wasmExports.Ja)(a, b, c);
 }, _debug_world_player_vertical = Module._debug_world_player_vertical = function(a) {
   return (_debug_world_player_vertical = Module._debug_world_player_vertical = wasmExports.Ka)(a);
 }, _debug_world_player_jump = Module._debug_world_player_jump = function() {
