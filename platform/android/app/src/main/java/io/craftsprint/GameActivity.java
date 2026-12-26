@@ -59,6 +59,7 @@ public class GameActivity extends Activity {
     private native boolean selectDebugLab(int lab);
     private native void adjustDebugCamera(float yawDelta, float pitchDelta, float zoomDelta);
     private native void moveDebugCamera(float rightDelta, float forwardDelta);
+    private native void moveWorldDebugPlayer(float rightAxis, float forwardAxis, float deltaSeconds);
     private native boolean isVoxelDebugSceneReady();
     private native int     getDebugLabStatus(int lab);
     private native float   getDebugFps();
@@ -328,9 +329,11 @@ public class GameActivity extends Activity {
                 debugSelectedLabName = names[lab].replace(" Lab", "").toUpperCase(java.util.Locale.US);
                 labPicker.setText(names[lab].toUpperCase(java.util.Locale.US) + "  ▾");
                 debugSelectionTv.setText(states[lab] + (lab <= 1 ? " · scene active" : " · placeholder"));
-                debugHintTv.setText(lab <= 1
-                    ? names[lab].toUpperCase(java.util.Locale.US) + "\nChunks: " + getDebugActiveChunks() + "\nFaces: " + getDebugVisibleFaces() + "\nMesh: " + getDebugMemoryKb() + " KB"
-                    : "WORLD\n" + names[lab].toUpperCase(java.util.Locale.US) + "\nNo visual test scene implemented yet.");
+                debugHintTv.setText(lab == 1
+                    ? "WORLD LAB\nFirst-person walk\nJoystick: Move · Drag: Look"
+                    : lab == 0
+                        ? "VOXEL LAB\nChunks: " + getDebugActiveChunks() + "\nFaces: " + getDebugVisibleFaces() + "\nMesh: " + getDebugMemoryKb() + " KB"
+                        : "WORLD\n" + names[lab].toUpperCase(java.util.Locale.US) + "\nNo visual test scene implemented yet.");
                 if (debugJoystick != null)
                     debugJoystick.setVisibility(lab <= 1 ? View.VISIBLE : View.GONE);
                 return true;
@@ -451,12 +454,21 @@ public class GameActivity extends Activity {
         private float directionX;
         private float directionY;
         private boolean dragging;
+        private long lastMovementNs = 0L;
         private final Handler movementHandler = new Handler();
         private final Runnable movementTick = new Runnable() {
             @Override public void run() {
                 if (!dragging) return;
-                if (selectedDebugLab <= 1 && (Math.abs(directionX) > 0.04f || Math.abs(directionY) > 0.04f))
-                    moveDebugCamera(directionX * 0.10f, -directionY * 0.10f);
+                long nowNs = System.nanoTime();
+                float deltaSeconds = lastMovementNs > 0L
+                    ? (nowNs - lastMovementNs) / 1_000_000_000f : 0.016f;
+                lastMovementNs = nowNs;
+                if (Math.abs(directionX) > 0.04f || Math.abs(directionY) > 0.04f) {
+                    if (selectedDebugLab == 1)
+                        moveWorldDebugPlayer(directionX, -directionY, deltaSeconds);
+                    else if (selectedDebugLab == 0)
+                        moveDebugCamera(directionX * 0.10f, -directionY * 0.10f);
+                }
                 movementHandler.postDelayed(this, 16L);
             }
         };
@@ -496,6 +508,7 @@ public class GameActivity extends Activity {
                 }
                 if (action == MotionEvent.ACTION_DOWN) {
                     dragging = true;
+                    lastMovementNs = System.nanoTime();
                     movementHandler.removeCallbacks(movementTick);
                     movementHandler.post(movementTick);
                 }
@@ -510,6 +523,7 @@ public class GameActivity extends Activity {
             }
             if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
                 dragging = false;
+                lastMovementNs = 0L;
                 directionX = 0f;
                 directionY = 0f;
                 movementHandler.removeCallbacks(movementTick);
