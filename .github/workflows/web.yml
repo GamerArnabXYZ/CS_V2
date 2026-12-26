@@ -2,15 +2,10 @@ name: Build & Deploy Web (WASM)
 
 on:
   push:
-    branches: [main]
+    branches: ['**']
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
-    inputs:
-      debug_lab:
-        description: 'Build Web artifact with Experimental Debug Lab enabled'
-        required: false
-        default: false
-        type: boolean
 
 permissions:
   contents: read
@@ -20,8 +15,20 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    outputs:
+      debug_lab: ${{ steps.mode.outputs.debug_lab }}
     steps:
       - uses: actions/checkout@v5
+
+      - name: Select build mode from branch
+        id: mode
+        shell: bash
+        run: |
+          if [[ "${GITHUB_EVENT_NAME}" == "pull_request" || "${GITHUB_REF}" != "refs/heads/main" ]]; then
+            echo "debug_lab=ON" >> "${GITHUB_OUTPUT}"
+          else
+            echo "debug_lab=OFF" >> "${GITHUB_OUTPUT}"
+          fi
 
       - name: Validate Web JavaScript syntax
         run: node --check platform/web/main.js
@@ -35,23 +42,29 @@ jobs:
         run: |
           mkdir -p build_web
           cd build_web
-          emcmake cmake .. -DCMAKE_BUILD_TYPE=Release -DCRAFTSPRINT_DEBUG_LAB=${{ (github.event_name == 'pull_request' || inputs.debug_lab) && 'ON' || 'OFF' }}
+          emcmake cmake .. -DCMAKE_BUILD_TYPE=Release -DCRAFTSPRINT_DEBUG_LAB=${{ steps.mode.outputs.debug_lab }}
           emmake make -j$(nproc)
 
       - name: Prepare dist
+        env:
+          DEBUG_LAB: ${{ steps.mode.outputs.debug_lab }}
         run: |
           mkdir -p dist
-          cp build_web/craftsprint.js   dist/
-          cp build_web/craftsprint.wasm dist/
-          cp platform/web/index.html    dist/
-          cp platform/web/game.html     dist/
-          cp platform/web/settings.html dist/
-          cp platform/web/about.html    dist/
-          cp platform/web/style.css     dist/
-          cp platform/web/main.js       dist/
-          cp platform/web/debug-lab.js  dist/
-          if [ "${{ inputs.debug_lab }}" = "true" ]; then echo 'window.CRAFTSPRINT_DEBUG_BUILD = true;' > dist/debug-build.js; else echo 'window.CRAFTSPRINT_DEBUG_BUILD = false;' > dist/debug-build.js; fi
-          cp -r assets                  dist/
+          cp build_web/craftsprint.js    dist/
+          cp build_web/craftsprint.wasm  dist/
+          cp platform/web/index.html     dist/
+          cp platform/web/game.html      dist/
+          cp platform/web/settings.html  dist/
+          cp platform/web/about.html     dist/
+          cp platform/web/style.css      dist/
+          cp platform/web/main.js        dist/
+          cp platform/web/debug-lab.js   dist/
+          if [ "${DEBUG_LAB}" = "ON" ]; then
+            echo 'window.CRAFTSPRINT_DEBUG_BUILD = true;' > dist/debug-build.js
+          else
+            echo 'window.CRAFTSPRINT_DEBUG_BUILD = false;' > dist/debug-build.js
+          fi
+          cp -r assets dist/
 
       - name: Upload Web build artifact
         uses: actions/upload-artifact@v4
@@ -62,11 +75,19 @@ jobs:
           retention-days: 14
 
   deploy_debug:
-    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.debug_lab == true
+    # Every PR and every non-main branch updates the same /debug/ preview.
+    # Fork PRs still build, but cannot publish with a read-only token.
+    if: >-
+      ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
+          (github.event_name == 'push' && github.ref != 'refs/heads/main') ||
+          (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') }}
     needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    concurrency:
+      group: craftsprint-pages-deploy
+      cancel-in-progress: false
     steps:
       - name: Download Web debug artifact
         uses: actions/download-artifact@v4
@@ -74,7 +95,7 @@ jobs:
           name: craftsprint-web-dist
           path: dist
 
-      - name: Deploy Web Debug Lab to staging path
+      - name: Deploy latest Debug build to /debug/
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
@@ -82,20 +103,23 @@ jobs:
           destination_dir: debug
           keep_files: true
 
-  deploy:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.debug_lab != true))
+  deploy_release:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    concurrency:
+      group: craftsprint-pages-deploy
+      cancel-in-progress: false
     steps:
-      - name: Download Web build artifact
+      - name: Download Web Release artifact
         uses: actions/download-artifact@v4
         with:
           name: craftsprint-web-dist
           path: dist
 
-      - name: Deploy to GitHub Pages
+      - name: Deploy Release build to website root
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
