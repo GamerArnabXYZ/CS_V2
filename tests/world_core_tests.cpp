@@ -71,7 +71,14 @@ int main() {
                 const BlockType expected = y > surface ? BlockType::AIR
                     : (y == surface ? BlockType::GRASS
                     : (depth <= 3 ? BlockType::DIRT : BlockType::STONE));
-                assert(surfaceChunk.get(x, y, z) == static_cast<BlockId>(expected));
+                const BlockId actual = surfaceChunk.get(x, y, z);
+                if (y > surface) {
+                    assert(actual == static_cast<BlockId>(BlockType::AIR) ||
+                           actual == static_cast<BlockId>(BlockType::OAK_LOG) ||
+                           actual == static_cast<BlockId>(BlockType::OAK_LEAVES));
+                } else {
+                    assert(actual == static_cast<BlockId>(expected));
+                }
             }
         }
     }
@@ -83,8 +90,41 @@ int main() {
             for (int x = 0; x < ChunkData::WIDTH; ++x)
                 recycledChunk.set(x, y, z, static_cast<BlockId>(BlockType::TNT));
     chunkGenerator.generate(recycledChunk);
-    for (std::size_t i = 0; i < recycledChunk.rawCells().size(); ++i)
-        assert(recycledChunk.rawCells()[i] == static_cast<BlockId>(BlockType::AIR));
+    for (std::size_t i = 0; i < recycledChunk.rawCells().size(); ++i) {
+        assert(recycledChunk.rawCells()[i] != static_cast<BlockId>(BlockType::TNT));
+        assert(recycledChunk.rawCells()[i] == static_cast<BlockId>(BlockType::AIR) ||
+               recycledChunk.rawCells()[i] == static_cast<BlockId>(BlockType::OAK_LOG) ||
+               recycledChunk.rawCells()[i] == static_cast<BlockId>(BlockType::OAK_LEAVES));
+    }
+
+    // Tree candidates are deterministic and can place foliage across chunk borders.
+    std::size_t treeBlocks = 0;
+    for (int cz = -2; cz <= 2; ++cz) {
+        for (int cx = -2; cx <= 2; ++cx) {
+            ChunkData treeChunk(ChunkCoord(cx, 0, cz));
+            chunkGenerator.generate(treeChunk);
+            for (std::size_t i = 0; i < treeChunk.rawCells().size(); ++i) {
+                if (treeChunk.rawCells()[i] == static_cast<BlockId>(BlockType::OAK_LOG) ||
+                    treeChunk.rawCells()[i] == static_cast<BlockId>(BlockType::OAK_LEAVES))
+                    ++treeBlocks;
+            }
+        }
+    }
+    assert(treeBlocks > 0);
+
+    // Mountain profile remains deterministic and spans a broader vertical range.
+    ChunkGenerator mountainGenerator(424242u, 14, 10, 22, 3);
+    std::int32_t mountainMin = 1000;
+    std::int32_t mountainMax = -1000;
+    for (int z = -96; z <= 96; z += 4) {
+        for (int x = -96; x <= 96; x += 4) {
+            const std::int32_t height = mountainGenerator.surfaceHeightAt(x, z);
+            if (height < mountainMin) mountainMin = height;
+            if (height > mountainMax) mountainMax = height;
+        }
+    }
+    assert(mountainMin >= 3 && mountainMax <= 25);
+    assert(mountainMax - mountainMin >= 8);
 
     // Negative chunk coordinates use the same deterministic world-space sampler.
     ChunkData negativeSurfaceChunk(ChunkCoord(-1, 0, -1));
