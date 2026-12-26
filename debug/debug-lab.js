@@ -66,9 +66,6 @@
                 '<button id="cs-debug-zoom-in" style="' + button + '">+</button>' +
               '</div>' +
               '<div style="margin-top:4px;color:#dce8d6;font-size:9px">Drag · Rotate<br>Pinch · Zoom</div>' +
-            '</div>' +
-            '<div id="cs-debug-joystick" style="position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:108px;height:108px;border-radius:50%;border:2px solid rgba(205,225,185,.85);background:rgba(12,20,15,.48);box-shadow:0 2px 8px #0008;pointer-events:auto;touch-action:none;display:block">' +
-              '<div id="cs-debug-joystick-knob" style="position:absolute;left:50%;top:50%;width:40px;height:40px;transform:translate(-50%,-50%);border-radius:50%;background:rgba(205,225,185,.9);border:1px solid #e6efdc"></div>' +
             '</div>';
         document.body.appendChild(panel);
 
@@ -79,68 +76,18 @@
             option.textContent = name + ' · ' + states[index];
             sceneSelect.appendChild(option);
         });
-        var joystick = panel.querySelector('#cs-debug-joystick');
-        var joystickKnob = panel.querySelector('#cs-debug-joystick-knob');
         sceneSelect.addEventListener('change', function () {
             var index = Number(sceneSelect.value);
             if (typeof Module._debug_select_lab === 'function' &&
                 Module._debug_select_lab(index) === 0) return;
             panel.querySelector('#cs-debug-scene-status').textContent =
                 states[index] + (index <= 1 ? ' · scene active' : ' · no visual scene yet');
-            joystick.style.display = index === 0 ? 'block' : 'none';
         });
 
         function adjustCamera(yaw, pitch, zoom) {
             if (typeof Module._debug_camera_adjust === 'function')
                 Module._debug_camera_adjust(yaw, pitch, zoom);
         }
-
-        var joystickPointer = null;
-        var lastStickX = 0;
-        var lastStickY = 0;
-        function moveJoystick(event) {
-            var rect = joystick.getBoundingClientRect();
-            var max = rect.width * 0.30;
-            var dx = event.clientX - (rect.left + rect.width * 0.5);
-            var dy = event.clientY - (rect.top + rect.height * 0.5);
-            var length = Math.hypot(dx, dy);
-            if (length > max && length > 0) {
-                dx *= max / length;
-                dy *= max / length;
-            }
-            var nx = dx / max;
-            var ny = dy / max;
-            joystickKnob.style.transform = 'translate(calc(-50% + ' + dx + 'px),calc(-50% + ' + dy + 'px))';
-            if (joystickPointer !== null) {
-                adjustCamera(-(nx - lastStickX) * 0.075, -(ny - lastStickY) * 0.055, 0);
-            }
-            lastStickX = nx;
-            lastStickY = ny;
-        }
-        joystick.addEventListener('pointerdown', function (event) {
-            event.preventDefault();
-            event.stopPropagation();
-            joystickPointer = event.pointerId;
-            if (joystick.setPointerCapture) joystick.setPointerCapture(event.pointerId);
-            lastStickX = 0;
-            lastStickY = 0;
-            moveJoystick(event);
-        });
-        joystick.addEventListener('pointermove', function (event) {
-            if (event.pointerId !== joystickPointer) return;
-            event.preventDefault();
-            event.stopPropagation();
-            moveJoystick(event);
-        });
-        function endJoystick(event) {
-            if (event.pointerId !== joystickPointer) return;
-            joystickPointer = null;
-            lastStickX = 0;
-            lastStickY = 0;
-            joystickKnob.style.transform = 'translate(-50%,-50%)';
-        }
-        joystick.addEventListener('pointerup', endJoystick);
-        joystick.addEventListener('pointercancel', endJoystick);
         panel.querySelector('#cs-debug-zoom-out').addEventListener('click', function () {
             if (Number(sceneSelect.value) <= 1) adjustCamera(0, 0, 0.12);
         });
