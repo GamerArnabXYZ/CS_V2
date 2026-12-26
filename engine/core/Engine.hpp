@@ -9,6 +9,9 @@
 #include "../render/VoxelChunkRenderer.hpp"
 #include "../world/VoxelMeshBuilder.hpp"
 #include <vector>
+#include <map>
+#include <tuple>
+#include <deque>
 #if defined(CRAFTSPRINT_DEBUG_LAB)
 #include "../world/BlockTextureLibrary.hpp"
 #endif
@@ -36,6 +39,10 @@ public:
     void adjustDebugCamera(float yawDelta, float pitchDelta, float zoomDelta);
     void moveDebugCamera(float rightDelta, float forwardDelta);
     void moveWorldDebugPlayer(float rightAxis, float forwardAxis, float deltaSeconds);
+    void setWorldDebugFly(bool enabled);
+    void setWorldDebugSneak(bool enabled);
+    void setWorldDebugVerticalInput(float axis);
+    void jumpWorldDebugPlayer();
     bool isVoxelDebugSceneReady() const { return voxelDebugSceneReady; }
     bool loadBlockTexture(BlockTextureId id, const unsigned char* bytes, std::size_t byteCount, char* error, std::size_t errorCapacity);
     std::size_t loadedBlockTextureCount() const;
@@ -87,6 +94,22 @@ private:
     std::int32_t worldDebugCenterChunkX = 0;
     std::int32_t worldDebugCenterChunkZ = 0;
     std::uint32_t worldDebugChunkCount = 0;
+    float worldDebugFeetY = 9.0f;
+    float worldDebugVerticalVelocity = 0.0f;
+    float worldDebugVerticalInput = 0.0f;
+    bool worldDebugGrounded = true;
+    bool worldDebugFlyMode = false;
+    bool worldDebugSneakMode = false;
+    bool worldDebugJumpQueued = false;
+    struct WorldDebugChunkState {
+        ChunkData data;
+        bool generated;
+        bool meshed;
+        WorldDebugChunkState(const ChunkCoord& coord) : data(coord), generated(false), meshed(false) {}
+    };
+    std::map<std::tuple<std::int32_t, std::int32_t, std::int32_t>, WorldDebugChunkState> worldDebugChunks;
+    std::deque<ChunkCoord> worldDebugGenerationQueue;
+    std::deque<ChunkCoord> worldDebugRemeshQueue;
 #endif
     PlayerModelRuntime playerModel;
     Player   player;
@@ -115,6 +138,10 @@ private:
     void buildVoxelDebugScene();
     void renderVoxelDebugScene();
     void buildWorldDebugScene();
+    void queueWorldDebugWindow();
+    void processWorldDebugStreaming();
+    void meshWorldDebugChunk(const ChunkCoord& coord);
+    void refreshWorldDebugStats();
     void renderWorldDebugScene();
     bool rebuildVoxelTextureAtlas();
 #endif
