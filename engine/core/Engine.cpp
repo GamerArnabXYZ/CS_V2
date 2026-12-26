@@ -804,8 +804,26 @@ void Engine::queueWorldDebugWindow() {
         const ChunkCoord& p = it->second.data.position();
         if (std::abs(p.x - worldDebugCenterChunkX) > radius ||
             std::abs(p.z - worldDebugCenterChunkZ) > radius || p.y < 0 || p.y > 1) {
-            worldDebugRenderer.removeChunk(p.x, p.y, p.z);
+            const ChunkCoord removed = p;
+            const ChunkCoord adjacent[6] = {
+                ChunkCoord(removed.x - 1, removed.y, removed.z), ChunkCoord(removed.x + 1, removed.y, removed.z),
+                ChunkCoord(removed.x, removed.y - 1, removed.z), ChunkCoord(removed.x, removed.y + 1, removed.z),
+                ChunkCoord(removed.x, removed.y, removed.z - 1), ChunkCoord(removed.x, removed.y, removed.z + 1)
+            };
+            worldDebugRenderer.removeChunk(removed.x, removed.y, removed.z);
             it = worldDebugChunks.erase(it);
+            for (int n = 0; n < 6; ++n) {
+                const std::tuple<std::int32_t, std::int32_t, std::int32_t> nk(
+                    adjacent[n].x, adjacent[n].y, adjacent[n].z);
+                std::map<std::tuple<std::int32_t, std::int32_t, std::int32_t>, WorldDebugChunkState>::const_iterator ni =
+                    worldDebugChunks.find(nk);
+                if (ni == worldDebugChunks.end() || !ni->second.generated || !ni->second.meshed) continue;
+                bool alreadyQueued = false;
+                for (std::deque<ChunkCoord>::const_iterator q = worldDebugRemeshQueue.begin();
+                     q != worldDebugRemeshQueue.end(); ++q)
+                    if (*q == adjacent[n]) { alreadyQueued = true; break; }
+                if (!alreadyQueued) worldDebugRemeshQueue.push_back(adjacent[n]);
+            }
         } else ++it;
     }
     std::vector<ChunkCoord> missing;
