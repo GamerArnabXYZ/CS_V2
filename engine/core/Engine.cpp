@@ -725,8 +725,8 @@ void Engine::moveWorldDebugPlayer(float rightAxis, float forwardAxis, float delt
     // Minecraft normal walking speed: approximately 4.317 blocks per second.
     const float speed = 4.317f;
     const float rightX = std::cos(worldDebugCameraYaw);
-    const float rightZ = -std::sin(worldDebugCameraYaw);
-    const float forwardX = -std::sin(worldDebugCameraYaw);
+    const float rightZ = std::sin(worldDebugCameraYaw);
+    const float forwardX = std::sin(worldDebugCameraYaw);
     const float forwardZ = -std::cos(worldDebugCameraYaw);
     worldDebugPlayerX += (rightX * rightAxis + forwardX * forwardAxis) * speed * dt;
     worldDebugPlayerZ += (rightZ * rightAxis + forwardZ * forwardAxis) * speed * dt;
@@ -815,7 +815,7 @@ void Engine::renderWorldDebugScene() {
     const Mat4 debugProjection = Mat4::perspective(fov * PI / 180.0f, aspect, 0.05f, 512.0f);
     const Vec3 eye(worldDebugPlayerX, worldDebugPlayerY, worldDebugPlayerZ);
     const float pitchCos = std::cos(worldDebugCameraPitch);
-    const Vec3 direction(-std::sin(worldDebugCameraYaw) * pitchCos,
+    const Vec3 direction(std::sin(worldDebugCameraYaw) * pitchCos,
         std::sin(worldDebugCameraPitch), -std::cos(worldDebugCameraYaw) * pitchCos);
     const Vec3 target(eye.x + direction.x * 12.0f,
         eye.y + direction.y * 12.0f, eye.z + direction.z * 12.0f);
