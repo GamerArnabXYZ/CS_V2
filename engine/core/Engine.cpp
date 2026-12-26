@@ -222,9 +222,25 @@ void Engine::update(float dt) {
     // Debug Lab is a separate test mode: discard gameplay input and freeze the run.
     if (debug.isEnabled()) {
         InputManager::instance().popAction();
-        // World Lab is a stationary terrain inspection scene. It does not
-        // auto-replace chunks on a timer; player-following streaming belongs
-        // to the live gameplay world and is driven by the player's chunk.
+        // World Lab follows its own first-person player. Rebuild the bounded
+        // resident chunk window only after the player crosses a chunk boundary.
+        if (debug.selectedLab() == DebugLabId::WORLD && worldDebugSceneReady) {
+            const std::int32_t blockX = static_cast<std::int32_t>(std::floor(worldDebugPlayerX));
+            const std::int32_t blockZ = static_cast<std::int32_t>(std::floor(worldDebugPlayerZ));
+            const std::int32_t centerX = floorDivWorld(blockX, ChunkData::WIDTH);
+            const std::int32_t centerZ = floorDivWorld(blockZ, ChunkData::DEPTH);
+            if (centerX != worldDebugCenterChunkX || centerZ != worldDebugCenterChunkZ) {
+                const std::int32_t previousX = worldDebugCenterChunkX;
+                const std::int32_t previousZ = worldDebugCenterChunkZ;
+                worldDebugCenterChunkX = centerX;
+                worldDebugCenterChunkZ = centerZ;
+                buildWorldDebugScene();
+                if (!worldDebugRenderer.upload(worldDebugBatches)) {
+                    worldDebugCenterChunkX = previousX;
+                    worldDebugCenterChunkZ = previousZ;
+                }
+            }
+        }
         return;
     }
 #endif
@@ -656,22 +672,26 @@ void Engine::adjustDebugCamera(float yawDelta, float pitchDelta, float zoomDelta
     float* yaw = 0;
     float* pitch = 0;
     float* zoom = 0;
+    const bool firstPerson = debug.selectedLab() == DebugLabId::WORLD;
     if (debug.selectedLab() == DebugLabId::VOXEL) {
         yaw = &voxelDebugCameraYaw;
         pitch = &voxelDebugCameraPitch;
         zoom = &voxelDebugCameraZoom;
-    } else if (debug.selectedLab() == DebugLabId::WORLD) {
+    } else if (firstPerson) {
         yaw = &worldDebugCameraYaw;
         pitch = &worldDebugCameraPitch;
         zoom = &worldDebugCameraZoom;
-    } else {
-        return;
-    }
-    if (std::isfinite(yawDelta))
+    } else return;
+    if (std::isfinite(yawDelta)) {
         *yaw += std::max(-0.5f, std::min(0.5f, yawDelta));
-    if (std::isfinite(pitchDelta))
-        *pitch = std::max(0.18f, std::min(1.25f,
+        if (firstPerson) *yaw = std::remainder(*yaw, 2.0f * PI);
+    }
+    if (std::isfinite(pitchDelta)) {
+        const float minimum = firstPerson ? -1.45f : 0.18f;
+        const float maximum = firstPerson ? 1.45f : 1.25f;
+        *pitch = std::max(minimum, std::min(maximum,
             *pitch + std::max(-0.5f, std::min(0.5f, pitchDelta))));
+    }
     if (std::isfinite(zoomDelta)) {
         *zoom *= 1.0f + std::max(-0.35f, std::min(0.35f, zoomDelta));
         *zoom = std::max(0.65f, std::min(2.2f, *zoom));
@@ -679,55 +699,71 @@ void Engine::adjustDebugCamera(float yawDelta, float pitchDelta, float zoomDelta
 }
 
 void Engine::moveDebugCamera(float rightDelta, float forwardDelta) {
-    if (!debug.isEnabled() || !std::isfinite(rightDelta) || !std::isfinite(forwardDelta)) return;
-    float* panX = 0;
-    float* panZ = 0;
-    float yaw = 0.0f;
-    if (debug.selectedLab() == DebugLabId::VOXEL) {
-        panX = &voxelDebugCameraPanX;
-        panZ = &voxelDebugCameraPanZ;
-        yaw = voxelDebugCameraYaw;
-    } else if (debug.selectedLab() == DebugLabId::WORLD) {
-        panX = &worldDebugCameraPanX;
-        panZ = &worldDebugCameraPanZ;
-        yaw = worldDebugCameraYaw;
-    } else {
-        return;
+    if (!debug.isEnabled() || debug.selectedLab() != DebugLabId::VOXEL ||
+        !std::isfinite(rightDelta) || !std::isfinite(forwardDelta)) return;
+    const float rightX = std::cos(voxelDebugCameraYaw);
+    const float rightZ = -std::sin(voxelDebugCameraYaw);
+    const float forwardX = -std::sin(voxelDebugCameraYaw);
+    const float forwardZ = -std::cos(voxelDebugCameraYaw);
+    voxelDebugCameraPanX = std::max(-48.0f, std::min(48.0f,
+        voxelDebugCameraPanX + rightX * rightDelta + forwardX * forwardDelta));
+    voxelDebugCameraPanZ = std::max(-48.0f, std::min(48.0f,
+        voxelDebugCameraPanZ + rightZ * rightDelta + forwardZ * forwardDelta));
+}
+
+void Engine::moveWorldDebugPlayer(float rightAxis, float forwardAxis, float deltaSeconds) {
+    if (!debug.isEnabled() || debug.selectedLab() != DebugLabId::WORLD ||
+        !std::isfinite(rightAxis) || !std::isfinite(forwardAxis) ||
+        !std::isfinite(deltaSeconds)) return;
+    const float dt = std::max(0.0f, std::min(0.05f, deltaSeconds));
+    if (dt <= 0.0f) return;
+    const float magnitude = std::sqrt(rightAxis * rightAxis + forwardAxis * forwardAxis);
+    if (magnitude > 1.0f) {
+        rightAxis /= magnitude;
+        forwardAxis /= magnitude;
     }
-    // Movement is camera-relative: right follows the camera's local X axis,
-    // forward follows its horizontal viewing direction. It never changes yaw/pitch.
-    const float worldRightX = std::cos(yaw);
-    const float worldRightZ = -std::sin(yaw);
-    const float worldForwardX = -std::sin(yaw);
-    const float worldForwardZ = -std::cos(yaw);
-    const float worldDeltaX = worldRightX * rightDelta + worldForwardX * forwardDelta;
-    const float worldDeltaZ = worldRightZ * rightDelta + worldForwardZ * forwardDelta;
-    *panX = std::max(-48.0f, std::min(48.0f, *panX + worldDeltaX));
-    *panZ = std::max(-48.0f, std::min(48.0f, *panZ + worldDeltaZ));
+    // Minecraft normal walking speed: approximately 4.317 blocks per second.
+    const float speed = 4.317f;
+    const float rightX = std::cos(worldDebugCameraYaw);
+    const float rightZ = -std::sin(worldDebugCameraYaw);
+    const float forwardX = -std::sin(worldDebugCameraYaw);
+    const float forwardZ = -std::cos(worldDebugCameraYaw);
+    worldDebugPlayerX += (rightX * rightAxis + forwardX * forwardAxis) * speed * dt;
+    worldDebugPlayerZ += (rightZ * rightAxis + forwardZ * forwardAxis) * speed * dt;
+    worldDebugPlayerX = std::max(-1000000.0f, std::min(1000000.0f, worldDebugPlayerX));
+    worldDebugPlayerZ = std::max(-1000000.0f, std::min(1000000.0f, worldDebugPlayerZ));
+    const ChunkGenerator terrain(debug.getWorldSeed(), 14, 10, 22, 3);
+    const std::int32_t blockX = static_cast<std::int32_t>(std::floor(worldDebugPlayerX));
+    const std::int32_t blockZ = static_cast<std::int32_t>(std::floor(worldDebugPlayerZ));
+    worldDebugPlayerY = static_cast<float>(terrain.surfaceHeightAt(blockX, blockZ)) + 1.62f;
 }
 
 void Engine::buildWorldDebugScene() {
     worldDebugBatches.clear();
+    const ChunkGenerator generator(debug.getWorldSeed(), 14, 10, 22, 3);
+    if (!worldDebugPlayerInitialized) {
+        worldDebugPlayerY = static_cast<float>(generator.surfaceHeightAt(8, 8)) + 1.62f;
+        worldDebugPlayerInitialized = true;
+    }
+    const std::int32_t blockX = static_cast<std::int32_t>(std::floor(worldDebugPlayerX));
+    const std::int32_t blockZ = static_cast<std::int32_t>(std::floor(worldDebugPlayerZ));
+    worldDebugCenterChunkX = floorDivWorld(blockX, ChunkData::WIDTH);
+    worldDebugCenterChunkZ = floorDivWorld(blockZ, ChunkData::DEPTH);
+    // Bounded square streaming window; render distance is capped at three chunks
+    // in each direction to keep generation and GPU memory safe on low-end phones.
+    const int radius = std::max(2, std::min<int>(debug.getRenderDistance(), 3));
+    const int diameter = radius * 2 + 1;
     std::vector<ChunkData> chunks;
-    chunks.reserve(18);
-
-    // A fixed 3x3 horizontal inspection window with two vertical layers.
-    // World Lab is camera-orbit driven; it does not simulate player travel or
-    // replace chunks on a timer. Live gameplay streams around the actual player.
+    chunks.reserve(static_cast<std::size_t>(diameter * diameter * 2));
     for (int y = 0; y <= 1; ++y) {
-        for (int z = -1; z <= 1; ++z) {
-            for (int x = -1; x <= 1; ++x) {
+        for (int z = -radius; z <= radius; ++z) {
+            for (int x = -radius; x <= radius; ++x) {
                 chunks.push_back(ChunkData(ChunkCoord(
-                    x, y, worldDebugCenterChunkZ + z)));
+                    worldDebugCenterChunkX + x, y, worldDebugCenterChunkZ + z)));
             }
         }
     }
-
-    // Higher amplitude and a tighter feature scale create visible hill and
-    // mountain profiles while remaining within the two resident vertical layers.
-    const ChunkGenerator generator(debug.getWorldSeed(), 14, 10, 22, 3);
     for (std::size_t i = 0; i < chunks.size(); ++i) generator.generate(chunks[i]);
-
     worldDebugFaceCount = 0;
     for (std::size_t i = 0; i < chunks.size(); ++i) {
         const ChunkCoord& current = chunks[i].position();
@@ -741,14 +777,12 @@ void Engine::buildWorldDebugScene() {
             if (other.z == current.z - 1 && other.x == current.x && other.y == current.y) neighbors.north = &chunks[n];
             if (other.z == current.z + 1 && other.x == current.x && other.y == current.y) neighbors.south = &chunks[n];
         }
-
         ChunkMesh mesh = ChunkMesher::build(chunks[i], neighbors);
         worldDebugFaceCount += mesh.faceCount();
         std::vector<VoxelMeshBatch> batches = VoxelMeshBuilder::build(mesh);
-        const float offsetX = static_cast<float>(current.x * ChunkData::WIDTH);
-        const float offsetY = static_cast<float>(current.y * ChunkData::HEIGHT);
-        const float offsetZ = static_cast<float>(
-            (current.z - worldDebugCenterChunkZ) * ChunkData::DEPTH);
+        const float offsetX = static_cast<float>(static_cast<std::int64_t>(current.x) * ChunkData::WIDTH);
+        const float offsetY = static_cast<float>(static_cast<std::int64_t>(current.y) * ChunkData::HEIGHT);
+        const float offsetZ = static_cast<float>(static_cast<std::int64_t>(current.z) * ChunkData::DEPTH);
         for (std::size_t b = 0; b < batches.size(); ++b) {
             for (std::size_t v = 0; v < batches[b].vertices.size(); ++v) {
                 batches[b].vertices[v].x += offsetX;
@@ -758,11 +792,10 @@ void Engine::buildWorldDebugScene() {
             worldDebugBatches.push_back(std::move(batches[b]));
         }
     }
-
+    worldDebugChunkCount = static_cast<std::uint32_t>(chunks.size());
     std::size_t bytes = 0;
     for (std::size_t i = 0; i < worldDebugBatches.size(); ++i) {
-        bytes += worldDebugBatches[i].vertices.size() *
-            (sizeof(VoxelMeshVertex) + 10u * sizeof(float));
+        bytes += worldDebugBatches[i].vertices.size() * (sizeof(VoxelMeshVertex) + 10u * sizeof(float));
         bytes += worldDebugBatches[i].indices.size() * sizeof(std::uint16_t);
     }
     const std::size_t kb = (bytes + 1023u) / 1024u;
@@ -772,25 +805,20 @@ void Engine::buildWorldDebugScene() {
 
 void Engine::renderWorldDebugScene() {
     if (!worldDebugSceneReady || screenW <= 0 || screenH <= 0) return;
-    debug.setWorldStats(18u, static_cast<std::uint32_t>(worldDebugFaceCount),
+    debug.setWorldStats(worldDebugChunkCount,
+        static_cast<std::uint32_t>(worldDebugFaceCount),
         static_cast<std::uint32_t>(worldDebugBatches.size()), worldDebugMemoryKb);
     renderer.clear(Vec3(0.36f, 0.58f, 0.80f));
     const float aspect = static_cast<float>(screenW) / static_cast<float>(screenH);
-    // Orthographic projection keeps block proportions stable while orbiting.
-    // This removes strong near/far perspective distortion in the terrain preview.
-    const float fitScale = aspect < 1.0f
-        ? std::min(3.5f, 1.55f / aspect) : 1.0f;
-    const Vec3 target(8.0f + worldDebugCameraPanX, 12.0f,
-        8.0f + worldDebugCameraPanZ);
-    const float distance = 76.0f * fitScale * worldDebugCameraZoom;
-    const float halfHeight = distance * std::tan(27.5f * PI / 180.0f);
-    const float halfWidth = halfHeight * aspect;
-    const Mat4 debugProjection = debugOrthographic(
-        -halfWidth, halfWidth, -halfHeight, halfHeight, 0.1f, 500.0f);
-    const float horizontal = std::cos(worldDebugCameraPitch) * distance;
-    const Vec3 eye(target.x + std::sin(worldDebugCameraYaw) * horizontal,
-        target.y + std::sin(worldDebugCameraPitch) * distance,
-        target.z + std::cos(worldDebugCameraYaw) * horizontal);
+    // First-person view: terrain stays fixed while the player's look direction turns.
+    const float fov = std::max(45.0f, std::min(90.0f, 70.0f * worldDebugCameraZoom));
+    const Mat4 debugProjection = Mat4::perspective(fov * PI / 180.0f, aspect, 0.05f, 512.0f);
+    const Vec3 eye(worldDebugPlayerX, worldDebugPlayerY, worldDebugPlayerZ);
+    const float pitchCos = std::cos(worldDebugCameraPitch);
+    const Vec3 direction(-std::sin(worldDebugCameraYaw) * pitchCos,
+        std::sin(worldDebugCameraPitch), -std::cos(worldDebugCameraYaw) * pitchCos);
+    const Vec3 target(eye.x + direction.x * 12.0f,
+        eye.y + direction.y * 12.0f, eye.z + direction.z * 12.0f);
     Mat4 viewProjection = debugProjection;
     viewProjection.multiply(debugLookAt(eye, target));
     worldDebugRenderer.draw(viewProjection);
