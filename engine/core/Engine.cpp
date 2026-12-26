@@ -119,7 +119,11 @@ bool Engine::rebuildVoxelTextureAtlas() {
     }
     if (!voxelDebugRenderer.uploadTextureAtlas(atlas.data(), atlasWidth, atlasHeight))
         return false;
-    return voxelDebugRenderer.upload(voxelDebugBatches);
+    if (!worldDebugRenderer.uploadTextureAtlas(atlas.data(), atlasWidth, atlasHeight))
+        return false;
+    const bool voxelUploaded = voxelDebugRenderer.upload(voxelDebugBatches);
+    const bool worldUploaded = worldDebugRenderer.upload(worldDebugBatches);
+    return voxelUploaded && worldUploaded;
 }
 #endif
 
@@ -133,9 +137,12 @@ void Engine::surfaceCreated() {
     playerModel.surfaceCreated();
 #if defined(CRAFTSPRINT_DEBUG_LAB)
     if (voxelDebugBatches.empty()) buildVoxelDebugScene();
+    if (worldDebugBatches.empty()) buildWorldDebugScene();
     voxelDebugSceneReady = voxelDebugRenderer.initialize() &&
         voxelDebugRenderer.upload(voxelDebugBatches);
-    if (voxelDebugSceneReady && loadedBlockTextureCount() ==
+    worldDebugSceneReady = worldDebugRenderer.initialize() &&
+        worldDebugRenderer.upload(worldDebugBatches);
+    if (voxelDebugSceneReady && worldDebugSceneReady && loadedBlockTextureCount() ==
         static_cast<std::size_t>(BlockTextureId::COUNT) - 1u) rebuildVoxelTextureAtlas();
 #endif
 }
@@ -358,6 +365,11 @@ void Engine::render() {
         renderVoxelDebugScene();
         return;
     }
+    if (debug.isEnabled() && debug.selectedLab() == DebugLabId::WORLD &&
+        worldDebugSceneReady) {
+        renderWorldDebugScene();
+        return;
+    }
 #endif
 #if defined(CRAFTSPRINT_DEBUG_LAB)
     // Non-voxel labs must never fall through to the live runner scene.
@@ -531,16 +543,98 @@ void Engine::buildVoxelDebugScene() {
 }
 
 void Engine::adjustDebugCamera(float yawDelta, float pitchDelta, float zoomDelta) {
-    if (!debug.isEnabled() || debug.selectedLab() != DebugLabId::VOXEL) return;
-    if (std::isfinite(yawDelta))
-        voxelDebugCameraYaw += std::max(-0.5f, std::min(0.5f, yawDelta));
-    if (std::isfinite(pitchDelta))
-        voxelDebugCameraPitch = std::max(0.18f, std::min(1.25f,
-            voxelDebugCameraPitch + std::max(-0.5f, std::min(0.5f, pitchDelta))));
-    if (std::isfinite(zoomDelta)) {
-        voxelDebugCameraZoom *= 1.0f + std::max(-0.35f, std::min(0.35f, zoomDelta));
-        voxelDebugCameraZoom = std::max(0.65f, std::min(2.2f, voxelDebugCameraZoom));
+    if (!debug.isEnabled()) return;
+    float* yaw = 0;
+    float* pitch = 0;
+    float* zoom = 0;
+    if (debug.selectedLab() == DebugLabId::VOXEL) {
+        yaw = &voxelDebugCameraYaw;
+        pitch = &voxelDebugCameraPitch;
+        zoom = &voxelDebugCameraZoom;
+    } else if (debug.selectedLab() == DebugLabId::WORLD) {
+        yaw = &worldDebugCameraYaw;
+        pitch = &worldDebugCameraPitch;
+        zoom = &worldDebugCameraZoom;
+    } else {
+        return;
     }
+    if (std::isfinite(yawDelta))
+        *yaw += std::max(-0.5f, std::min(0.5f, yawDelta));
+    if (std::isfinite(pitchDelta))
+        *pitch = std::max(0.18f, std::min(1.25f,
+            *pitch + std::max(-0.5f, std::min(0.5f, pitchDelta))));
+    if (std::isfinite(zoomDelta)) {
+        *zoom *= 1.0f + std::max(-0.35f, std::min(0.35f, zoomDelta));
+        *zoom = std::max(0.65f, std::min(2.2f, *zoom));
+    }
+}
+
+void Engine::buildWorldDebugScene() {
+    worldDebugBatches.clear();
+    std::vector<ChunkData> chunks;
+    chunks.reserve(9);
+    for (int z = -1; z <= 1; ++z)
+        for (int x = -1; x <= 1; ++x)
+            chunks.push_back(ChunkData(ChunkCoord(x, 0, z)));
+
+    const ChunkGenerator generator(debug.getWorldSeed(), 8, 4, 28, 3);
+    for (std::size_t i = 0; i < chunks.size(); ++i) generator.generate(chunks[i]);
+
+    std::size_t totalFaces = 0;
+    for (std::size_t i = 0; i < chunks.size(); ++i) {
+        const int cx = chunks[i].position().x;
+        const int cz = chunks[i].position().z;
+        ChunkNeighbors neighbors;
+        for (std::size_t n = 0; n < chunks.size(); ++n) {
+            if (chunks[n].position().x == cx - 1 && chunks[n].position().z == cz) neighbors.west = &chunks[n];
+            if (chunks[n].position().x == cx + 1 && chunks[n].position().z == cz) neighbors.east = &chunks[n];
+            if (chunks[n].position().z == cz - 1 && chunks[n].position().x == cx) neighbors.north = &chunks[n];
+            if (chunks[n].position().z == cz + 1 && chunks[n].position().x == cx) neighbors.south = &chunks[n];
+        }
+        ChunkMesh mesh = ChunkMesher::build(chunks[i], neighbors);
+        totalFaces += mesh.faceCount();
+        std::vector<VoxelMeshBatch> batches = VoxelMeshBuilder::build(mesh);
+        const float offsetX = static_cast<float>(cx * ChunkData::WIDTH);
+        const float offsetZ = static_cast<float>(cz * ChunkData::DEPTH);
+        for (std::size_t b = 0; b < batches.size(); ++b) {
+            for (std::size_t v = 0; v < batches[b].vertices.size(); ++v) {
+                batches[b].vertices[v].x += offsetX;
+                batches[b].vertices[v].z += offsetZ;
+            }
+            worldDebugBatches.push_back(std::move(batches[b]));
+        }
+    }
+
+    std::size_t bytes = 0;
+    for (std::size_t i = 0; i < worldDebugBatches.size(); ++i) {
+        bytes += worldDebugBatches[i].vertices.size() *
+            (sizeof(VoxelMeshVertex) + 10u * sizeof(float));
+        bytes += worldDebugBatches[i].indices.size() * sizeof(std::uint16_t);
+    }
+    const std::size_t kb = (bytes + 1023u) / 1024u;
+    debug.setWorldStats(static_cast<std::uint32_t>(chunks.size()),
+        static_cast<std::uint32_t>(totalFaces),
+        static_cast<std::uint32_t>(worldDebugBatches.size()),
+        static_cast<std::uint32_t>(std::min<std::size_t>(kb, std::numeric_limits<std::uint32_t>::max())));
+}
+
+void Engine::renderWorldDebugScene() {
+    if (!worldDebugSceneReady || screenW <= 0 || screenH <= 0) return;
+    renderer.clear(Vec3(0.36f, 0.58f, 0.80f));
+    const float aspect = static_cast<float>(screenW) / static_cast<float>(screenH);
+    const Mat4 debugProjection = Mat4::perspective(55.0f * PI / 180.0f,
+        aspect, 0.1f, 500.0f);
+    const float fitScale = aspect < 1.0f
+        ? std::min(3.5f, 1.55f / aspect) : 1.0f;
+    const Vec3 target(0.0f, 5.0f, 0.0f);
+    const float distance = 60.0f * fitScale * worldDebugCameraZoom;
+    const float horizontal = std::cos(worldDebugCameraPitch) * distance;
+    const Vec3 eye(target.x + std::sin(worldDebugCameraYaw) * horizontal,
+        target.y + std::sin(worldDebugCameraPitch) * distance,
+        target.z + std::cos(worldDebugCameraYaw) * horizontal);
+    Mat4 viewProjection = debugProjection;
+    viewProjection.multiply(debugLookAt(eye, target));
+    worldDebugRenderer.draw(viewProjection);
 }
 
 void Engine::renderVoxelDebugScene() {
