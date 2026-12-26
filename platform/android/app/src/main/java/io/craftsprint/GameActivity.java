@@ -13,6 +13,7 @@ import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.opengl.GLSurfaceView;
 import android.os.Bundle;
+import android.os.Handler;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -57,6 +58,7 @@ public class GameActivity extends Activity {
     private native void    setDebugLabEnabled(boolean enabled);
     private native boolean selectDebugLab(int lab);
     private native void adjustDebugCamera(float yawDelta, float pitchDelta, float zoomDelta);
+    private native void moveDebugCamera(float rightDelta, float forwardDelta);
     private native boolean isVoxelDebugSceneReady();
     private native int     getDebugLabStatus(int lab);
     private native float   getDebugFps();
@@ -446,9 +448,18 @@ public class GameActivity extends Activity {
         private final Paint knobPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private float knobX;
         private float knobY;
-        private float lastX;
-        private float lastY;
+        private float directionX;
+        private float directionY;
         private boolean dragging;
+        private final Handler movementHandler = new Handler();
+        private final Runnable movementTick = new Runnable() {
+            @Override public void run() {
+                if (!dragging) return;
+                if (selectedDebugLab <= 1 && (Math.abs(directionX) > 0.04f || Math.abs(directionY) > 0.04f))
+                    moveDebugCamera(directionX * 0.10f, -directionY * 0.10f);
+                movementHandler.postDelayed(this, 16L);
+            }
+        };
 
         DebugJoystick(Context context) {
             super(context);
@@ -485,13 +496,12 @@ public class GameActivity extends Activity {
                 }
                 if (action == MotionEvent.ACTION_DOWN) {
                     dragging = true;
-                    lastX = dx;
-                    lastY = dy;
-                } else if (dragging) {
-                    adjustDebugCamera(-(dx - lastX) / radius * 0.075f,
-                        -(dy - lastY) / radius * 0.055f, 0f);
-                    lastX = dx;
-                    lastY = dy;
+                    movementHandler.removeCallbacks(movementTick);
+                    movementHandler.post(movementTick);
+                }
+                if (dragging) {
+                    directionX = dx / radius;
+                    directionY = dy / radius;
                 }
                 knobX = dx;
                 knobY = dy;
@@ -500,6 +510,9 @@ public class GameActivity extends Activity {
             }
             if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
                 dragging = false;
+                directionX = 0f;
+                directionY = 0f;
+                movementHandler.removeCallbacks(movementTick);
                 knobX = 0f;
                 knobY = 0f;
                 invalidate();
