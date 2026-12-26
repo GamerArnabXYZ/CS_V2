@@ -60,7 +60,7 @@ public class GameActivity extends Activity {
     private native void adjustDebugCamera(float yawDelta, float pitchDelta, float zoomDelta);
     private native void moveDebugCamera(float rightDelta, float forwardDelta);
     private native void moveWorldDebugPlayer(float rightAxis, float forwardAxis, float deltaSeconds);
-    private native void setWorldDebugModes(boolean fly, boolean sneak);
+    private native void setWorldDebugModes(boolean fly, boolean sneak, boolean sprint);
     private native void setWorldDebugVerticalInput(float axis);
     private native void jumpWorldDebugPlayer();
     private native boolean isVoxelDebugSceneReady();
@@ -84,6 +84,7 @@ public class GameActivity extends Activity {
     private LinearLayout worldDebugControls;
     private boolean worldDebugFlyEnabled = false;
     private boolean worldDebugSneakEnabled = false;
+    private boolean worldDebugSprintEnabled = false;
     private boolean       debugDetailsExpanded = false;
     private String        debugSelectedLabName = "VOXEL";
     private boolean       debugLaunch = false;
@@ -335,7 +336,8 @@ public class GameActivity extends Activity {
                 if (lab != 1) {
                     worldDebugFlyEnabled = false;
                     worldDebugSneakEnabled = false;
-                    setWorldDebugModes(false, false);
+                    worldDebugSprintEnabled = false;
+                    setWorldDebugModes(false, false, false);
                     setWorldDebugVerticalInput(0f);
                 }
                 if (worldDebugControls != null)
@@ -385,11 +387,13 @@ public class GameActivity extends Activity {
         Button jumpButton = makeDebugButton("JUMP", 9);
         Button flyButton = makeDebugButton("FLY: OFF", 9);
         Button sneakButton = makeDebugButton("SNEAK: OFF", 9);
+        Button sprintButton = makeDebugButton("SPRINT: OFF", 9);
         Button flyUpButton = makeDebugButton("FLY UP ▲", 9);
         Button flyDownButton = makeDebugButton("FLY DOWN ▼", 9);
         worldDebugControls.addView(jumpButton, new LinearLayout.LayoutParams(dp(100), dp(30)));
         worldDebugControls.addView(flyButton, new LinearLayout.LayoutParams(dp(100), dp(30)));
         worldDebugControls.addView(sneakButton, new LinearLayout.LayoutParams(dp(100), dp(30)));
+        worldDebugControls.addView(sprintButton, new LinearLayout.LayoutParams(dp(100), dp(30)));
         worldDebugControls.addView(flyUpButton, new LinearLayout.LayoutParams(dp(100), dp(30)));
         worldDebugControls.addView(flyDownButton, new LinearLayout.LayoutParams(dp(100), dp(30)));
         worldDebugControls.setVisibility(View.GONE);
@@ -408,7 +412,13 @@ public class GameActivity extends Activity {
             if (selectedDebugLab != 1) return;
             worldDebugSneakEnabled = !worldDebugSneakEnabled;
             sneakButton.setText(worldDebugSneakEnabled ? "SNEAK: ON" : "SNEAK: OFF");
-            setWorldDebugModes(worldDebugFlyEnabled, worldDebugSneakEnabled);
+            setWorldDebugModes(worldDebugFlyEnabled, worldDebugSneakEnabled, worldDebugSprintEnabled);
+        });
+        sprintButton.setOnClickListener(v -> {
+            if (selectedDebugLab != 1) return;
+            worldDebugSprintEnabled = !worldDebugSprintEnabled;
+            sprintButton.setText(worldDebugSprintEnabled ? "SPRINT: ON" : "SPRINT: OFF");
+            setWorldDebugModes(worldDebugFlyEnabled, worldDebugSneakEnabled, worldDebugSprintEnabled);
         });
         View.OnTouchListener flyVerticalListener = (view, event) -> {
             if (selectedDebugLab != 1 || !worldDebugFlyEnabled) {
@@ -439,7 +449,8 @@ public class GameActivity extends Activity {
         close.setOnClickListener(v -> {
             worldDebugFlyEnabled = false;
             worldDebugSneakEnabled = false;
-            setWorldDebugModes(false, false);
+            worldDebugSprintEnabled = false;
+            setWorldDebugModes(false, false, false);
             setWorldDebugVerticalInput(0f);
             setDebugLabEnabled(false);
             debugPanel.setVisibility(View.GONE);
