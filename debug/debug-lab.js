@@ -72,6 +72,7 @@
                   '<button id="cs-debug-jump" style="' + button + '">JUMP</button>' +
                   '<button id="cs-debug-fly" style="' + button + '">FLY: OFF</button>' +
                   '<button id="cs-debug-sneak" style="' + button + '">SNEAK: OFF</button>' +
+                  '<button id="cs-debug-sprint" style="' + button + '">SPRINT: OFF</button>' +
                 '</div>' +
                 '<div style="display:flex;gap:4px">' +
                   '<button id="cs-debug-fly-up" style="' + button + '">UP ▲</button>' +
@@ -96,9 +97,10 @@
         var worldControls = panel.querySelector('#cs-debug-world-controls');
         var flyEnabled = false;
         var sneakEnabled = false;
+        var sprintEnabled = false;
         function syncWorldModes() {
             if (typeof Module._debug_world_player_modes === 'function')
-                Module._debug_world_player_modes(flyEnabled ? 1 : 0, sneakEnabled ? 1 : 0);
+                Module._debug_world_player_modes(flyEnabled ? 1 : 0, sneakEnabled ? 1 : 0, sprintEnabled ? 1 : 0);
         }
         function stopFlyVertical() {
             if (typeof Module._debug_world_player_vertical === 'function')
@@ -118,10 +120,12 @@
                 if (index !== 1) {
                     flyEnabled = false;
                     sneakEnabled = false;
+                    sprintEnabled = false;
                     syncWorldModes();
                     stopFlyVertical();
                     panel.querySelector('#cs-debug-fly').textContent = 'FLY: OFF';
                     panel.querySelector('#cs-debug-sneak').textContent = 'SNEAK: OFF';
+                    panel.querySelector('#cs-debug-sprint').textContent = 'SPRINT: OFF';
                 }
                 worldControls.style.display = index === 1 ? 'flex' : 'none';
                 sceneName.textContent = 'SCENE: ' + name.toUpperCase();
@@ -240,6 +244,12 @@
             panel.querySelector('#cs-debug-sneak').textContent = sneakEnabled ? 'SNEAK: ON' : 'SNEAK: OFF';
             syncWorldModes();
         });
+        panel.querySelector('#cs-debug-sprint').addEventListener('click', function () {
+            if (selectedLab !== 1) return;
+            sprintEnabled = !sprintEnabled;
+            panel.querySelector('#cs-debug-sprint').textContent = sprintEnabled ? 'SPRINT: ON' : 'SPRINT: OFF';
+            syncWorldModes();
+        });
         function bindFlyVertical(id, axis) {
             var control = panel.querySelector(id);
             control.addEventListener('pointerdown', function (event) {
@@ -340,6 +350,7 @@
             if (typeof Module._debug_set_enabled === 'function') Module._debug_set_enabled(0);
             flyEnabled = false;
             sneakEnabled = false;
+            sprintEnabled = false;
             syncWorldModes();
             stopFlyVertical();
             window.clearInterval(statsTimer);
