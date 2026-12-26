@@ -183,6 +183,27 @@ Java_io_craftsprint_GameActivity_moveWorldDebugPlayer(JNIEnv*, jobject, jfloat r
     if (gEngine) gEngine->moveWorldDebugPlayer(rightAxis, forwardAxis, deltaSeconds);
 }
 
+JNIEXPORT void JNICALL
+Java_io_craftsprint_GameActivity_setWorldDebugModes(JNIEnv*, jobject, jboolean fly, jboolean sneak) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    if (gEngine) {
+        gEngine->setWorldDebugFly(fly == JNI_TRUE);
+        gEngine->setWorldDebugSneak(sneak == JNI_TRUE);
+    }
+}
+
+JNIEXPORT void JNICALL
+Java_io_craftsprint_GameActivity_setWorldDebugVerticalInput(JNIEnv*, jobject, jfloat axis) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    if (gEngine) gEngine->setWorldDebugVerticalInput(axis);
+}
+
+JNIEXPORT void JNICALL
+Java_io_craftsprint_GameActivity_jumpWorldDebugPlayer(JNIEnv*, jobject) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    if (gEngine) gEngine->jumpWorldDebugPlayer();
+}
+
 JNIEXPORT jboolean JNICALL
 Java_io_craftsprint_GameActivity_isVoxelDebugSceneReady(JNIEnv*, jobject) {
     std::lock_guard<std::mutex> lock(gEngineMutex);
@@ -551,6 +572,29 @@ EMSCRIPTEN_KEEPALIVE void debug_world_player_move(float rightAxis, float forward
     (void)rightAxis;
     (void)forwardAxis;
     (void)deltaSeconds;
+#endif
+}
+EMSCRIPTEN_KEEPALIVE void debug_world_player_modes(int flyEnabled, int sneakEnabled) {
+#if defined(CRAFTSPRINT_DEBUG_LAB)
+    if (emEngine) {
+        emEngine->setWorldDebugFly(flyEnabled != 0);
+        emEngine->setWorldDebugSneak(sneakEnabled != 0);
+    }
+#else
+    (void)flyEnabled;
+    (void)sneakEnabled;
+#endif
+}
+EMSCRIPTEN_KEEPALIVE void debug_world_player_vertical(float axis) {
+#if defined(CRAFTSPRINT_DEBUG_LAB)
+    if (emEngine) emEngine->setWorldDebugVerticalInput(axis);
+#else
+    (void)axis;
+#endif
+}
+EMSCRIPTEN_KEEPALIVE void debug_world_player_jump() {
+#if defined(CRAFTSPRINT_DEBUG_LAB)
+    if (emEngine) emEngine->jumpWorldDebugPlayer();
 #endif
 }
 EMSCRIPTEN_KEEPALIVE float debug_get_fps() {
