@@ -32,7 +32,7 @@ int main() {
     assert(BlockMaterialRegistry::texture(sand, BlockFace::EAST) == BlockTextureId::SAND);
 
     assert(BlockMaterialRegistry::definition(leaves).renderClass == BlockRenderClass::CUTOUT);
-    assert(BlockMaterialRegistry::texture(leaves, BlockFace::TOP) == BlockTextureId::NONE);
+    assert(BlockMaterialRegistry::texture(leaves, BlockFace::TOP) == BlockTextureId::OAK_LEAVES);
     assert(BlockMaterialRegistry::texture(grass, static_cast<BlockFace>(255)) == BlockTextureId::NONE);
     assert(BlockMaterialRegistry::definition(65535).renderClass == BlockRenderClass::INVISIBLE);
 
