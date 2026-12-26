@@ -71,6 +71,12 @@ static Mat4 debugOrthographic(float left, float right, float bottom, float top,
 }
 #endif
 
+Engine::~Engine() {
+#if defined(CRAFTSPRINT_DEBUG_LAB) && !defined(__EMSCRIPTEN__)
+    stopWorldDebugWorker();
+#endif
+}
+
 void Engine::setGraphicsQuality(int quality) {
     if (quality < 1) quality = 1;
     if (quality > 3) quality = 3;
@@ -884,27 +890,100 @@ bool Engine::meshWorldDebugChunk(const ChunkCoord& coord) {
     return false;
 }
 
+#if !defined(__EMSCRIPTEN__)
+void Engine::startWorldDebugWorker() {
+    if (worldDebugWorkerStarted) return;
+    worldDebugWorkerStop = false;
+    worldDebugWorkerSeed = debug.getWorldSeed();
+    worldDebugWorker = std::thread(&Engine::runWorldDebugWorker, this);
+    worldDebugWorkerStarted = true;
+}
+
+void Engine::stopWorldDebugWorker() {
+    {
+        std::lock_guard<std::mutex> lock(worldDebugWorkerMutex);
+        worldDebugWorkerStop = true;
+        worldDebugWorkerQueue.clear();
+    }
+    worldDebugWorkerCondition.notify_all();
+    if (worldDebugWorker.joinable()) worldDebugWorker.join();
+    worldDebugWorkerStarted = false;
+}
+
+void Engine::runWorldDebugWorker() {
+    for (;;) {
+        ChunkCoord coord;
+        {
+            std::unique_lock<std::mutex> lock(worldDebugWorkerMutex);
+            worldDebugWorkerCondition.wait(lock, [this]() {
+                return worldDebugWorkerStop ||
+                    (!worldDebugWorkerQueue.empty() && worldDebugCompletedQueue.size() < 4u);
+            });
+            if (worldDebugWorkerStop) return;
+            coord = worldDebugWorkerQueue.front();
+            worldDebugWorkerQueue.pop_front();
+        }
+
+        WorldDebugGenerationResult result(coord);
+        const ChunkGenerator generator(worldDebugWorkerSeed, 14, 10, 22, 3);
+        generator.generate(result.data);
+
+        {
+            std::lock_guard<std::mutex> lock(worldDebugWorkerMutex);
+            if (worldDebugWorkerStop) return;
+            worldDebugCompletedQueue.push_back(std::move(result));
+        }
+        worldDebugWorkerCondition.notify_all();
+    }
+}
+#endif
+
 void Engine::processWorldDebugStreaming() {
-    // Hard budget: at most one chunk generation/mesh upload per frame.
-    // Existing resident chunks remain visible while the next chunk streams in.
-    const ChunkGenerator generator(debug.getWorldSeed(), 14, 10, 22, 3);
-    if (!worldDebugGenerationQueue.empty()) {
-        const ChunkCoord coord = worldDebugGenerationQueue.front();
-        worldDebugGenerationQueue.pop_front();
+    // CPU terrain generation runs on one bounded worker where native threads exist.
+    // Mesh creation and every GPU operation remain on the render thread.
+#if !defined(__EMSCRIPTEN__)
+    startWorldDebugWorker();
+    {
+        std::lock_guard<std::mutex> lock(worldDebugWorkerMutex);
+        while (!worldDebugGenerationQueue.empty() && worldDebugWorkerQueue.size() < 4u) {
+            worldDebugWorkerQueue.push_back(worldDebugGenerationQueue.front());
+            worldDebugGenerationQueue.pop_front();
+        }
+    }
+    worldDebugWorkerCondition.notify_one();
+
+    bool generatedChunk = false;
+    WorldDebugGenerationResult completed{ChunkCoord()};
+    {
+        std::lock_guard<std::mutex> lock(worldDebugWorkerMutex);
+        if (!worldDebugCompletedQueue.empty()) {
+            completed = std::move(worldDebugCompletedQueue.front());
+            worldDebugCompletedQueue.pop_front();
+            generatedChunk = true;
+        }
+    }
+    worldDebugWorkerCondition.notify_one();
+
+    if (generatedChunk) {
+        const ChunkCoord coord = completed.data.position();
         const std::tuple<std::int32_t, std::int32_t, std::int32_t> key(coord.x, coord.y, coord.z);
-        std::map<std::tuple<std::int32_t, std::int32_t, std::int32_t>, WorldDebugChunkState>::iterator it = worldDebugChunks.find(key);
+        std::map<std::tuple<std::int32_t, std::int32_t, std::int32_t>, WorldDebugChunkState>::iterator it =
+            worldDebugChunks.find(key);
         if (it != worldDebugChunks.end() && !it->second.generated) {
-            generator.generate(it->second.data);
+            it->second.data = std::move(completed.data);
             it->second.generated = true;
             if (!meshWorldDebugChunk(coord)) worldDebugRemeshQueue.push_back(coord);
+
             const ChunkCoord adjacent[6] = {
                 ChunkCoord(coord.x - 1, coord.y, coord.z), ChunkCoord(coord.x + 1, coord.y, coord.z),
                 ChunkCoord(coord.x, coord.y - 1, coord.z), ChunkCoord(coord.x, coord.y + 1, coord.z),
                 ChunkCoord(coord.x, coord.y, coord.z - 1), ChunkCoord(coord.x, coord.y, coord.z + 1)
             };
             for (int n = 0; n < 6; ++n) {
-                const std::tuple<std::int32_t, std::int32_t, std::int32_t> nk(adjacent[n].x, adjacent[n].y, adjacent[n].z);
-                std::map<std::tuple<std::int32_t, std::int32_t, std::int32_t>, WorldDebugChunkState>::const_iterator ni = worldDebugChunks.find(nk);
+                const std::tuple<std::int32_t, std::int32_t, std::int32_t> nk(
+                    adjacent[n].x, adjacent[n].y, adjacent[n].z);
+                std::map<std::tuple<std::int32_t, std::int32_t, std::int32_t>, WorldDebugChunkState>::const_iterator ni =
+                    worldDebugChunks.find(nk);
                 if (ni != worldDebugChunks.end() && ni->second.generated && ni->second.meshed) {
                     bool alreadyQueued = false;
                     for (std::deque<ChunkCoord>::const_iterator q = worldDebugRemeshQueue.begin();
@@ -919,6 +998,26 @@ void Engine::processWorldDebugStreaming() {
         worldDebugRemeshQueue.pop_front();
         if (!meshWorldDebugChunk(coord)) worldDebugRemeshQueue.push_back(coord);
     }
+#else
+    // WebAssembly remains single-threaded without pthread/shared-memory deployment.
+    const ChunkGenerator generator(debug.getWorldSeed(), 14, 10, 22, 3);
+    if (!worldDebugGenerationQueue.empty()) {
+        const ChunkCoord coord = worldDebugGenerationQueue.front();
+        worldDebugGenerationQueue.pop_front();
+        const std::tuple<std::int32_t, std::int32_t, std::int32_t> key(coord.x, coord.y, coord.z);
+        std::map<std::tuple<std::int32_t, std::int32_t, std::int32_t>, WorldDebugChunkState>::iterator it =
+            worldDebugChunks.find(key);
+        if (it != worldDebugChunks.end() && !it->second.generated) {
+            generator.generate(it->second.data);
+            it->second.generated = true;
+            if (!meshWorldDebugChunk(coord)) worldDebugRemeshQueue.push_back(coord);
+        }
+    } else if (!worldDebugRemeshQueue.empty()) {
+        const ChunkCoord coord = worldDebugRemeshQueue.front();
+        worldDebugRemeshQueue.pop_front();
+        if (!meshWorldDebugChunk(coord)) worldDebugRemeshQueue.push_back(coord);
+    }
+#endif
     refreshWorldDebugStats();
 }
 

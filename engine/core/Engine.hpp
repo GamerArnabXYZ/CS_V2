@@ -12,6 +12,11 @@
 #include <map>
 #include <tuple>
 #include <deque>
+#if defined(CRAFTSPRINT_DEBUG_LAB) && !defined(__EMSCRIPTEN__)
+#include <thread>
+#include <mutex>
+#include <condition_variable>
+#endif
 #if defined(CRAFTSPRINT_DEBUG_LAB)
 #include "../world/BlockTextureLibrary.hpp"
 #endif
@@ -19,6 +24,10 @@
 
 class Engine {
 public:
+    Engine() = default;
+    ~Engine();
+    Engine(const Engine&) = delete;
+    Engine& operator=(const Engine&) = delete;
     void init(int width, int height);
     void surfaceCreated();
     void resize(int width, int height);
@@ -113,6 +122,20 @@ private:
     std::map<std::tuple<std::int32_t, std::int32_t, std::int32_t>, WorldDebugChunkState> worldDebugChunks;
     std::deque<ChunkCoord> worldDebugGenerationQueue;
     std::deque<ChunkCoord> worldDebugRemeshQueue;
+#if !defined(__EMSCRIPTEN__)
+    struct WorldDebugGenerationResult {
+        ChunkData data;
+        explicit WorldDebugGenerationResult(const ChunkCoord& coord) : data(coord) {}
+    };
+    std::thread worldDebugWorker;
+    std::mutex worldDebugWorkerMutex;
+    std::condition_variable worldDebugWorkerCondition;
+    std::deque<ChunkCoord> worldDebugWorkerQueue;
+    std::deque<WorldDebugGenerationResult> worldDebugCompletedQueue;
+    bool worldDebugWorkerStop = false;
+    bool worldDebugWorkerStarted = false;
+    std::uint32_t worldDebugWorkerSeed = 0;
+#endif
 #endif
     PlayerModelRuntime playerModel;
     Player   player;
@@ -143,6 +166,11 @@ private:
     void buildWorldDebugScene();
     void queueWorldDebugWindow();
     void processWorldDebugStreaming();
+#if !defined(__EMSCRIPTEN__)
+    void startWorldDebugWorker();
+    void stopWorldDebugWorker();
+    void runWorldDebugWorker();
+#endif
     bool meshWorldDebugChunk(const ChunkCoord& coord);
     void refreshWorldDebugStats();
     void renderWorldDebugScene();
