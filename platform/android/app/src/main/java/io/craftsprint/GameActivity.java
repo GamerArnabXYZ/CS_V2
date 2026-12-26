@@ -136,10 +136,11 @@ public class GameActivity extends Activity {
             private boolean freshRunStarted = false;
             public void onSurfaceCreated(GL10 gl, EGLConfig cfg) {
                 surfaceCreated();
-                if (debugLaunch) {
-                    setDebugLabEnabled(true);
-                    if (!debugTexturesLoaded) debugTexturesLoaded = loadBundledBlockTextures();
-                }
+                // The Debug APK also uses the shared PNG atlas for gameplay terrain,
+                // even when the hidden Debug Lab HUD was not explicitly opened.
+                if (BuildConfig.DEBUG && !debugTexturesLoaded)
+                    debugTexturesLoaded = loadBundledBlockTextures();
+                if (debugLaunch) setDebugLabEnabled(true);
                 loadBundledPlayerModel();
                 SharedPreferences prefs = getSharedPreferences("craftsprint", Context.MODE_PRIVATE);
                 setGraphicsQuality(prefs.getInt("gfx-quality", 3));
