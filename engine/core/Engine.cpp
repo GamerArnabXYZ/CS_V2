@@ -56,6 +56,19 @@ static Mat4 debugLookAt(const Vec3& eye, const Vec3& target) {
     view.m[14] = dotForward;
     return view;
 }
+
+static Mat4 debugOrthographic(float left, float right, float bottom, float top,
+                              float nearPlane, float farPlane) {
+    Mat4 projection;
+    projection.m[0] = 2.0f / (right - left);
+    projection.m[5] = 2.0f / (top - bottom);
+    projection.m[10] = -2.0f / (farPlane - nearPlane);
+    projection.m[12] = -(right + left) / (right - left);
+    projection.m[13] = -(top + bottom) / (top - bottom);
+    projection.m[14] = -(farPlane + nearPlane) / (farPlane - nearPlane);
+    projection.m[15] = 1.0f;
+    return projection;
+}
 #endif
 
 void Engine::setGraphicsQuality(int quality) {
@@ -735,12 +748,16 @@ void Engine::renderWorldDebugScene() {
         static_cast<std::uint32_t>(worldDebugBatches.size()), worldDebugMemoryKb);
     renderer.clear(Vec3(0.36f, 0.58f, 0.80f));
     const float aspect = static_cast<float>(screenW) / static_cast<float>(screenH);
-    const Mat4 debugProjection = Mat4::perspective(55.0f * PI / 180.0f,
-        aspect, 0.1f, 500.0f);
+    // Orthographic projection keeps block proportions stable while orbiting.
+    // This removes strong near/far perspective distortion in the terrain preview.
     const float fitScale = aspect < 1.0f
         ? std::min(3.5f, 1.55f / aspect) : 1.0f;
     const Vec3 target(8.0f, 12.0f, 8.0f);
     const float distance = 76.0f * fitScale * worldDebugCameraZoom;
+    const float halfHeight = distance * std::tan(27.5f * PI / 180.0f);
+    const float halfWidth = halfHeight * aspect;
+    const Mat4 debugProjection = debugOrthographic(
+        -halfWidth, halfWidth, -halfHeight, halfHeight, 0.1f, 500.0f);
     const float horizontal = std::cos(worldDebugCameraPitch) * distance;
     const Vec3 eye(target.x + std::sin(worldDebugCameraYaw) * horizontal,
         target.y + std::sin(worldDebugCameraPitch) * distance,
