@@ -333,13 +333,7 @@ public class GameActivity extends Activity {
                 int lab = item.getItemId();
                 if (!selectDebugLab(lab)) return false;
                 selectedDebugLab = lab;
-                if (lab != 1) {
-                    worldDebugFlyEnabled = false;
-                    worldDebugSneakEnabled = false;
-                    worldDebugSprintEnabled = false;
-                    setWorldDebugModes(false, false, false);
-                    setWorldDebugVerticalInput(0f);
-                }
+                if (lab != 1) setWorldDebugVerticalInput(0f);
                 if (worldDebugControls != null)
                     worldDebugControls.setVisibility(lab == 1 ? View.VISIBLE : View.GONE);
                 debugSelectedLabName = names[lab].replace(" Lab", "").toUpperCase(java.util.Locale.US);
