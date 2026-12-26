@@ -437,6 +437,10 @@ public class GameActivity extends Activity {
         debugPanel.addView(debugJoystick, joystickParams);
 
         close.setOnClickListener(v -> {
+            worldDebugFlyEnabled = false;
+            worldDebugSneakEnabled = false;
+            setWorldDebugModes(false, false);
+            setWorldDebugVerticalInput(0f);
             setDebugLabEnabled(false);
             debugPanel.setVisibility(View.GONE);
             debugPanel.setOnTouchListener(null);
