@@ -13,6 +13,7 @@ import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.opengl.GLSurfaceView;
 import android.os.Bundle;
+import android.os.Handler;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -57,6 +58,7 @@ public class GameActivity extends Activity {
     private native void    setDebugLabEnabled(boolean enabled);
     private native boolean selectDebugLab(int lab);
     private native void adjustDebugCamera(float yawDelta, float pitchDelta, float zoomDelta);
+    private native void moveDebugCamera(float rightDelta, float forwardDelta);
     private native boolean isVoxelDebugSceneReady();
     private native int     getDebugLabStatus(int lab);
     private native float   getDebugFps();
@@ -325,12 +327,12 @@ public class GameActivity extends Activity {
                 selectedDebugLab = lab;
                 debugSelectedLabName = names[lab].replace(" Lab", "").toUpperCase(java.util.Locale.US);
                 labPicker.setText(names[lab].toUpperCase(java.util.Locale.US) + "  ▾");
-                debugSelectionTv.setText(states[lab] + (lab == 0 ? " · scene active" : " · placeholder"));
-                debugHintTv.setText(lab == 0
-                    ? "WORLD\nChunks: " + getDebugActiveChunks() + "\nFaces: " + getDebugVisibleFaces() + "\nMesh: " + getDebugMemoryKb() + " KB"
+                debugSelectionTv.setText(states[lab] + (lab <= 1 ? " · scene active" : " · placeholder"));
+                debugHintTv.setText(lab <= 1
+                    ? names[lab].toUpperCase(java.util.Locale.US) + "\nChunks: " + getDebugActiveChunks() + "\nFaces: " + getDebugVisibleFaces() + "\nMesh: " + getDebugMemoryKb() + " KB"
                     : "WORLD\n" + names[lab].toUpperCase(java.util.Locale.US) + "\nNo visual test scene implemented yet.");
                 if (debugJoystick != null)
-                    debugJoystick.setVisibility(lab == 0 ? View.VISIBLE : View.GONE);
+                    debugJoystick.setVisibility(lab <= 1 ? View.VISIBLE : View.GONE);
                 return true;
             });
             menu.show();
@@ -357,12 +359,12 @@ public class GameActivity extends Activity {
         cameraCard.addView(zoomIn, new LinearLayout.LayoutParams(dp(92), dp(34)));
         cameraCard.addView(zoomOut, new LinearLayout.LayoutParams(dp(92), dp(34)));
         zoomIn.setOnClickListener(v -> { if (selectedDebugLab <= 1) adjustDebugCamera(0f, 0f, -0.12f); });
-        zoomOut.setOnClickListener(v -> { if (selectedDebugLab == 0) adjustDebugCamera(0f, 0f, 0.12f); });
+        zoomOut.setOnClickListener(v -> { if (selectedDebugLab <= 1) adjustDebugCamera(0f, 0f, 0.12f); });
         FrameLayout.LayoutParams cameraParams = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.RIGHT);
         cameraParams.setMargins(0, 0, dp(8), dp(12));
         debugPanel.addView(cameraCard, cameraParams);
 
-        // Analog orbit joystick is available in Voxel Lab only.
+        // Directional camera/player movement joystick is shared by both voxel labs.
         debugJoystick = new DebugJoystick(this);
         FrameLayout.LayoutParams joystickParams = new FrameLayout.LayoutParams(
             dp(112), dp(112), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
@@ -446,9 +448,18 @@ public class GameActivity extends Activity {
         private final Paint knobPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private float knobX;
         private float knobY;
-        private float lastX;
-        private float lastY;
+        private float directionX;
+        private float directionY;
         private boolean dragging;
+        private final Handler movementHandler = new Handler();
+        private final Runnable movementTick = new Runnable() {
+            @Override public void run() {
+                if (!dragging) return;
+                if (selectedDebugLab <= 1 && (Math.abs(directionX) > 0.04f || Math.abs(directionY) > 0.04f))
+                    moveDebugCamera(directionX * 0.10f, -directionY * 0.10f);
+                movementHandler.postDelayed(this, 16L);
+            }
+        };
 
         DebugJoystick(Context context) {
             super(context);
@@ -485,13 +496,12 @@ public class GameActivity extends Activity {
                 }
                 if (action == MotionEvent.ACTION_DOWN) {
                     dragging = true;
-                    lastX = dx;
-                    lastY = dy;
-                } else if (dragging) {
-                    adjustDebugCamera(-(dx - lastX) / radius * 0.075f,
-                        -(dy - lastY) / radius * 0.055f, 0f);
-                    lastX = dx;
-                    lastY = dy;
+                    movementHandler.removeCallbacks(movementTick);
+                    movementHandler.post(movementTick);
+                }
+                if (dragging) {
+                    directionX = dx / radius;
+                    directionY = dy / radius;
                 }
                 knobX = dx;
                 knobY = dy;
@@ -500,6 +510,9 @@ public class GameActivity extends Activity {
             }
             if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
                 dragging = false;
+                directionX = 0f;
+                directionY = 0f;
+                movementHandler.removeCallbacks(movementTick);
                 knobX = 0f;
                 knobY = 0f;
                 invalidate();
@@ -588,7 +601,7 @@ public class GameActivity extends Activity {
         if (debugLaunch && debugInfoTv != null) {
             debugInfoTv.setText(String.format(java.util.Locale.US, "FPS: %.1f   Frame: %.2f ms\nChunks: %d   Faces: %d\nBatches: %d   Mesh: %d KB", getDebugFps(), getDebugFrameTimeMs(), getDebugActiveChunks(), getDebugVisibleFaces(), getDebugDrawCalls(), getDebugMemoryKb()));
             if (debugCompactTv != null) debugCompactTv.setText("CRAFTSPRINT // DEBUG");
-            if (debugHintTv != null && selectedDebugLab == 0) debugHintTv.setText(String.format(java.util.Locale.US, "WORLD\nChunks: %d\nFaces: %d\nMesh: %d KB", getDebugActiveChunks(), getDebugVisibleFaces(), getDebugMemoryKb()));
+            if (debugHintTv != null && selectedDebugLab <= 1) debugHintTv.setText(String.format(java.util.Locale.US, "%s\nChunks: %d\nFaces: %d\nMesh: %d KB", selectedDebugLab == 0 ? "VOXEL LAB" : "WORLD LAB", getDebugActiveChunks(), getDebugVisibleFaces(), getDebugMemoryKb()));
             if (selectedDebugLab == 0) {
                 boolean ready = isVoxelDebugSceneReady();
                 if (!debugSceneStatusInitialized || ready != lastDebugSceneReady) refreshDebugHint();

@@ -56,6 +56,19 @@ static Mat4 debugLookAt(const Vec3& eye, const Vec3& target) {
     view.m[14] = dotForward;
     return view;
 }
+
+static Mat4 debugOrthographic(float left, float right, float bottom, float top,
+                              float nearPlane, float farPlane) {
+    Mat4 projection;
+    projection.m[0] = 2.0f / (right - left);
+    projection.m[5] = 2.0f / (top - bottom);
+    projection.m[10] = -2.0f / (farPlane - nearPlane);
+    projection.m[12] = -(right + left) / (right - left);
+    projection.m[13] = -(top + bottom) / (top - bottom);
+    projection.m[14] = -(farPlane + nearPlane) / (farPlane - nearPlane);
+    projection.m[15] = 1.0f;
+    return projection;
+}
 #endif
 
 void Engine::setGraphicsQuality(int quality) {
@@ -209,18 +222,9 @@ void Engine::update(float dt) {
     // Debug Lab is a separate test mode: discard gameplay input and freeze the run.
     if (debug.isEnabled()) {
         InputManager::instance().popAction();
-        if (debug.selectedLab() == DebugLabId::WORLD && worldDebugSceneReady) {
-            worldDebugStreamAccumulator += dt;
-            // Advance one chunk at a time; the 3x3x2 resident window stays bounded.
-            if (worldDebugStreamAccumulator >= 2.0f) {
-                worldDebugStreamAccumulator -= 2.0f;
-                if (worldDebugCenterChunkZ < std::numeric_limits<std::int32_t>::max() - 2)
-                    ++worldDebugCenterChunkZ;
-                buildWorldDebugScene();
-                // upload() swaps GPU buffers only after every replacement batch succeeds.
-                worldDebugRenderer.upload(worldDebugBatches);
-            }
-        }
+        // World Lab is a stationary terrain inspection scene. It does not
+        // auto-replace chunks on a timer; player-following streaming belongs
+        // to the live gameplay world and is driven by the player's chunk.
         return;
     }
 #endif
@@ -674,14 +678,42 @@ void Engine::adjustDebugCamera(float yawDelta, float pitchDelta, float zoomDelta
     }
 }
 
+void Engine::moveDebugCamera(float rightDelta, float forwardDelta) {
+    if (!debug.isEnabled() || !std::isfinite(rightDelta) || !std::isfinite(forwardDelta)) return;
+    float* panX = 0;
+    float* panZ = 0;
+    float yaw = 0.0f;
+    if (debug.selectedLab() == DebugLabId::VOXEL) {
+        panX = &voxelDebugCameraPanX;
+        panZ = &voxelDebugCameraPanZ;
+        yaw = voxelDebugCameraYaw;
+    } else if (debug.selectedLab() == DebugLabId::WORLD) {
+        panX = &worldDebugCameraPanX;
+        panZ = &worldDebugCameraPanZ;
+        yaw = worldDebugCameraYaw;
+    } else {
+        return;
+    }
+    // Movement is camera-relative: right follows the camera's local X axis,
+    // forward follows its horizontal viewing direction. It never changes yaw/pitch.
+    const float worldRightX = std::cos(yaw);
+    const float worldRightZ = -std::sin(yaw);
+    const float worldForwardX = -std::sin(yaw);
+    const float worldForwardZ = -std::cos(yaw);
+    const float worldDeltaX = worldRightX * rightDelta + worldForwardX * forwardDelta;
+    const float worldDeltaZ = worldRightZ * rightDelta + worldForwardZ * forwardDelta;
+    *panX = std::max(-48.0f, std::min(48.0f, *panX + worldDeltaX));
+    *panZ = std::max(-48.0f, std::min(48.0f, *panZ + worldDeltaZ));
+}
+
 void Engine::buildWorldDebugScene() {
     worldDebugBatches.clear();
     std::vector<ChunkData> chunks;
     chunks.reserve(18);
 
-    // A bounded 3x3 horizontal window with two vertical layers. The center
-    // chunk advances continuously, so old chunks are discarded and new
-    // deterministic coordinates are generated without growing memory.
+    // A fixed 3x3 horizontal inspection window with two vertical layers.
+    // World Lab is camera-orbit driven; it does not simulate player travel or
+    // replace chunks on a timer. Live gameplay streams around the actual player.
     for (int y = 0; y <= 1; ++y) {
         for (int z = -1; z <= 1; ++z) {
             for (int x = -1; x <= 1; ++x) {
@@ -744,12 +776,17 @@ void Engine::renderWorldDebugScene() {
         static_cast<std::uint32_t>(worldDebugBatches.size()), worldDebugMemoryKb);
     renderer.clear(Vec3(0.36f, 0.58f, 0.80f));
     const float aspect = static_cast<float>(screenW) / static_cast<float>(screenH);
-    const Mat4 debugProjection = Mat4::perspective(55.0f * PI / 180.0f,
-        aspect, 0.1f, 500.0f);
+    // Orthographic projection keeps block proportions stable while orbiting.
+    // This removes strong near/far perspective distortion in the terrain preview.
     const float fitScale = aspect < 1.0f
         ? std::min(3.5f, 1.55f / aspect) : 1.0f;
-    const Vec3 target(8.0f, 12.0f, 8.0f);
+    const Vec3 target(8.0f + worldDebugCameraPanX, 12.0f,
+        8.0f + worldDebugCameraPanZ);
     const float distance = 76.0f * fitScale * worldDebugCameraZoom;
+    const float halfHeight = distance * std::tan(27.5f * PI / 180.0f);
+    const float halfWidth = halfHeight * aspect;
+    const Mat4 debugProjection = debugOrthographic(
+        -halfWidth, halfWidth, -halfHeight, halfHeight, 0.1f, 500.0f);
     const float horizontal = std::cos(worldDebugCameraPitch) * distance;
     const Vec3 eye(target.x + std::sin(worldDebugCameraYaw) * horizontal,
         target.y + std::sin(worldDebugCameraPitch) * distance,
@@ -774,13 +811,28 @@ void Engine::renderVoxelDebugScene() {
     renderer.clear(Vec3(0.36f, 0.58f, 0.80f));
 
     const float aspect = static_cast<float>(screenW) / static_cast<float>(screenH);
-    const Mat4 debugProjection = Mat4::perspective(55.0f * PI / 180.0f,
-        aspect, 0.1f, 400.0f); // Covers portrait fit distance at maximum debug zoom.
+    Mat4 debugProjection;
+#if defined(__ANDROID__)
+    // Android Voxel Lab uses orthographic projection to prevent the strong
+    // near/far perspective stretch that produced the floating 4D/5D impression.
+    // Web keeps its already-correct perspective presentation unchanged.
+    const float androidFitScale = aspect < 1.0f
+        ? std::min(3.5f, 1.4f / aspect) : 1.0f;
+    const float androidDistance = 38.4f * androidFitScale * voxelDebugCameraZoom;
+    const float androidHalfHeight = androidDistance * std::tan(27.5f * PI / 180.0f);
+    const float androidHalfWidth = androidHalfHeight * aspect;
+    debugProjection = debugOrthographic(-androidHalfWidth, androidHalfWidth,
+        -androidHalfHeight, androidHalfHeight, 0.1f, 400.0f);
+#else
+    debugProjection = Mat4::perspective(55.0f * PI / 180.0f,
+        aspect, 0.1f, 400.0f); // Preserve the Web Voxel Lab camera exactly.
+#endif
     // Portrait phones need a wider camera distance to keep the full 32×32
     // test terrain visible instead of cropping the outer chunks.
     const float fitScale = aspect < 1.0f
         ? std::min(3.5f, 1.4f / aspect) : 1.0f;
-    const Vec3 target(16.0f, 5.0f, 16.0f);
+    const Vec3 target(16.0f + voxelDebugCameraPanX, 5.0f,
+        16.0f + voxelDebugCameraPanZ);
     const float distance = 38.4f * fitScale * voxelDebugCameraZoom;
     const float horizontal = std::cos(voxelDebugCameraPitch) * distance;
     const Vec3 eye(target.x + std::sin(voxelDebugCameraYaw) * horizontal,

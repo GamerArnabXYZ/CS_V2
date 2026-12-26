@@ -170,6 +170,12 @@ Java_io_craftsprint_GameActivity_adjustDebugCamera(JNIEnv*, jobject, jfloat yawD
     if (gEngine) gEngine->adjustDebugCamera(yawDelta, pitchDelta, zoomDelta);
 }
 
+JNIEXPORT void JNICALL
+Java_io_craftsprint_GameActivity_moveDebugCamera(JNIEnv*, jobject, jfloat rightDelta, jfloat forwardDelta) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    if (gEngine) gEngine->moveDebugCamera(rightDelta, forwardDelta);
+}
+
 JNIEXPORT jboolean JNICALL
 Java_io_craftsprint_GameActivity_isVoxelDebugSceneReady(JNIEnv*, jobject) {
     std::lock_guard<std::mutex> lock(gEngineMutex);
@@ -521,6 +527,14 @@ EMSCRIPTEN_KEEPALIVE void debug_camera_adjust(float yawDelta, float pitchDelta, 
     (void)yawDelta;
     (void)pitchDelta;
     (void)zoomDelta;
+#endif
+}
+EMSCRIPTEN_KEEPALIVE void debug_camera_move(float rightDelta, float forwardDelta) {
+#if defined(CRAFTSPRINT_DEBUG_LAB)
+    if (emEngine) emEngine->moveDebugCamera(rightDelta, forwardDelta);
+#else
+    (void)rightDelta;
+    (void)forwardDelta;
 #endif
 }
 EMSCRIPTEN_KEEPALIVE float debug_get_fps() {
