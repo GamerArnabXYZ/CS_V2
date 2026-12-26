@@ -340,7 +340,7 @@ public class GameActivity extends Activity {
                 labPicker.setText(names[lab].toUpperCase(java.util.Locale.US) + "  ▾");
                 debugSelectionTv.setText(states[lab] + (lab <= 1 ? " · scene active" : " · placeholder"));
                 debugHintTv.setText(lab == 1
-                    ? "WORLD LAB\nFirst-person walk\nJoystick: Move · Drag: Look"
+                    ? "WORLD LAB\nJoystick: Move · Drag: Look\nJump · Fly · Sneak · Sprint"
                     : lab == 0
                         ? "VOXEL LAB\nChunks: " + getDebugActiveChunks() + "\nFaces: " + getDebugVisibleFaces() + "\nMesh: " + getDebugMemoryKb() + " KB"
                         : "WORLD\n" + names[lab].toUpperCase(java.util.Locale.US) + "\nNo visual test scene implemented yet.");
