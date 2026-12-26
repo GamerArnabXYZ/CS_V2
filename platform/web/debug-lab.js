@@ -244,6 +244,7 @@
             var control = panel.querySelector(id);
             control.addEventListener('pointerdown', function (event) {
                 event.preventDefault();
+                if (control.setPointerCapture) control.setPointerCapture(event.pointerId);
                 if (selectedLab === 1 && flyEnabled &&
                     typeof Module._debug_world_player_vertical === 'function')
                     Module._debug_world_player_vertical(axis);
