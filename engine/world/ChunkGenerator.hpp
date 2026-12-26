@@ -19,6 +19,7 @@ public:
                                  std::int32_t worldZ) const;
 
 private:
+    std::uint32_t worldSeed;
     TerrainGenerator terrain;
     std::int32_t surfaceDirtDepth;
 };

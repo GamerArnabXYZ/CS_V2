@@ -200,6 +200,18 @@ void Engine::update(float dt) {
     // Debug Lab is a separate test mode: discard gameplay input and freeze the run.
     if (debug.isEnabled()) {
         InputManager::instance().popAction();
+        if (debug.selectedLab() == DebugLabId::WORLD && worldDebugSceneReady) {
+            worldDebugStreamAccumulator += dt;
+            // Advance one chunk at a time; the 3x3x2 resident window stays bounded.
+            if (worldDebugStreamAccumulator >= 2.0f) {
+                worldDebugStreamAccumulator -= 2.0f;
+                if (worldDebugCenterChunkZ < std::numeric_limits<std::int32_t>::max() - 2)
+                    ++worldDebugCenterChunkZ;
+                buildWorldDebugScene();
+                // upload() swaps GPU buffers only after every replacement batch succeeds.
+                worldDebugRenderer.upload(worldDebugBatches);
+            }
+        }
         return;
     }
 #endif
@@ -572,33 +584,50 @@ void Engine::adjustDebugCamera(float yawDelta, float pitchDelta, float zoomDelta
 void Engine::buildWorldDebugScene() {
     worldDebugBatches.clear();
     std::vector<ChunkData> chunks;
-    chunks.reserve(9);
-    for (int z = -1; z <= 1; ++z)
-        for (int x = -1; x <= 1; ++x)
-            chunks.push_back(ChunkData(ChunkCoord(x, 0, z)));
+    chunks.reserve(18);
 
-    const ChunkGenerator generator(debug.getWorldSeed(), 8, 4, 28, 3);
+    // A bounded 3x3 horizontal window with two vertical layers. The center
+    // chunk advances continuously, so old chunks are discarded and new
+    // deterministic coordinates are generated without growing memory.
+    for (int y = 0; y <= 1; ++y) {
+        for (int z = -1; z <= 1; ++z) {
+            for (int x = -1; x <= 1; ++x) {
+                chunks.push_back(ChunkData(ChunkCoord(
+                    x, y, worldDebugCenterChunkZ + z)));
+            }
+        }
+    }
+
+    // Higher amplitude and a tighter feature scale create visible hill and
+    // mountain profiles while remaining within the two resident vertical layers.
+    const ChunkGenerator generator(debug.getWorldSeed(), 14, 10, 22, 3);
     for (std::size_t i = 0; i < chunks.size(); ++i) generator.generate(chunks[i]);
 
     worldDebugFaceCount = 0;
     for (std::size_t i = 0; i < chunks.size(); ++i) {
-        const int cx = chunks[i].position().x;
-        const int cz = chunks[i].position().z;
+        const ChunkCoord& current = chunks[i].position();
         ChunkNeighbors neighbors;
         for (std::size_t n = 0; n < chunks.size(); ++n) {
-            if (chunks[n].position().x == cx - 1 && chunks[n].position().z == cz) neighbors.west = &chunks[n];
-            if (chunks[n].position().x == cx + 1 && chunks[n].position().z == cz) neighbors.east = &chunks[n];
-            if (chunks[n].position().z == cz - 1 && chunks[n].position().x == cx) neighbors.north = &chunks[n];
-            if (chunks[n].position().z == cz + 1 && chunks[n].position().x == cx) neighbors.south = &chunks[n];
+            const ChunkCoord& other = chunks[n].position();
+            if (other.x == current.x - 1 && other.y == current.y && other.z == current.z) neighbors.west = &chunks[n];
+            if (other.x == current.x + 1 && other.y == current.y && other.z == current.z) neighbors.east = &chunks[n];
+            if (other.y == current.y - 1 && other.x == current.x && other.z == current.z) neighbors.bottom = &chunks[n];
+            if (other.y == current.y + 1 && other.x == current.x && other.z == current.z) neighbors.top = &chunks[n];
+            if (other.z == current.z - 1 && other.x == current.x && other.y == current.y) neighbors.north = &chunks[n];
+            if (other.z == current.z + 1 && other.x == current.x && other.y == current.y) neighbors.south = &chunks[n];
         }
+
         ChunkMesh mesh = ChunkMesher::build(chunks[i], neighbors);
         worldDebugFaceCount += mesh.faceCount();
         std::vector<VoxelMeshBatch> batches = VoxelMeshBuilder::build(mesh);
-        const float offsetX = static_cast<float>(cx * ChunkData::WIDTH);
-        const float offsetZ = static_cast<float>(cz * ChunkData::DEPTH);
+        const float offsetX = static_cast<float>(current.x * ChunkData::WIDTH);
+        const float offsetY = static_cast<float>(current.y * ChunkData::HEIGHT);
+        const float offsetZ = static_cast<float>(
+            (current.z - worldDebugCenterChunkZ) * ChunkData::DEPTH);
         for (std::size_t b = 0; b < batches.size(); ++b) {
             for (std::size_t v = 0; v < batches[b].vertices.size(); ++v) {
                 batches[b].vertices[v].x += offsetX;
+                batches[b].vertices[v].y += offsetY;
                 batches[b].vertices[v].z += offsetZ;
             }
             worldDebugBatches.push_back(std::move(batches[b]));
@@ -612,12 +641,13 @@ void Engine::buildWorldDebugScene() {
         bytes += worldDebugBatches[i].indices.size() * sizeof(std::uint16_t);
     }
     const std::size_t kb = (bytes + 1023u) / 1024u;
-    worldDebugMemoryKb = static_cast<std::uint32_t>(std::min<std::size_t>(kb, std::numeric_limits<std::uint32_t>::max()));
+    worldDebugMemoryKb = static_cast<std::uint32_t>(
+        std::min<std::size_t>(kb, std::numeric_limits<std::uint32_t>::max()));
 }
 
 void Engine::renderWorldDebugScene() {
     if (!worldDebugSceneReady || screenW <= 0 || screenH <= 0) return;
-    debug.setWorldStats(9u, static_cast<std::uint32_t>(worldDebugFaceCount),
+    debug.setWorldStats(18u, static_cast<std::uint32_t>(worldDebugFaceCount),
         static_cast<std::uint32_t>(worldDebugBatches.size()), worldDebugMemoryKb);
     renderer.clear(Vec3(0.36f, 0.58f, 0.80f));
     const float aspect = static_cast<float>(screenW) / static_cast<float>(screenH);
@@ -625,8 +655,8 @@ void Engine::renderWorldDebugScene() {
         aspect, 0.1f, 500.0f);
     const float fitScale = aspect < 1.0f
         ? std::min(3.5f, 1.55f / aspect) : 1.0f;
-    const Vec3 target(0.0f, 5.0f, 0.0f);
-    const float distance = 60.0f * fitScale * worldDebugCameraZoom;
+    const Vec3 target(8.0f, 12.0f, 8.0f);
+    const float distance = 76.0f * fitScale * worldDebugCameraZoom;
     const float horizontal = std::cos(worldDebugCameraPitch) * distance;
     const Vec3 eye(target.x + std::sin(worldDebugCameraYaw) * horizontal,
         target.y + std::sin(worldDebugCameraPitch) * distance,

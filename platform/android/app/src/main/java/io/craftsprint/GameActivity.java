@@ -5,6 +5,8 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.BitmapDrawable;
@@ -72,6 +74,7 @@ public class GameActivity extends Activity {
     private TextView      finalScoreTv, highScoreTv, deathMsgTv;
     private FrameLayout   debugPanel;
     private TextView      debugInfoTv, debugSelectionTv, debugHintTv, debugCompactTv;
+    private DebugJoystick debugJoystick;
     private boolean       debugDetailsExpanded = false;
     private String        debugSelectedLabName = "VOXEL";
     private boolean       debugLaunch = false;
@@ -325,6 +328,8 @@ public class GameActivity extends Activity {
                 debugHintTv.setText(lab == 0
                     ? "WORLD\nChunks: " + getDebugActiveChunks() + "\nFaces: " + getDebugVisibleFaces() + "\nMesh: " + getDebugMemoryKb() + " KB"
                     : "WORLD\n" + names[lab].toUpperCase(java.util.Locale.US) + "\nNo visual test scene implemented yet.");
+                if (debugJoystick != null)
+                    debugJoystick.setVisibility(lab == 0 ? View.VISIBLE : View.GONE);
                 return true;
             });
             menu.show();
@@ -355,6 +360,13 @@ public class GameActivity extends Activity {
         FrameLayout.LayoutParams cameraParams = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.RIGHT);
         cameraParams.setMargins(0, 0, dp(8), dp(12));
         debugPanel.addView(cameraCard, cameraParams);
+
+        // Analog orbit joystick is available in Voxel Lab only.
+        debugJoystick = new DebugJoystick(this);
+        FrameLayout.LayoutParams joystickParams = new FrameLayout.LayoutParams(
+            dp(112), dp(112), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        joystickParams.bottomMargin = dp(12);
+        debugPanel.addView(debugJoystick, joystickParams);
 
         close.setOnClickListener(v -> {
             setDebugLabEnabled(false);
@@ -425,6 +437,75 @@ public class GameActivity extends Activity {
                 return true;
             }
         });
+    }
+
+    private final class DebugJoystick extends View {
+        private final Paint basePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint ringPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint knobPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private float knobX;
+        private float knobY;
+        private float lastX;
+        private float lastY;
+        private boolean dragging;
+
+        DebugJoystick(Context context) {
+            super(context);
+            basePaint.setColor(Color.argb(105, 12, 20, 15));
+            ringPaint.setColor(Color.argb(210, 190, 215, 175));
+            ringPaint.setStyle(Paint.Style.STROKE);
+            ringPaint.setStrokeWidth(dp(2));
+            knobPaint.setColor(Color.argb(225, 205, 225, 185));
+            setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float cx = getWidth() * 0.5f;
+            float cy = getHeight() * 0.5f;
+            float radius = Math.min(getWidth(), getHeight()) * 0.43f;
+            canvas.drawCircle(cx, cy, radius, basePaint);
+            canvas.drawCircle(cx, cy, radius, ringPaint);
+            canvas.drawCircle(cx + knobX, cy + knobY, radius * 0.34f, knobPaint);
+        }
+
+        @Override public boolean onTouchEvent(MotionEvent event) {
+            int action = event.getActionMasked();
+            float cx = getWidth() * 0.5f;
+            float cy = getHeight() * 0.5f;
+            float radius = Math.min(getWidth(), getHeight()) * 0.30f;
+            if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) {
+                float dx = event.getX() - cx;
+                float dy = event.getY() - cy;
+                float length = (float) Math.sqrt(dx * dx + dy * dy);
+                if (length > radius && length > 0f) {
+                    dx *= radius / length;
+                    dy *= radius / length;
+                }
+                if (action == MotionEvent.ACTION_DOWN) {
+                    dragging = true;
+                    lastX = dx;
+                    lastY = dy;
+                } else if (dragging) {
+                    adjustDebugCamera(-(dx - lastX) / radius * 0.075f,
+                        -(dy - lastY) / radius * 0.055f, 0f);
+                    lastX = dx;
+                    lastY = dy;
+                }
+                knobX = dx;
+                knobY = dy;
+                invalidate();
+                return true;
+            }
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                dragging = false;
+                knobX = 0f;
+                knobY = 0f;
+                invalidate();
+                return true;
+            }
+            return true;
+        }
     }
 
     private float densityScale() {
