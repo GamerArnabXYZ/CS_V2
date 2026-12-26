@@ -3,6 +3,7 @@
 
 #include <GLES2/gl2.h>
 #include <cstddef>
+#include <cstdint>
 #include <vector>
 #include "../math/Math.hpp"
 #include "../world/VoxelMeshBuilder.hpp"
@@ -14,6 +15,9 @@ public:
     VoxelChunkRenderer();
     bool initialize();
     bool upload(const std::vector<VoxelMeshBatch>& batches);
+    bool uploadChunk(std::int32_t x, std::int32_t y, std::int32_t z, const std::vector<VoxelMeshBatch>& batches);
+    void removeChunk(std::int32_t x, std::int32_t y, std::int32_t z);
+    void clearChunks();
     bool uploadTextureAtlas(const unsigned char* rgba, unsigned int width, unsigned int height);
     bool hasTextureAtlas() const { return textureAtlas != 0; }
     void draw(const Mat4& viewProjection, const Mat4& model) const;
@@ -33,6 +37,11 @@ private:
         std::size_t faces;
         GpuBatch() : vertexBuffer(0), indexBuffer(0), indexCount(0), faces(0) {}
     };
+    struct GpuChunk {
+        std::int32_t x, y, z;
+        std::vector<GpuBatch> batches;
+        GpuChunk() : x(0), y(0), z(0) {}
+    };
 
     GLuint program;
     GLuint textureAtlas;
@@ -44,6 +53,7 @@ private:
     GLint atlasSamplerUniform;
     GLint mvpUniform;
     std::vector<GpuBatch> gpuBatches;
+    std::vector<GpuChunk> gpuChunks;
     std::size_t uploadedFaceCount;
     bool ready;
 };
