@@ -678,6 +678,23 @@ void Engine::adjustDebugCamera(float yawDelta, float pitchDelta, float zoomDelta
     }
 }
 
+void Engine::moveDebugCamera(float rightDelta, float forwardDelta) {
+    if (!debug.isEnabled() || !std::isfinite(rightDelta) || !std::isfinite(forwardDelta)) return;
+    float* panX = 0;
+    float* panZ = 0;
+    if (debug.selectedLab() == DebugLabId::VOXEL) {
+        panX = &voxelDebugCameraPanX;
+        panZ = &voxelDebugCameraPanZ;
+    } else if (debug.selectedLab() == DebugLabId::WORLD) {
+        panX = &worldDebugCameraPanX;
+        panZ = &worldDebugCameraPanZ;
+    } else {
+        return;
+    }
+    *panX = std::max(-48.0f, std::min(48.0f, *panX + rightDelta));
+    *panZ = std::max(-48.0f, std::min(48.0f, *panZ + forwardDelta));
+}
+
 void Engine::buildWorldDebugScene() {
     worldDebugBatches.clear();
     std::vector<ChunkData> chunks;
@@ -752,7 +769,8 @@ void Engine::renderWorldDebugScene() {
     // This removes strong near/far perspective distortion in the terrain preview.
     const float fitScale = aspect < 1.0f
         ? std::min(3.5f, 1.55f / aspect) : 1.0f;
-    const Vec3 target(8.0f, 12.0f, 8.0f);
+    const Vec3 target(8.0f + worldDebugCameraPanX, 12.0f,
+        8.0f + worldDebugCameraPanZ);
     const float distance = 76.0f * fitScale * worldDebugCameraZoom;
     const float halfHeight = distance * std::tan(27.5f * PI / 180.0f);
     const float halfWidth = halfHeight * aspect;
@@ -782,13 +800,28 @@ void Engine::renderVoxelDebugScene() {
     renderer.clear(Vec3(0.36f, 0.58f, 0.80f));
 
     const float aspect = static_cast<float>(screenW) / static_cast<float>(screenH);
-    const Mat4 debugProjection = Mat4::perspective(55.0f * PI / 180.0f,
-        aspect, 0.1f, 400.0f); // Covers portrait fit distance at maximum debug zoom.
+    Mat4 debugProjection;
+#if defined(__ANDROID__)
+    // Android Voxel Lab uses orthographic projection to prevent the strong
+    // near/far perspective stretch that produced the floating 4D/5D impression.
+    // Web keeps its already-correct perspective presentation unchanged.
+    const float androidFitScale = aspect < 1.0f
+        ? std::min(3.5f, 1.4f / aspect) : 1.0f;
+    const float androidDistance = 38.4f * androidFitScale * voxelDebugCameraZoom;
+    const float androidHalfHeight = androidDistance * std::tan(27.5f * PI / 180.0f);
+    const float androidHalfWidth = androidHalfHeight * aspect;
+    debugProjection = debugOrthographic(-androidHalfWidth, androidHalfWidth,
+        -androidHalfHeight, androidHalfHeight, 0.1f, 400.0f);
+#else
+    debugProjection = Mat4::perspective(55.0f * PI / 180.0f,
+        aspect, 0.1f, 400.0f); // Preserve the Web Voxel Lab camera exactly.
+#endif
     // Portrait phones need a wider camera distance to keep the full 32×32
     // test terrain visible instead of cropping the outer chunks.
     const float fitScale = aspect < 1.0f
         ? std::min(3.5f, 1.4f / aspect) : 1.0f;
-    const Vec3 target(16.0f, 5.0f, 16.0f);
+    const Vec3 target(16.0f + voxelDebugCameraPanX, 5.0f,
+        16.0f + voxelDebugCameraPanZ);
     const float distance = 38.4f * fitScale * voxelDebugCameraZoom;
     const float horizontal = std::cos(voxelDebugCameraPitch) * distance;
     const Vec3 eye(target.x + std::sin(voxelDebugCameraYaw) * horizontal,
