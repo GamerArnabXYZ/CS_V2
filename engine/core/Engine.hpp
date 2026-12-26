@@ -143,7 +143,7 @@ private:
     void buildWorldDebugScene();
     void queueWorldDebugWindow();
     void processWorldDebugStreaming();
-    void meshWorldDebugChunk(const ChunkCoord& coord);
+    bool meshWorldDebugChunk(const ChunkCoord& coord);
     void refreshWorldDebugStats();
     void renderWorldDebugScene();
     bool rebuildVoxelTextureAtlas();
