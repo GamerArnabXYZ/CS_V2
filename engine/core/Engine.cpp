@@ -61,7 +61,10 @@ static Mat4 debugLookAt(const Vec3& eye, const Vec3& target) {
 void Engine::setGraphicsQuality(int quality) {
     if (quality < 1) quality = 1;
     if (quality > 3) quality = 3;
-    graphicsQuality = quality;
+    if (graphicsQuality != quality) {
+        graphicsQuality = quality;
+        gameplayWorldCenterChunkZ = -2147483647;
+    }
 }
 
 bool Engine::loadPlayerModel(const void* bytes, std::size_t byteCount,
