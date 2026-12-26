@@ -670,9 +670,9 @@ void Engine::buildWorldDebugScene() {
     std::vector<ChunkData> chunks;
     chunks.reserve(18);
 
-    // A bounded 3x3 horizontal window with two vertical layers. The center
-    // chunk advances continuously, so old chunks are discarded and new
-    // deterministic coordinates are generated without growing memory.
+    // A fixed 3x3 horizontal inspection window with two vertical layers.
+    // World Lab is camera-orbit driven; it does not simulate player travel or
+    // replace chunks on a timer. Live gameplay streams around the actual player.
     for (int y = 0; y <= 1; ++y) {
         for (int z = -1; z <= 1; ++z) {
             for (int x = -1; x <= 1; ++x) {
