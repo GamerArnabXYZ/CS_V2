@@ -13,7 +13,11 @@ enum class BlockType : BlockId {
     STONE = 3,
     OAK_LOG = 4,
     OAK_LEAVES = 5,
-    TNT = 6
+    TNT = 6,
+    BIRCH_LOG = 7,
+    BIRCH_LEAVES = 8,
+    GRAVEL = 9,
+    SAND = 10
 };
 
 enum class BlockFace : std::uint8_t {

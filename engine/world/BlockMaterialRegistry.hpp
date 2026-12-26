@@ -14,6 +14,12 @@ enum class BlockTextureId : std::uint16_t {
     OAK_LOG_END,
     TNT_SIDE,
     TNT_TOP,
+    OAK_LEAVES,
+    BIRCH_LOG_SIDE,
+    BIRCH_LOG_END,
+    BIRCH_LEAVES,
+    GRAVEL,
+    SAND,
     COUNT
 };
 

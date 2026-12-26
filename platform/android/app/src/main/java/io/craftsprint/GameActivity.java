@@ -647,7 +647,9 @@ public class GameActivity extends Activity {
     private boolean loadBundledBlockTextures() {
         boolean allLoaded = true;
         String[] files = {"grass.png", "grass_side.png", "dirt.png", "stone.png",
-            "log_oak.png", "log_oak_top.png", "tnt_side.png", "tnt_top.png"};
+            "log_oak.png", "log_oak_top.png", "tnt_side.png", "tnt_top.png",
+            "leaves_oak_opaque.png", "log_birch.png", "log_birch_top.png",
+            "leaves_birch_opaque.png", "gravel.png", "sand.png"};
         for (int i = 0; i < files.length; i++) {
             try (InputStream input = getAssets().open("blocks/textures/" + files[i]);
                  ByteArrayOutputStream output = new ByteArrayOutputStream()) {

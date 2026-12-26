@@ -69,7 +69,8 @@ void blockColor(BlockId block, float& r, float& g, float& b) {
         case BlockType::DIRT:      r = 0.48f; g = 0.31f; b = 0.18f; break;
         case BlockType::STONE:     r = 0.52f; g = 0.54f; b = 0.57f; break;
         case BlockType::OAK_LOG:   r = 0.48f; g = 0.31f; b = 0.14f; break;
-        case BlockType::OAK_LEAVES:r = 0.20f; g = 0.52f; b = 0.18f; break;
+        case BlockType::OAK_LEAVES: r = 0.20f; g = 0.52f; b = 0.18f; break;
+        case BlockType::BIRCH_LEAVES: r = 0.34f; g = 0.62f; b = 0.24f; break;
         case BlockType::TNT:       r = 0.78f; g = 0.20f; b = 0.16f; break;
         default:                  r = 1.0f;  g = 0.0f;  b = 1.0f;  break;
     }
@@ -77,7 +78,7 @@ void blockColor(BlockId block, float& r, float& g, float& b) {
 }
 
 VoxelChunkRenderer::VoxelChunkRenderer()
-    : program(0), textureAtlas(0), positionAttribute(-1), colorAttribute(-1), lightAttribute(-1),
+    : program(0), textureAtlas(0), textureAtlasRows(2), positionAttribute(-1), colorAttribute(-1), lightAttribute(-1),
       uvAttribute(-1), texturedAttribute(-1), atlasSamplerUniform(-1), mvpUniform(-1),
       uploadedFaceCount(0), ready(false) {}
 
@@ -176,10 +177,13 @@ bool VoxelChunkRenderer::upload(const std::vector<VoxelMeshBatch>& batches) {
             output.position[1] = input.y;
             output.position[2] = input.z;
             if (input.texture != BlockTextureId::NONE && textureAtlas != 0) {
-                output.color[0] = output.color[1] = output.color[2] = 1.0f;
+                if (input.block == static_cast<BlockId>(BlockType::OAK_LEAVES) ||
+                    input.block == static_cast<BlockId>(BlockType::BIRCH_LEAVES))
+                    blockColor(input.block, output.color[0], output.color[1], output.color[2]);
+                else output.color[0] = output.color[1] = output.color[2] = 1.0f;
                 const unsigned int slot = static_cast<unsigned int>(input.texture) - 1u;
                 output.uv[0] = (static_cast<float>(slot % 4u) + input.u) * 0.25f;
-                output.uv[1] = (static_cast<float>(slot / 4u) + input.v) * 0.5f;
+                output.uv[1] = (static_cast<float>(slot / 4u) + input.v) / static_cast<float>(textureAtlasRows);
                 output.textured = 1.0f;
             } else {
                 blockColor(input.block, output.color[0], output.color[1], output.color[2]);
@@ -255,10 +259,13 @@ bool VoxelChunkRenderer::uploadChunk(std::int32_t x, std::int32_t y, std::int32_
             const VoxelMeshVertex& in = src.vertices[n]; GpuVertex& out = vertices[n];
             out.position[0] = in.x; out.position[1] = in.y; out.position[2] = in.z;
             if (in.texture != BlockTextureId::NONE && textureAtlas != 0) {
-                out.color[0] = out.color[1] = out.color[2] = 1.0f;
+                if (in.block == static_cast<BlockId>(BlockType::OAK_LEAVES) ||
+                    in.block == static_cast<BlockId>(BlockType::BIRCH_LEAVES))
+                    blockColor(in.block, out.color[0], out.color[1], out.color[2]);
+                else out.color[0] = out.color[1] = out.color[2] = 1.0f;
                 const unsigned int slot = static_cast<unsigned int>(in.texture) - 1u;
                 out.uv[0] = (static_cast<float>(slot % 4u) + in.u) * 0.25f;
-                out.uv[1] = (static_cast<float>(slot / 4u) + in.v) * 0.5f;
+                out.uv[1] = (static_cast<float>(slot / 4u) + in.v) / static_cast<float>(textureAtlasRows);
                 out.textured = 1.0f;
             } else {
                 blockColor(in.block, out.color[0], out.color[1], out.color[2]);
@@ -324,7 +331,7 @@ void VoxelChunkRenderer::clearChunks() {
 }
 
 bool VoxelChunkRenderer::uploadTextureAtlas(const unsigned char* rgba, unsigned int width, unsigned int height) {
-    if (!ready || !rgba || width != 64u || height != 32u) return false;
+    if (!ready || !rgba || width != 64u || height < 16u || (height % 16u) != 0u) return false;
     while (glGetError() != GL_NO_ERROR) {}
     GLint previousBinding = 0, previousUnpack = 4;
     glGetIntegerv(GL_TEXTURE_BINDING_2D, &previousBinding);
@@ -338,13 +345,14 @@ bool VoxelChunkRenderer::uploadTextureAtlas(const unsigned char* rgba, unsigned 
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 64, 32, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, static_cast<GLsizei>(width), static_cast<GLsizei>(height), 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
     const GLenum error = glGetError();
     glPixelStorei(GL_UNPACK_ALIGNMENT, previousUnpack);
     glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(previousBinding));
     if (error != GL_NO_ERROR) { glDeleteTextures(1, &candidate); return false; }
     const GLuint previous = textureAtlas;
     textureAtlas = candidate;
+    textureAtlasRows = height / 16u;
     if (previous) glDeleteTextures(1, &previous);
     return true;
 }
@@ -425,6 +433,7 @@ void VoxelChunkRenderer::draw(const Mat4& viewProjection, const Mat4& model) con
 void VoxelChunkRenderer::invalidateContext() {
     program = 0;
     textureAtlas = 0;
+    textureAtlasRows = 2;
     positionAttribute = colorAttribute = lightAttribute = uvAttribute = texturedAttribute = atlasSamplerUniform = mvpUniform = -1;
     gpuBatches.clear();
     gpuChunks.clear();

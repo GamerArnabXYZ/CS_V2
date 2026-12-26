@@ -372,7 +372,13 @@ static void load_embedded_block_textures() {
         "/assets/blocks/textures/log_oak.png",
         "/assets/blocks/textures/log_oak_top.png",
         "/assets/blocks/textures/tnt_side.png",
-        "/assets/blocks/textures/tnt_top.png"
+        "/assets/blocks/textures/tnt_top.png",
+        "/assets/blocks/textures/leaves_oak_opaque.png",
+        "/assets/blocks/textures/log_birch.png",
+        "/assets/blocks/textures/log_birch_top.png",
+        "/assets/blocks/textures/leaves_birch_opaque.png",
+        "/assets/blocks/textures/gravel.png",
+        "/assets/blocks/textures/sand.png"
     };
     for (std::size_t i = 0; i < sizeof(paths) / sizeof(paths[0]); ++i) {
         FILE* file = std::fopen(paths[i], "rb");
