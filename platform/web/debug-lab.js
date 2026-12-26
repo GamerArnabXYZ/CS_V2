@@ -67,6 +67,18 @@
                 '<button id="cs-debug-zoom-out" style="' + button + '">−</button>' +
                 '<button id="cs-debug-zoom-in" style="' + button + '">+</button>' +
               '</div>' +
+              '<div id="cs-debug-world-controls" style="display:none;flex-direction:column;gap:4px;margin-top:6px">' +
+                '<div style="display:flex;gap:4px">' +
+                  '<button id="cs-debug-jump" style="' + button + '">JUMP</button>' +
+                  '<button id="cs-debug-fly" style="' + button + '">FLY: OFF</button>' +
+                  '<button id="cs-debug-sneak" style="' + button + '">SNEAK: OFF</button>' +
+                  '<button id="cs-debug-sprint" style="' + button + '">SPRINT: OFF</button>' +
+                '</div>' +
+                '<div style="display:flex;gap:4px">' +
+                  '<button id="cs-debug-fly-up" style="' + button + '">UP ▲</button>' +
+                  '<button id="cs-debug-fly-down" style="' + button + '">DOWN ▼</button>' +
+                '</div>' +
+              '</div>' +
               '<div id="cs-debug-camera-hint" style="margin-top:4px;color:#dce8d6;font-size:9px">Drag · Rotate<br>Pinch · Zoom</div>' +
             '</div>' +
             '<div id="cs-debug-joystick" style="position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:108px;height:108px;border-radius:50%;border:2px solid rgba(205,225,185,.85);background:rgba(12,20,15,.48);box-shadow:0 2px 8px #0008;pointer-events:auto;touch-action:none;display:block">' +
@@ -82,6 +94,18 @@
         var sceneList = panel.querySelector('#cs-debug-scene-list');
         var sceneName = panel.querySelector('#cs-debug-scene-name');
         var sceneArrow = panel.querySelector('#cs-debug-scene-arrow');
+        var worldControls = panel.querySelector('#cs-debug-world-controls');
+        var flyEnabled = false;
+        var sneakEnabled = false;
+        var sprintEnabled = false;
+        function syncWorldModes() {
+            if (typeof Module._debug_world_player_modes === 'function')
+                Module._debug_world_player_modes(flyEnabled ? 1 : 0, sneakEnabled ? 1 : 0, sprintEnabled ? 1 : 0);
+        }
+        function stopFlyVertical() {
+            if (typeof Module._debug_world_player_vertical === 'function')
+                Module._debug_world_player_vertical(0);
+        }
 
         names.forEach(function (name, index) {
             var option = document.createElement('button');
@@ -93,6 +117,8 @@
                 if (typeof Module._debug_select_lab === 'function' &&
                     Module._debug_select_lab(index) === 0) return;
                 selectedLab = index;
+                if (index !== 1) stopFlyVertical();
+                worldControls.style.display = index === 1 ? 'flex' : 'none';
                 sceneName.textContent = 'SCENE: ' + name.toUpperCase();
                 sceneList.querySelectorAll('button').forEach(function (item, itemIndex) {
                     item.textContent = (itemIndex === index ? '✓ ' : '') +
@@ -192,6 +218,44 @@
         panel.querySelector('#cs-debug-zoom-in').addEventListener('click', function () {
             if (selectedLab <= 1) adjustCamera(0, 0, -0.12);
         });
+        panel.querySelector('#cs-debug-jump').addEventListener('click', function () {
+            if (selectedLab === 1 && typeof Module._debug_world_player_jump === 'function')
+                Module._debug_world_player_jump();
+        });
+        panel.querySelector('#cs-debug-fly').addEventListener('click', function () {
+            if (selectedLab !== 1) return;
+            flyEnabled = !flyEnabled;
+            panel.querySelector('#cs-debug-fly').textContent = flyEnabled ? 'FLY: ON' : 'FLY: OFF';
+            if (!flyEnabled) stopFlyVertical();
+            syncWorldModes();
+        });
+        panel.querySelector('#cs-debug-sneak').addEventListener('click', function () {
+            if (selectedLab !== 1) return;
+            sneakEnabled = !sneakEnabled;
+            panel.querySelector('#cs-debug-sneak').textContent = sneakEnabled ? 'SNEAK: ON' : 'SNEAK: OFF';
+            syncWorldModes();
+        });
+        panel.querySelector('#cs-debug-sprint').addEventListener('click', function () {
+            if (selectedLab !== 1) return;
+            sprintEnabled = !sprintEnabled;
+            panel.querySelector('#cs-debug-sprint').textContent = sprintEnabled ? 'SPRINT: ON' : 'SPRINT: OFF';
+            syncWorldModes();
+        });
+        function bindFlyVertical(id, axis) {
+            var control = panel.querySelector(id);
+            control.addEventListener('pointerdown', function (event) {
+                event.preventDefault();
+                if (control.setPointerCapture) control.setPointerCapture(event.pointerId);
+                if (selectedLab === 1 && flyEnabled &&
+                    typeof Module._debug_world_player_vertical === 'function')
+                    Module._debug_world_player_vertical(axis);
+            });
+            control.addEventListener('pointerup', stopFlyVertical);
+            control.addEventListener('pointercancel', stopFlyVertical);
+            control.addEventListener('lostpointercapture', stopFlyVertical);
+        }
+        bindFlyVertical('#cs-debug-fly-up', 1);
+        bindFlyVertical('#cs-debug-fly-down', -1);
 
         // Keep the WebGL canvas underneath the HUD and restore every touched inline offset.
         var canvas = document.querySelector('#canvas');
@@ -275,6 +339,11 @@
 
         panel.querySelector('#cs-debug-close').addEventListener('click', function () {
             if (typeof Module._debug_set_enabled === 'function') Module._debug_set_enabled(0);
+            flyEnabled = false;
+            sneakEnabled = false;
+            sprintEnabled = false;
+            syncWorldModes();
+            stopFlyVertical();
             window.clearInterval(statsTimer);
             if (canvas) {
                 canvas.removeEventListener('pointerdown', onPointerDown);

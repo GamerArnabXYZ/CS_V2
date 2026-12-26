@@ -148,6 +148,7 @@ bool VoxelChunkRenderer::upload(const std::vector<VoxelMeshBatch>& batches) {
     std::vector<GpuBatch> replacement;
     std::size_t totalFaces = 0;
     replacement.reserve(batches.size());
+    clearChunks();
 
     // Validate every batch before allocating any GL objects. This keeps
     // malformed later batches from leaking buffers staged for earlier ones.
@@ -232,6 +233,95 @@ bool VoxelChunkRenderer::upload(const std::vector<VoxelMeshBatch>& batches) {
     return true;
 }
 
+bool VoxelChunkRenderer::uploadChunk(std::int32_t x, std::int32_t y, std::int32_t z,
+                                      const std::vector<VoxelMeshBatch>& batches) {
+    if (!ready) return false;
+    while (glGetError() != GL_NO_ERROR) {}
+    GpuChunk candidate; candidate.x = x; candidate.y = y; candidate.z = z;
+    candidate.batches.reserve(batches.size());
+    for (std::size_t i = 0; i < batches.size(); ++i) {
+        const VoxelMeshBatch& src = batches[i];
+        if (src.vertices.empty() || src.indices.empty() || src.vertices.size() > 65532u ||
+            src.indices.size() > static_cast<std::size_t>(std::numeric_limits<GLsizei>::max()) ||
+            src.indices.size() % 3u != 0u) return false;
+        for (std::size_t n = 0; n < src.indices.size(); ++n)
+            if (src.indices[n] >= src.vertices.size()) return false;
+    }
+    for (std::size_t i = 0; i < batches.size(); ++i) {
+        const VoxelMeshBatch& src = batches[i];
+        std::vector<GpuVertex> vertices(src.vertices.size());
+        for (std::size_t n = 0; n < src.vertices.size(); ++n) {
+            const VoxelMeshVertex& in = src.vertices[n]; GpuVertex& out = vertices[n];
+            out.position[0] = in.x; out.position[1] = in.y; out.position[2] = in.z;
+            if (in.texture != BlockTextureId::NONE && textureAtlas != 0) {
+                out.color[0] = out.color[1] = out.color[2] = 1.0f;
+                const unsigned int slot = static_cast<unsigned int>(in.texture) - 1u;
+                out.uv[0] = (static_cast<float>(slot % 4u) + in.u) * 0.25f;
+                out.uv[1] = (static_cast<float>(slot / 4u) + in.v) * 0.5f;
+                out.textured = 1.0f;
+            } else {
+                blockColor(in.block, out.color[0], out.color[1], out.color[2]);
+                out.uv[0] = out.uv[1] = 0.0f; out.textured = 0.0f;
+            }
+            out.light = in.light;
+        }
+        GpuBatch gpu; gpu.indexCount = static_cast<GLsizei>(src.indices.size()); gpu.faces = src.faceCount();
+        glGenBuffers(1, &gpu.vertexBuffer); glGenBuffers(1, &gpu.indexBuffer);
+        if (!gpu.vertexBuffer || !gpu.indexBuffer) {
+            if (gpu.vertexBuffer) glDeleteBuffers(1, &gpu.vertexBuffer);
+            if (gpu.indexBuffer) glDeleteBuffers(1, &gpu.indexBuffer);
+            for (std::size_t k = 0; k < candidate.batches.size(); ++k) {
+                glDeleteBuffers(1, &candidate.batches[k].vertexBuffer);
+                glDeleteBuffers(1, &candidate.batches[k].indexBuffer);
+            }
+            return false;
+        }
+        glBindBuffer(GL_ARRAY_BUFFER, gpu.vertexBuffer);
+        glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(GpuVertex), vertices.data(), GL_STATIC_DRAW);
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, gpu.indexBuffer);
+        glBufferData(GL_ELEMENT_ARRAY_BUFFER, src.indices.size() * sizeof(std::uint16_t), src.indices.data(), GL_STATIC_DRAW);
+        if (glGetError() != GL_NO_ERROR) {
+            glDeleteBuffers(1, &gpu.vertexBuffer); glDeleteBuffers(1, &gpu.indexBuffer);
+            for (std::size_t k = 0; k < candidate.batches.size(); ++k) {
+                glDeleteBuffers(1, &candidate.batches[k].vertexBuffer);
+                glDeleteBuffers(1, &candidate.batches[k].indexBuffer);
+            }
+            return false;
+        }
+        candidate.batches.push_back(gpu);
+    }
+    for (std::size_t i = 0; i < gpuChunks.size(); ++i) {
+        if (gpuChunks[i].x != x || gpuChunks[i].y != y || gpuChunks[i].z != z) continue;
+        for (std::size_t k = 0; k < gpuChunks[i].batches.size(); ++k) {
+            glDeleteBuffers(1, &gpuChunks[i].batches[k].vertexBuffer);
+            glDeleteBuffers(1, &gpuChunks[i].batches[k].indexBuffer);
+        }
+        gpuChunks.erase(gpuChunks.begin() + i); break;
+    }
+    if (!candidate.batches.empty()) gpuChunks.push_back(candidate);
+    return true;
+}
+
+void VoxelChunkRenderer::removeChunk(std::int32_t x, std::int32_t y, std::int32_t z) {
+    for (std::size_t i = 0; i < gpuChunks.size(); ++i) {
+        if (gpuChunks[i].x != x || gpuChunks[i].y != y || gpuChunks[i].z != z) continue;
+        for (std::size_t k = 0; k < gpuChunks[i].batches.size(); ++k) {
+            glDeleteBuffers(1, &gpuChunks[i].batches[k].vertexBuffer);
+            glDeleteBuffers(1, &gpuChunks[i].batches[k].indexBuffer);
+        }
+        gpuChunks.erase(gpuChunks.begin() + i); return;
+    }
+}
+
+void VoxelChunkRenderer::clearChunks() {
+    for (std::size_t i = 0; i < gpuChunks.size(); ++i)
+        for (std::size_t k = 0; k < gpuChunks[i].batches.size(); ++k) {
+            glDeleteBuffers(1, &gpuChunks[i].batches[k].vertexBuffer);
+            glDeleteBuffers(1, &gpuChunks[i].batches[k].indexBuffer);
+        }
+    gpuChunks.clear();
+}
+
 bool VoxelChunkRenderer::uploadTextureAtlas(const unsigned char* rgba, unsigned int width, unsigned int height) {
     if (!ready || !rgba || width != 64u || height != 32u) return false;
     while (glGetError() != GL_NO_ERROR) {}
@@ -264,7 +354,7 @@ void VoxelChunkRenderer::draw(const Mat4& viewProjection) const {
 }
 
 void VoxelChunkRenderer::draw(const Mat4& viewProjection, const Mat4& model) const {
-    if (!ready || gpuBatches.empty()) return;
+    if (!ready || (gpuBatches.empty() && gpuChunks.empty())) return;
 
     Mat4 mvp = viewProjection;
     mvp.multiply(model);
@@ -278,26 +368,25 @@ void VoxelChunkRenderer::draw(const Mat4& viewProjection, const Mat4& model) con
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, textureAtlas);
     glUniform1i(atlasSamplerUniform, 0);
-    for (std::size_t i = 0; i < gpuBatches.size(); ++i) {
-        const GpuBatch& batch = gpuBatches[i];
-        if (!batch.vertexBuffer || !batch.indexBuffer || batch.indexCount <= 0) continue;
-
-        glBindBuffer(GL_ARRAY_BUFFER, batch.vertexBuffer);
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, batch.indexBuffer);
-        glVertexAttribPointer(positionAttribute, 3, GL_FLOAT, GL_FALSE, stride,
-                              reinterpret_cast<const void*>(0));
-        glVertexAttribPointer(colorAttribute, 3, GL_FLOAT, GL_FALSE, stride,
-                              reinterpret_cast<const void*>(3 * sizeof(float)));
-        glVertexAttribPointer(lightAttribute, 1, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void*>(6 * sizeof(float)));
-        glVertexAttribPointer(uvAttribute, 2, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void*>(7 * sizeof(float)));
-        glVertexAttribPointer(texturedAttribute, 1, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void*>(9 * sizeof(float)));
-        glEnableVertexAttribArray(positionAttribute);
-        glEnableVertexAttribArray(colorAttribute);
-        glEnableVertexAttribArray(lightAttribute);
-        glEnableVertexAttribArray(uvAttribute);
-        glEnableVertexAttribArray(texturedAttribute);
-        glDrawElements(GL_TRIANGLES, batch.indexCount, GL_UNSIGNED_SHORT, 0);
-    }
+    const auto drawList = [&](const std::vector<GpuBatch>& list) {
+        for (std::size_t i = 0; i < list.size(); ++i) {
+            const GpuBatch& batch = list[i];
+            if (!batch.vertexBuffer || !batch.indexBuffer || batch.indexCount <= 0) continue;
+            glBindBuffer(GL_ARRAY_BUFFER, batch.vertexBuffer);
+            glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, batch.indexBuffer);
+            glVertexAttribPointer(positionAttribute, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void*>(0));
+            glVertexAttribPointer(colorAttribute, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void*>(3 * sizeof(float)));
+            glVertexAttribPointer(lightAttribute, 1, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void*>(6 * sizeof(float)));
+            glVertexAttribPointer(uvAttribute, 2, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void*>(7 * sizeof(float)));
+            glVertexAttribPointer(texturedAttribute, 1, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void*>(9 * sizeof(float)));
+            glEnableVertexAttribArray(positionAttribute); glEnableVertexAttribArray(colorAttribute);
+            glEnableVertexAttribArray(lightAttribute); glEnableVertexAttribArray(uvAttribute);
+            glEnableVertexAttribArray(texturedAttribute);
+            glDrawElements(GL_TRIANGLES, batch.indexCount, GL_UNSIGNED_SHORT, 0);
+        }
+    };
+    drawList(gpuBatches);
+    for (std::size_t c = 0; c < gpuChunks.size(); ++c) drawList(gpuChunks[c].batches);
 }
 
 void VoxelChunkRenderer::invalidateContext() {
@@ -305,6 +394,7 @@ void VoxelChunkRenderer::invalidateContext() {
     textureAtlas = 0;
     positionAttribute = colorAttribute = lightAttribute = uvAttribute = texturedAttribute = atlasSamplerUniform = mvpUniform = -1;
     gpuBatches.clear();
+    gpuChunks.clear();
     uploadedFaceCount = 0;
     ready = false;
 }
@@ -314,6 +404,7 @@ void VoxelChunkRenderer::release() {
         if (gpuBatches[i].vertexBuffer) glDeleteBuffers(1, &gpuBatches[i].vertexBuffer);
         if (gpuBatches[i].indexBuffer) glDeleteBuffers(1, &gpuBatches[i].indexBuffer);
     }
+    clearChunks();
     if (program) glDeleteProgram(program);
     if (textureAtlas) glDeleteTextures(1, &textureAtlas);
     invalidateContext();

@@ -60,6 +60,9 @@ public class GameActivity extends Activity {
     private native void adjustDebugCamera(float yawDelta, float pitchDelta, float zoomDelta);
     private native void moveDebugCamera(float rightDelta, float forwardDelta);
     private native void moveWorldDebugPlayer(float rightAxis, float forwardAxis, float deltaSeconds);
+    private native void setWorldDebugModes(boolean fly, boolean sneak, boolean sprint);
+    private native void setWorldDebugVerticalInput(float axis);
+    private native void jumpWorldDebugPlayer();
     private native boolean isVoxelDebugSceneReady();
     private native int     getDebugLabStatus(int lab);
     private native float   getDebugFps();
@@ -78,6 +81,10 @@ public class GameActivity extends Activity {
     private FrameLayout   debugPanel;
     private TextView      debugInfoTv, debugSelectionTv, debugHintTv, debugCompactTv;
     private DebugJoystick debugJoystick;
+    private LinearLayout worldDebugControls;
+    private boolean worldDebugFlyEnabled = false;
+    private boolean worldDebugSneakEnabled = false;
+    private boolean worldDebugSprintEnabled = false;
     private boolean       debugDetailsExpanded = false;
     private String        debugSelectedLabName = "VOXEL";
     private boolean       debugLaunch = false;
@@ -326,11 +333,14 @@ public class GameActivity extends Activity {
                 int lab = item.getItemId();
                 if (!selectDebugLab(lab)) return false;
                 selectedDebugLab = lab;
+                if (lab != 1) setWorldDebugVerticalInput(0f);
+                if (worldDebugControls != null)
+                    worldDebugControls.setVisibility(lab == 1 ? View.VISIBLE : View.GONE);
                 debugSelectedLabName = names[lab].replace(" Lab", "").toUpperCase(java.util.Locale.US);
                 labPicker.setText(names[lab].toUpperCase(java.util.Locale.US) + "  ▾");
                 debugSelectionTv.setText(states[lab] + (lab <= 1 ? " · scene active" : " · placeholder"));
                 debugHintTv.setText(lab == 1
-                    ? "WORLD LAB\nFirst-person walk\nJoystick: Move · Drag: Look"
+                    ? "WORLD LAB\nJoystick: Move · Drag: Look\nJump · Fly · Sneak · Sprint"
                     : lab == 0
                         ? "VOXEL LAB\nChunks: " + getDebugActiveChunks() + "\nFaces: " + getDebugVisibleFaces() + "\nMesh: " + getDebugMemoryKb() + " KB"
                         : "WORLD\n" + names[lab].toUpperCase(java.util.Locale.US) + "\nNo visual test scene implemented yet.");
@@ -363,6 +373,62 @@ public class GameActivity extends Activity {
         cameraCard.addView(zoomOut, new LinearLayout.LayoutParams(dp(92), dp(34)));
         zoomIn.setOnClickListener(v -> { if (selectedDebugLab <= 1) adjustDebugCamera(0f, 0f, -0.12f); });
         zoomOut.setOnClickListener(v -> { if (selectedDebugLab <= 1) adjustDebugCamera(0f, 0f, 0.12f); });
+
+        worldDebugControls = new LinearLayout(this);
+        worldDebugControls.setOrientation(LinearLayout.VERTICAL);
+        worldDebugControls.setPadding(dp(4), dp(4), dp(4), dp(4));
+        worldDebugControls.setBackground(debugCardBackground(190));
+        Button jumpButton = makeDebugButton("JUMP", 9);
+        Button flyButton = makeDebugButton("FLY: OFF", 9);
+        Button sneakButton = makeDebugButton("SNEAK: OFF", 9);
+        Button sprintButton = makeDebugButton("SPRINT: OFF", 9);
+        Button flyUpButton = makeDebugButton("FLY UP ▲", 9);
+        Button flyDownButton = makeDebugButton("FLY DOWN ▼", 9);
+        worldDebugControls.addView(jumpButton, new LinearLayout.LayoutParams(dp(100), dp(30)));
+        worldDebugControls.addView(flyButton, new LinearLayout.LayoutParams(dp(100), dp(30)));
+        worldDebugControls.addView(sneakButton, new LinearLayout.LayoutParams(dp(100), dp(30)));
+        worldDebugControls.addView(sprintButton, new LinearLayout.LayoutParams(dp(100), dp(30)));
+        worldDebugControls.addView(flyUpButton, new LinearLayout.LayoutParams(dp(100), dp(30)));
+        worldDebugControls.addView(flyDownButton, new LinearLayout.LayoutParams(dp(100), dp(30)));
+        worldDebugControls.setVisibility(View.GONE);
+        FrameLayout.LayoutParams modeParams = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.LEFT);
+        modeParams.setMargins(dp(8), 0, 0, dp(136));
+        debugPanel.addView(worldDebugControls, modeParams);
+        jumpButton.setOnClickListener(v -> { if (selectedDebugLab == 1) jumpWorldDebugPlayer(); });
+        flyButton.setOnClickListener(v -> {
+            if (selectedDebugLab != 1) return;
+            worldDebugFlyEnabled = !worldDebugFlyEnabled;
+            flyButton.setText(worldDebugFlyEnabled ? "FLY: ON" : "FLY: OFF");
+            if (!worldDebugFlyEnabled) setWorldDebugVerticalInput(0f);
+            setWorldDebugModes(worldDebugFlyEnabled, worldDebugSneakEnabled, worldDebugSprintEnabled);
+        });
+        sneakButton.setOnClickListener(v -> {
+            if (selectedDebugLab != 1) return;
+            worldDebugSneakEnabled = !worldDebugSneakEnabled;
+            sneakButton.setText(worldDebugSneakEnabled ? "SNEAK: ON" : "SNEAK: OFF");
+            setWorldDebugModes(worldDebugFlyEnabled, worldDebugSneakEnabled, worldDebugSprintEnabled);
+        });
+        sprintButton.setOnClickListener(v -> {
+            if (selectedDebugLab != 1) return;
+            worldDebugSprintEnabled = !worldDebugSprintEnabled;
+            sprintButton.setText(worldDebugSprintEnabled ? "SPRINT: ON" : "SPRINT: OFF");
+            setWorldDebugModes(worldDebugFlyEnabled, worldDebugSneakEnabled, worldDebugSprintEnabled);
+        });
+        View.OnTouchListener flyVerticalListener = (view, event) -> {
+            if (selectedDebugLab != 1 || !worldDebugFlyEnabled) {
+                setWorldDebugVerticalInput(0f);
+                return true;
+            }
+            if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                setWorldDebugVerticalInput(view == flyUpButton ? 1f : -1f);
+            } else if (event.getAction() == MotionEvent.ACTION_UP ||
+                       event.getAction() == MotionEvent.ACTION_CANCEL) {
+                setWorldDebugVerticalInput(0f);
+            }
+            return true;
+        };
+        flyUpButton.setOnTouchListener(flyVerticalListener);
+        flyDownButton.setOnTouchListener(flyVerticalListener);
         FrameLayout.LayoutParams cameraParams = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.RIGHT);
         cameraParams.setMargins(0, 0, dp(8), dp(12));
         debugPanel.addView(cameraCard, cameraParams);
@@ -375,6 +441,11 @@ public class GameActivity extends Activity {
         debugPanel.addView(debugJoystick, joystickParams);
 
         close.setOnClickListener(v -> {
+            worldDebugFlyEnabled = false;
+            worldDebugSneakEnabled = false;
+            worldDebugSprintEnabled = false;
+            setWorldDebugModes(false, false, false);
+            setWorldDebugVerticalInput(0f);
             setDebugLabEnabled(false);
             debugPanel.setVisibility(View.GONE);
             debugPanel.setOnTouchListener(null);
