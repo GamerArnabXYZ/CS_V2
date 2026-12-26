@@ -35,6 +35,7 @@ public:
 #if defined(CRAFTSPRINT_DEBUG_LAB)
     void adjustDebugCamera(float yawDelta, float pitchDelta, float zoomDelta);
     void moveDebugCamera(float rightDelta, float forwardDelta);
+    void moveWorldDebugPlayer(float rightAxis, float forwardAxis, float deltaSeconds);
     bool isVoxelDebugSceneReady() const { return voxelDebugSceneReady; }
     bool loadBlockTexture(BlockTextureId id, const unsigned char* bytes, std::size_t byteCount, char* error, std::size_t errorCapacity);
     std::size_t loadedBlockTextureCount() const;
@@ -76,12 +77,16 @@ private:
     float voxelDebugCameraZoom = 1.0f;
     float voxelDebugCameraPanX = 0.0f;
     float voxelDebugCameraPanZ = 0.0f;
-    float worldDebugCameraYaw = 0.274f;
-    float worldDebugCameraPitch = 0.531f;
+    float worldDebugCameraYaw = 0.0f;
+    float worldDebugCameraPitch = 0.0f;
     float worldDebugCameraZoom = 1.0f;
-    float worldDebugCameraPanX = 0.0f;
-    float worldDebugCameraPanZ = 0.0f;
+    float worldDebugPlayerX = 8.0f;
+    float worldDebugPlayerY = 16.0f;
+    float worldDebugPlayerZ = 8.0f;
+    bool worldDebugPlayerInitialized = false;
+    std::int32_t worldDebugCenterChunkX = 0;
     std::int32_t worldDebugCenterChunkZ = 0;
+    std::uint32_t worldDebugChunkCount = 0;
 #endif
     PlayerModelRuntime playerModel;
     Player   player;
