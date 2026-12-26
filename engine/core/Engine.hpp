@@ -63,6 +63,8 @@ private:
     std::vector<VoxelMeshBatch> voxelDebugBatches;
     std::vector<VoxelMeshBatch> worldDebugBatches;
     std::size_t voxelDebugFaceCount = 0;
+    std::size_t worldDebugFaceCount = 0;
+    std::uint32_t worldDebugMemoryKb = 0;
     bool voxelDebugSceneReady = false;
     bool worldDebugSceneReady = false;
     float voxelDebugCameraYaw = 0.274f;
