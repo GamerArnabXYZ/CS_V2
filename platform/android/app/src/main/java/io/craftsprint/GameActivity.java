@@ -330,7 +330,7 @@ public class GameActivity extends Activity {
                     ? "WORLD\nChunks: " + getDebugActiveChunks() + "\nFaces: " + getDebugVisibleFaces() + "\nMesh: " + getDebugMemoryKb() + " KB"
                     : "WORLD\n" + names[lab].toUpperCase(java.util.Locale.US) + "\nNo visual test scene implemented yet.");
                 if (debugJoystick != null)
-                    debugJoystick.setVisibility(lab == 0 ? View.VISIBLE : View.GONE);
+                    debugJoystick.setVisibility(lab <= 1 ? View.VISIBLE : View.GONE);
                 return true;
             });
             menu.show();
@@ -362,7 +362,7 @@ public class GameActivity extends Activity {
         cameraParams.setMargins(0, 0, dp(8), dp(12));
         debugPanel.addView(cameraCard, cameraParams);
 
-        // Analog orbit joystick is available in Voxel Lab only.
+        // Analog orbit joystick is shared by Voxel Lab and World Lab.
         debugJoystick = new DebugJoystick(this);
         FrameLayout.LayoutParams joystickParams = new FrameLayout.LayoutParams(
             dp(112), dp(112), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
