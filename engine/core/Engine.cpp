@@ -212,8 +212,8 @@ void Engine::update(float dt) {
         if (debug.selectedLab() == DebugLabId::WORLD && worldDebugSceneReady) {
             worldDebugStreamAccumulator += dt;
             // Advance one chunk at a time; the 3x3x2 resident window stays bounded.
-            if (worldDebugStreamAccumulator >= 2.0f) {
-                worldDebugStreamAccumulator -= 2.0f;
+            if (worldDebugStreamAccumulator >= 10.0f) {
+                worldDebugStreamAccumulator -= 10.0f;
                 if (worldDebugCenterChunkZ < std::numeric_limits<std::int32_t>::max() - 2)
                     ++worldDebugCenterChunkZ;
                 buildWorldDebugScene();
