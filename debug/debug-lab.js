@@ -117,7 +117,16 @@
                 if (typeof Module._debug_select_lab === 'function' &&
                     Module._debug_select_lab(index) === 0) return;
                 selectedLab = index;
-                if (index !== 1) stopFlyVertical();
+                if (index !== 1) {
+                    flyEnabled = false;
+                    sneakEnabled = false;
+                    sprintEnabled = false;
+                    syncWorldModes();
+                    stopFlyVertical();
+                    panel.querySelector('#cs-debug-fly').textContent = 'FLY: OFF';
+                    panel.querySelector('#cs-debug-sneak').textContent = 'SNEAK: OFF';
+                    panel.querySelector('#cs-debug-sprint').textContent = 'SPRINT: OFF';
+                }
                 worldControls.style.display = index === 1 ? 'flex' : 'none';
                 sceneName.textContent = 'SCENE: ' + name.toUpperCase();
                 sceneList.querySelectorAll('button').forEach(function (item, itemIndex) {
