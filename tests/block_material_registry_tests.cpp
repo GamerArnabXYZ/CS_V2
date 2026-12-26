@@ -20,6 +20,17 @@ int main() {
     assert(BlockMaterialRegistry::texture(log, BlockFace::WEST) == BlockTextureId::OAK_LOG_SIDE);
     assert(BlockMaterialRegistry::texture(tnt, BlockFace::SOUTH) == BlockTextureId::TNT_SIDE);
 
+    const BlockId birchLog = static_cast<BlockId>(BlockType::BIRCH_LOG);
+    const BlockId birchLeaves = static_cast<BlockId>(BlockType::BIRCH_LEAVES);
+    const BlockId gravel = static_cast<BlockId>(BlockType::GRAVEL);
+    const BlockId sand = static_cast<BlockId>(BlockType::SAND);
+    assert(BlockMaterialRegistry::texture(leaves, BlockFace::TOP) == BlockTextureId::OAK_LEAVES);
+    assert(BlockMaterialRegistry::texture(birchLog, BlockFace::TOP) == BlockTextureId::BIRCH_LOG_END);
+    assert(BlockMaterialRegistry::texture(birchLog, BlockFace::NORTH) == BlockTextureId::BIRCH_LOG_SIDE);
+    assert(BlockMaterialRegistry::texture(birchLeaves, BlockFace::WEST) == BlockTextureId::BIRCH_LEAVES);
+    assert(BlockMaterialRegistry::texture(gravel, BlockFace::BOTTOM) == BlockTextureId::GRAVEL);
+    assert(BlockMaterialRegistry::texture(sand, BlockFace::EAST) == BlockTextureId::SAND);
+
     assert(BlockMaterialRegistry::definition(leaves).renderClass == BlockRenderClass::CUTOUT);
     assert(BlockMaterialRegistry::texture(leaves, BlockFace::TOP) == BlockTextureId::NONE);
     assert(BlockMaterialRegistry::texture(grass, static_cast<BlockFace>(255)) == BlockTextureId::NONE);
