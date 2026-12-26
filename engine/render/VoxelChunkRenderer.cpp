@@ -177,7 +177,10 @@ bool VoxelChunkRenderer::upload(const std::vector<VoxelMeshBatch>& batches) {
             output.position[1] = input.y;
             output.position[2] = input.z;
             if (input.texture != BlockTextureId::NONE && textureAtlas != 0) {
-                output.color[0] = output.color[1] = output.color[2] = 1.0f;
+                if (input.block == static_cast<BlockId>(BlockType::OAK_LEAVES) ||
+                    input.block == static_cast<BlockId>(BlockType::BIRCH_LEAVES))
+                    blockColor(input.block, output.color[0], output.color[1], output.color[2]);
+                else output.color[0] = output.color[1] = output.color[2] = 1.0f;
                 const unsigned int slot = static_cast<unsigned int>(input.texture) - 1u;
                 output.uv[0] = (static_cast<float>(slot % 4u) + input.u) * 0.25f;
                 output.uv[1] = (static_cast<float>(slot / 4u) + input.v) / static_cast<float>(textureAtlasRows);
