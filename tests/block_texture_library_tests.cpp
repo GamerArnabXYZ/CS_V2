@@ -104,7 +104,13 @@ int main() {
         {BlockTextureId::OAK_LOG_SIDE, "assets/blocks/textures/log_oak.png"},
         {BlockTextureId::OAK_LOG_END, "assets/blocks/textures/log_oak_top.png"},
         {BlockTextureId::TNT_SIDE, "assets/blocks/textures/tnt_side.png"},
-        {BlockTextureId::TNT_TOP, "assets/blocks/textures/tnt_top.png"}
+        {BlockTextureId::TNT_TOP, "assets/blocks/textures/tnt_top.png"},
+        {BlockTextureId::OAK_LEAVES, "assets/blocks/textures/leaves_oak_opaque.png"},
+        {BlockTextureId::BIRCH_LOG_SIDE, "assets/blocks/textures/log_birch.png"},
+        {BlockTextureId::BIRCH_LOG_END, "assets/blocks/textures/log_birch_top.png"},
+        {BlockTextureId::BIRCH_LEAVES, "assets/blocks/textures/leaves_birch_opaque.png"},
+        {BlockTextureId::GRAVEL, "assets/blocks/textures/gravel.png"},
+        {BlockTextureId::SAND, "assets/blocks/textures/sand.png"}
     };
 
     BlockTextureLibrary library;
