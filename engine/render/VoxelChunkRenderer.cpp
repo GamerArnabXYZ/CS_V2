@@ -386,7 +386,39 @@ void VoxelChunkRenderer::draw(const Mat4& viewProjection, const Mat4& model) con
         }
     };
     drawList(gpuBatches);
-    for (std::size_t c = 0; c < gpuChunks.size(); ++c) drawList(gpuChunks[c].batches);
+
+    // Reject streamed chunks whose complete world-space AABB is outside the
+    // clip volume. This avoids issuing per-batch draw calls for off-screen
+    // terrain while remaining conservative at frustum edges.
+    for (std::size_t c = 0; c < gpuChunks.size(); ++c) {
+        const GpuChunk& chunk = gpuChunks[c];
+        const float minX = static_cast<float>(chunk.x) * 16.0f;
+        const float minY = static_cast<float>(chunk.y) * 16.0f;
+        const float minZ = static_cast<float>(chunk.z) * 16.0f;
+        bool outsideLeft = true, outsideRight = true;
+        bool outsideBottom = true, outsideTop = true;
+        bool outsideNear = true, outsideFar = true;
+
+        for (int corner = 0; corner < 8; ++corner) {
+            const float x = minX + ((corner & 1) ? 16.0f : 0.0f);
+            const float y = minY + ((corner & 2) ? 16.0f : 0.0f);
+            const float z = minZ + ((corner & 4) ? 16.0f : 0.0f);
+            const float cx = mvp.m[0] * x + mvp.m[4] * y + mvp.m[8] * z + mvp.m[12];
+            const float cy = mvp.m[1] * x + mvp.m[5] * y + mvp.m[9] * z + mvp.m[13];
+            const float cz = mvp.m[2] * x + mvp.m[6] * y + mvp.m[10] * z + mvp.m[14];
+            const float cw = mvp.m[3] * x + mvp.m[7] * y + mvp.m[11] * z + mvp.m[15];
+            outsideLeft   = outsideLeft   && (cx < -cw);
+            outsideRight  = outsideRight  && (cx >  cw);
+            outsideBottom = outsideBottom && (cy < -cw);
+            outsideTop    = outsideTop    && (cy >  cw);
+            outsideNear   = outsideNear   && (cz < -cw);
+            outsideFar    = outsideFar    && (cz >  cw);
+        }
+
+        if (outsideLeft || outsideRight || outsideBottom || outsideTop ||
+            outsideNear || outsideFar) continue;
+        drawList(chunk.batches);
+    }
 }
 
 void VoxelChunkRenderer::invalidateContext() {
