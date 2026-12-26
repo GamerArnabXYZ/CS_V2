@@ -106,21 +106,31 @@ void ChunkGenerator::generate(ChunkData& chunk) const {
 
             const std::int32_t surface = terrain.heightAt(
                 static_cast<std::int32_t>(rootX), static_cast<std::int32_t>(rootZ));
-            const int trunkHeight = 3 + static_cast<int>((hash >> 14u) % 3u);
+
+            // Keep species selection in world space so every chunk generates
+            // the same tree, including trees whose canopy crosses chunk edges.
+            const bool birch = ((hash >> 22u) % 4u) == 0u;
+            const BlockType logType = birch ? BlockType::BIRCH_LOG : BlockType::OAK_LOG;
+            const BlockType leavesType = birch ? BlockType::BIRCH_LEAVES : BlockType::OAK_LEAVES;
+            const int trunkHeight = (birch ? 4 : 3) +
+                static_cast<int>((hash >> 14u) % 3u);
             const std::int64_t crownY = static_cast<std::int64_t>(surface) + trunkHeight;
 
             for (int y = 1; y <= trunkHeight; ++y) {
                 setChunkBlockIfAir(chunk, rootX, static_cast<std::int64_t>(surface) + y,
-                                   rootZ, BlockType::OAK_LOG);
+                                   rootZ, logType);
             }
 
+            // Birch crowns are slightly narrower; both shapes remain block-based.
             for (int dy = -1; dy <= 2; ++dy) {
-                const int radius = dy == 2 ? 0 : (dy == 1 ? 1 : 2);
+                const int radius = birch
+                    ? (dy == 2 ? 0 : (dy == 1 ? 1 : 1))
+                    : (dy == 2 ? 0 : (dy == 1 ? 1 : 2));
                 for (int dz = -radius; dz <= radius; ++dz) {
                     for (int dx = -radius; dx <= radius; ++dx) {
                         if (dx * dx + dz * dz > radius * radius + 1) continue;
                         setChunkBlockIfAir(chunk, rootX + dx, crownY + dy,
-                                           rootZ + dz, BlockType::OAK_LEAVES);
+                                           rootZ + dz, leavesType);
                     }
                 }
             }
