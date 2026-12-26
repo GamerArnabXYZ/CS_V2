@@ -741,10 +741,10 @@ function instantiateAsync(a, b, c, d) {
 function createWasm() {
   function a(c, d) {
     wasmExports = c.exports;
-    wasmMemory = wasmExports.ja;
+    wasmMemory = wasmExports.ka;
     updateMemoryViews();
-    wasmTable = wasmExports.la;
-    addOnInit(wasmExports.ka);
+    wasmTable = wasmExports.ma;
+    addOnInit(wasmExports.la);
     removeRunDependency("wasm-instantiate");
     return wasmExports;
   }
@@ -762,20 +762,20 @@ function createWasm() {
   });
   return {};
 }
-var tempDouble, tempI64, ASM_CONSTS = {38104:function() {
+var tempDouble, tempI64, ASM_CONSTS = {42744:function() {
   return document.hidden ? 1 : 0;
-}, 38140:function() {
+}, 42780:function() {
   return Math.max(1, window.innerWidth | 0);
-}, 38187:function() {
+}, 42827:function() {
   return Math.max(1, window.innerHeight | 0);
-}, 38235:function() {
+}, 42875:function() {
   return Math.min(Math.max(window.devicePixelRatio || 1, 1), 1.5);
-}, 38308:function(a, b) {
+}, 42948:function(a, b) {
   var c = document.getElementById("canvas");
   c && (c.style.position = "fixed", c.style.top = "0", c.style.left = "0", c.style.display = "block", c.style.width = a + "px", c.style.height = b + "px");
-}, 38520:function() {
+}, 43160:function() {
   return document.hidden ? 1 : 0;
-}, 38556:function(a, b, c, d, e) {
+}, 43196:function(a, b, c, d, e) {
   "function" === typeof updateUI && updateUI(a, b, c, d, e);
 }};
 function ExitStatus(a) {
@@ -3450,6 +3450,103 @@ var _glEnableVertexAttribArray = function(a) {
   var a = GLctx.getError() || GL.lastError;
   GL.lastError = 0;
   return a;
+}, writeI53ToI64 = function(a, b) {
+  HEAPU32[a >> 2] = b;
+  HEAPU32[a + 4 >> 2] = (b - HEAPU32[a >> 2]) / 4294967296;
+}, emscriptenWebGLGet = function(a, b, c) {
+  if (b) {
+    var d = void 0;
+    switch(a) {
+      case 36346:
+        d = 1;
+        break;
+      case 36344:
+        0 != c && 1 != c && GL.recordError(1280);
+        return;
+      case 36345:
+        d = 0;
+        break;
+      case 34466:
+        var e = GLctx.getParameter(34467);
+        d = e ? e.length : 0;
+    }
+    if (void 0 === d) {
+      switch(e = GLctx.getParameter(a), typeof e) {
+        case "number":
+          d = e;
+          break;
+        case "boolean":
+          d = e ? 1 : 0;
+          break;
+        case "string":
+          GL.recordError(1280);
+          return;
+        case "object":
+          if (null === e) {
+            switch(a) {
+              case 34964:
+              case 35725:
+              case 34965:
+              case 36006:
+              case 36007:
+              case 32873:
+              case 34229:
+              case 34068:
+                d = 0;
+                break;
+              default:
+                GL.recordError(1280);
+                return;
+            }
+          } else {
+            if (e instanceof Float32Array || e instanceof Uint32Array || e instanceof Int32Array || e instanceof Array) {
+              for (a = 0; a < e.length; ++a) {
+                switch(c) {
+                  case 0:
+                    HEAP32[b + 4 * a >> 2] = e[a];
+                    break;
+                  case 2:
+                    HEAPF32[b + 4 * a >> 2] = e[a];
+                    break;
+                  case 4:
+                    HEAP8[b + a >> 0] = e[a] ? 1 : 0;
+                }
+              }
+              return;
+            }
+            try {
+              d = e.name | 0;
+            } catch (g) {
+              GL.recordError(1280);
+              err("GL_INVALID_ENUM in glGet" + c + "v: Unknown object returned from WebGL getParameter(" + a + ")! (error: " + g + ")");
+              return;
+            }
+          }
+          break;
+        default:
+          GL.recordError(1280);
+          err("GL_INVALID_ENUM in glGet" + c + "v: Native code calling glGet" + c + "v(" + a + ") and it returns " + e + " of type " + typeof e + "!");
+          return;
+      }
+    }
+    switch(c) {
+      case 1:
+        writeI53ToI64(b, d);
+        break;
+      case 0:
+        HEAP32[b >> 2] = d;
+        break;
+      case 2:
+        HEAPF32[b >> 2] = d;
+        break;
+      case 4:
+        HEAP8[b >> 0] = d ? 1 : 0;
+    }
+  } else {
+    GL.recordError(1281);
+  }
+}, _glGetIntegerv = function(a, b) {
+  return emscriptenWebGLGet(a, b, 0);
 }, _glGetProgramInfoLog = function(a, b, c, d) {
   a = GLctx.getProgramInfoLog(GL.programs[a]);
   null === a && (a = "(unknown error)");
@@ -3701,73 +3798,73 @@ Module.createContext = Browser.createContext;
 for (var preloadedImages = {}, preloadedAudios = {}, GLctx, miniTempWebGLFloatBuffersStorage = new Float32Array(288), i = 0; 288 > i; ++i) {
   miniTempWebGLFloatBuffers[i] = miniTempWebGLFloatBuffersStorage.subarray(0, i + 1);
 }
-var wasmImports = {M:___syscall_fcntl64, X:___syscall_ioctl, Y:___syscall_openat, $:__emscripten_fs_load_embedded_files, a:_abort, x:_emscripten_asm_const_double, d:_emscripten_asm_const_int, Z:_emscripten_date_now, p:_emscripten_get_now, _:_emscripten_memcpy_js, t:_emscripten_pause_main_loop, V:_emscripten_resize_heap, N:_emscripten_resume_main_loop, w:_emscripten_set_canvas_element_size, aa:_emscripten_set_main_loop, ca:_emscripten_set_webglcontextlost_callback_on_thread, ba:_emscripten_set_webglcontextrestored_callback_on_thread, 
-da:_emscripten_webgl_create_context, ea:_emscripten_webgl_init_context_attributes, v:_emscripten_webgl_make_context_current, K:_fd_close, W:_fd_read, U:_fd_seek, L:_fd_write, A:_glActiveTexture, l:_glAttachShader, e:_glBindBuffer, z:_glBindTexture, m:_glBufferData, ga:_glClear, ha:_glClearColor, G:_glCompileShader, D:_glCreateProgram, I:_glCreateShader, c:_glDeleteBuffers, g:_glDeleteProgram, b:_glDeleteShader, q:_glDeleteTextures, T:_glDepthFunc, O:_glDisable, B:_glDrawElements, J:_glEnable, i:_glEnableVertexAttribArray, 
-n:_glGenBuffers, S:_glGenTextures, f:_glGetAttribLocation, o:_glGetError, s:_glGetProgramInfoLog, u:_glGetProgramiv, E:_glGetShaderInfoLog, F:_glGetShaderiv, k:_glGetUniformLocation, y:_glLinkProgram, R:_glPixelStorei, H:_glShaderSource, Q:_glTexImage2D, h:_glTexParameteri, P:_glUniform1f, fa:_glUniform1i, r:_glUniformMatrix4fv, C:_glUseProgram, j:_glVertexAttribPointer, ia:_glViewport}, wasmExports = createWasm(), ___wasm_call_ctors = function() {
-  return (___wasm_call_ctors = wasmExports.ka)();
+var wasmImports = {P:___syscall_fcntl64, Z:___syscall_ioctl, _:___syscall_openat, ba:__emscripten_fs_load_embedded_files, a:_abort, A:_emscripten_asm_const_double, d:_emscripten_asm_const_int, $:_emscripten_date_now, r:_emscripten_get_now, aa:_emscripten_memcpy_js, w:_emscripten_pause_main_loop, X:_emscripten_resize_heap, Q:_emscripten_resume_main_loop, z:_emscripten_set_canvas_element_size, ca:_emscripten_set_main_loop, ea:_emscripten_set_webglcontextlost_callback_on_thread, da:_emscripten_set_webglcontextrestored_callback_on_thread, 
+fa:_emscripten_webgl_create_context, ga:_emscripten_webgl_init_context_attributes, y:_emscripten_webgl_make_context_current, N:_fd_close, Y:_fd_read, W:_fd_seek, O:_fd_write, t:_glActiveTexture, n:_glAttachShader, i:_glBindBuffer, m:_glBindTexture, p:_glBufferData, ha:_glClear, ia:_glClearColor, J:_glCompileShader, G:_glCreateProgram, L:_glCreateShader, c:_glDeleteBuffers, k:_glDeleteProgram, b:_glDeleteShader, o:_glDeleteTextures, V:_glDepthFunc, S:_glDisable, E:_glDrawElements, M:_glEnable, g:_glEnableVertexAttribArray, 
+q:_glGenBuffers, D:_glGenTextures, f:_glGetAttribLocation, l:_glGetError, R:_glGetIntegerv, v:_glGetProgramInfoLog, x:_glGetProgramiv, H:_glGetShaderInfoLog, I:_glGetShaderiv, j:_glGetUniformLocation, B:_glLinkProgram, s:_glPixelStorei, K:_glShaderSource, C:_glTexImage2D, e:_glTexParameteri, T:_glUniform1f, U:_glUniform1i, u:_glUniformMatrix4fv, F:_glUseProgram, h:_glVertexAttribPointer, ja:_glViewport}, wasmExports = createWasm(), ___wasm_call_ctors = function() {
+  return (___wasm_call_ctors = wasmExports.la)();
 }, _malloc = Module._malloc = function(a) {
-  return (_malloc = Module._malloc = wasmExports.ma)(a);
+  return (_malloc = Module._malloc = wasmExports.na)(a);
 }, _free = Module._free = function(a) {
-  return (_free = Module._free = wasmExports.na)(a);
+  return (_free = Module._free = wasmExports.oa)(a);
 }, _stop_game = Module._stop_game = function() {
-  return (_stop_game = Module._stop_game = wasmExports.oa)();
+  return (_stop_game = Module._stop_game = wasmExports.pa)();
 }, _restart_game = Module._restart_game = function() {
-  return (_restart_game = Module._restart_game = wasmExports.pa)();
+  return (_restart_game = Module._restart_game = wasmExports.qa)();
 }, _get_distance = Module._get_distance = function() {
-  return (_get_distance = Module._get_distance = wasmExports.qa)();
+  return (_get_distance = Module._get_distance = wasmExports.ra)();
 }, _set_high_score = Module._set_high_score = function(a) {
-  return (_set_high_score = Module._set_high_score = wasmExports.ra)(a);
+  return (_set_high_score = Module._set_high_score = wasmExports.sa)(a);
 }, _set_graphics_quality = Module._set_graphics_quality = function(a) {
-  return (_set_graphics_quality = Module._set_graphics_quality = wasmExports.sa)(a);
+  return (_set_graphics_quality = Module._set_graphics_quality = wasmExports.ta)(a);
 }, _set_player_skin = Module._set_player_skin = function(a, b) {
-  return (_set_player_skin = Module._set_player_skin = wasmExports.ta)(a, b);
+  return (_set_player_skin = Module._set_player_skin = wasmExports.ua)(a, b);
 }, _start_game = Module._start_game = function() {
-  return (_start_game = Module._start_game = wasmExports.ua)();
+  return (_start_game = Module._start_game = wasmExports.va)();
 }, _resize_game = Module._resize_game = function() {
-  return (_resize_game = Module._resize_game = wasmExports.va)();
+  return (_resize_game = Module._resize_game = wasmExports.wa)();
 }, _pause_game_loop = Module._pause_game_loop = function() {
-  return (_pause_game_loop = Module._pause_game_loop = wasmExports.wa)();
+  return (_pause_game_loop = Module._pause_game_loop = wasmExports.xa)();
 }, _resume_game_loop = Module._resume_game_loop = function() {
-  return (_resume_game_loop = Module._resume_game_loop = wasmExports.xa)();
+  return (_resume_game_loop = Module._resume_game_loop = wasmExports.ya)();
 }, _debug_build_enabled = Module._debug_build_enabled = function() {
-  return (_debug_build_enabled = Module._debug_build_enabled = wasmExports.ya)();
+  return (_debug_build_enabled = Module._debug_build_enabled = wasmExports.za)();
 }, _debug_version_tap = Module._debug_version_tap = function(a) {
-  return (_debug_version_tap = Module._debug_version_tap = wasmExports.za)(a);
+  return (_debug_version_tap = Module._debug_version_tap = wasmExports.Aa)(a);
 }, _debug_set_enabled = Module._debug_set_enabled = function(a) {
-  return (_debug_set_enabled = Module._debug_set_enabled = wasmExports.Aa)(a);
+  return (_debug_set_enabled = Module._debug_set_enabled = wasmExports.Ba)(a);
 }, _debug_is_enabled = Module._debug_is_enabled = function() {
-  return (_debug_is_enabled = Module._debug_is_enabled = wasmExports.Ba)();
+  return (_debug_is_enabled = Module._debug_is_enabled = wasmExports.Ca)();
 }, _debug_select_lab = Module._debug_select_lab = function(a) {
-  return (_debug_select_lab = Module._debug_select_lab = wasmExports.Ca)(a);
+  return (_debug_select_lab = Module._debug_select_lab = wasmExports.Da)(a);
 }, _debug_get_selected_lab = Module._debug_get_selected_lab = function() {
-  return (_debug_get_selected_lab = Module._debug_get_selected_lab = wasmExports.Da)();
+  return (_debug_get_selected_lab = Module._debug_get_selected_lab = wasmExports.Ea)();
 }, _debug_get_lab_status = Module._debug_get_lab_status = function(a) {
-  return (_debug_get_lab_status = Module._debug_get_lab_status = wasmExports.Ea)(a);
+  return (_debug_get_lab_status = Module._debug_get_lab_status = wasmExports.Fa)(a);
 }, _debug_camera_adjust = Module._debug_camera_adjust = function(a, b, c) {
-  return (_debug_camera_adjust = Module._debug_camera_adjust = wasmExports.Fa)(a, b, c);
+  return (_debug_camera_adjust = Module._debug_camera_adjust = wasmExports.Ga)(a, b, c);
 }, _debug_get_fps = Module._debug_get_fps = function() {
-  return (_debug_get_fps = Module._debug_get_fps = wasmExports.Ga)();
+  return (_debug_get_fps = Module._debug_get_fps = wasmExports.Ha)();
 }, _debug_get_frame_time_ms = Module._debug_get_frame_time_ms = function() {
-  return (_debug_get_frame_time_ms = Module._debug_get_frame_time_ms = wasmExports.Ha)();
+  return (_debug_get_frame_time_ms = Module._debug_get_frame_time_ms = wasmExports.Ia)();
 }, _debug_get_active_chunks = Module._debug_get_active_chunks = function() {
-  return (_debug_get_active_chunks = Module._debug_get_active_chunks = wasmExports.Ia)();
+  return (_debug_get_active_chunks = Module._debug_get_active_chunks = wasmExports.Ja)();
 }, _debug_get_visible_faces = Module._debug_get_visible_faces = function() {
-  return (_debug_get_visible_faces = Module._debug_get_visible_faces = wasmExports.Ja)();
+  return (_debug_get_visible_faces = Module._debug_get_visible_faces = wasmExports.Ka)();
 }, _debug_get_draw_calls = Module._debug_get_draw_calls = function() {
-  return (_debug_get_draw_calls = Module._debug_get_draw_calls = wasmExports.Ka)();
+  return (_debug_get_draw_calls = Module._debug_get_draw_calls = wasmExports.La)();
 }, _debug_get_memory_kb = Module._debug_get_memory_kb = function() {
-  return (_debug_get_memory_kb = Module._debug_get_memory_kb = wasmExports.La)();
+  return (_debug_get_memory_kb = Module._debug_get_memory_kb = wasmExports.Ma)();
 }, _handle_swipe = Module._handle_swipe = function(a, b) {
-  return (_handle_swipe = Module._handle_swipe = wasmExports.Ma)(a, b);
+  return (_handle_swipe = Module._handle_swipe = wasmExports.Na)(a, b);
 }, ___errno_location = function() {
-  return (___errno_location = wasmExports.Na)();
+  return (___errno_location = wasmExports.Oa)();
 }, stackSave = function() {
-  return (stackSave = wasmExports.Oa)();
+  return (stackSave = wasmExports.Pa)();
 }, stackRestore = function(a) {
-  return (stackRestore = wasmExports.Pa)(a);
+  return (stackRestore = wasmExports.Qa)(a);
 }, stackAlloc = function(a) {
-  return (stackAlloc = wasmExports.Qa)(a);
-}, ___emscripten_embedded_file_data = Module.___emscripten_embedded_file_data = 34176;
+  return (stackAlloc = wasmExports.Ra)(a);
+}, ___emscripten_embedded_file_data = Module.___emscripten_embedded_file_data = 38700;
 Module.addRunDependency = addRunDependency;
 Module.removeRunDependency = removeRunDependency;
 Module.FS_createPath = FS.createPath;

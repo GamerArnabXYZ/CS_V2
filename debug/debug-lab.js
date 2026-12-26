@@ -81,7 +81,7 @@
             if (typeof Module._debug_select_lab === 'function' &&
                 Module._debug_select_lab(index) === 0) return;
             panel.querySelector('#cs-debug-scene-status').textContent =
-                states[index] + (index === 0 ? ' · scene active' : ' · no visual scene yet');
+                states[index] + (index <= 1 ? ' · scene active' : ' · no visual scene yet');
         });
 
         function adjustCamera(yaw, pitch, zoom) {
@@ -89,10 +89,10 @@
                 Module._debug_camera_adjust(yaw, pitch, zoom);
         }
         panel.querySelector('#cs-debug-zoom-out').addEventListener('click', function () {
-            if (Number(sceneSelect.value) === 0) adjustCamera(0, 0, 0.12);
+            if (Number(sceneSelect.value) <= 1) adjustCamera(0, 0, 0.12);
         });
         panel.querySelector('#cs-debug-zoom-in').addEventListener('click', function () {
-            if (Number(sceneSelect.value) === 0) adjustCamera(0, 0, -0.12);
+            if (Number(sceneSelect.value) <= 1) adjustCamera(0, 0, -0.12);
         });
 
         // Keep the WebGL canvas underneath the HUD and restore every touched inline offset.
@@ -134,13 +134,13 @@
             if (pointers.size >= 2) {
                 var distance = pointerDistance();
                 if (previousDistance > 0 && distance > 0 &&
-                    Number(sceneSelect.value) === 0) {
+                    Number(sceneSelect.value) <= 1) {
                     adjustCamera(0, 0, (previousDistance - distance) * 0.002);
                 }
                 previousDistance = distance;
-            } else if (Number(sceneSelect.value) === 0) {
-                adjustCamera((event.clientX - previous.x) * 0.008,
-                    -(event.clientY - previous.y) * 0.006, 0);
+            } else if (Number(sceneSelect.value) <= 1) {
+                adjustCamera(-(event.clientX - previous.x) * 0.008,
+                    (event.clientY - previous.y) * 0.006, 0);
             }
             event.preventDefault();
         }
