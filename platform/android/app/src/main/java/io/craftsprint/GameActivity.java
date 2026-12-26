@@ -350,7 +350,7 @@ public class GameActivity extends Activity {
         Button zoomOut = makeDebugButton("− ZOOM", 9);
         cameraCard.addView(zoomIn, new LinearLayout.LayoutParams(dp(92), dp(34)));
         cameraCard.addView(zoomOut, new LinearLayout.LayoutParams(dp(92), dp(34)));
-        zoomIn.setOnClickListener(v -> { if (selectedDebugLab == 0) adjustDebugCamera(0f, 0f, -0.12f); });
+        zoomIn.setOnClickListener(v -> { if (selectedDebugLab <= 1) adjustDebugCamera(0f, 0f, -0.12f); });
         zoomOut.setOnClickListener(v -> { if (selectedDebugLab == 0) adjustDebugCamera(0f, 0f, 0.12f); });
         FrameLayout.LayoutParams cameraParams = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.RIGHT);
         cameraParams.setMargins(0, 0, dp(8), dp(12));
@@ -398,12 +398,12 @@ public class GameActivity extends Activity {
                 if (action == MotionEvent.ACTION_MOVE) {
                     if (event.getPointerCount() >= 2) {
                         float distance = pointerDistance(event);
-                        if (lastPinchDistance > 0f && distance > 0f && selectedDebugLab == 0) {
+                        if (lastPinchDistance > 0f && distance > 0f && selectedDebugLab <= 1) {
                             float delta = ((lastPinchDistance - distance) / densityScale()) * 0.002f;
                             adjustDebugCamera(0f, 0f, delta);
                         }
                         lastPinchDistance = distance;
-                    } else if (!multiTouch && selectedDebugLab == 0) {
+                    } else if (!multiTouch && selectedDebugLab <= 1) {
                         float dx = (event.getX() - lastX) / densityScale();
                         float dy = (event.getY() - lastY) / densityScale();
                         adjustDebugCamera(dx * 0.008f, -dy * 0.006f, 0f);

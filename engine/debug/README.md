@@ -14,7 +14,7 @@ The Debug Lab is a development-only inspection entry point. It must not change n
 | Lab | Initial status | Intended coverage |
 | --- | --- | --- |
 | Voxel Lab | PARTIAL | Block faces, texture/material assignment, UVs, mesh inspection |
-| World Lab | PARTIAL | Seeded terrain, chunk generation, chunk boundaries |
+| World Lab | PARTIAL | Connected 3×3 seeded terrain preview, chunk generation and shared-boundary meshing |
 | Nature Lab | NOT READY | Trees, foliage, rocks and decoration density |
 | Render Lab | PARTIAL | Render distance, visibility, LOD and wireframe |
 | Player Lab | PARTIAL | Model, skin and animation inspection |
@@ -26,7 +26,7 @@ PARTIAL means the lab entry and/or some underlying engine data exists, not that 
 
 ## Current implementation boundary
 
-The current Voxel Lab builds four deterministic 16×16×16 terrain chunks, suppresses internal chunk-boundary faces, converts the visible faces into CPU mesh batches, uploads them to the GLES2 renderer, and displays the terrain in a fixed overview camera. The first renderer pass uses deterministic block-type debug colours; the supplied PNG textures are not sampled yet. Android and Web panels expose FPS, frame time, active chunk count, visible face count, mesh batch count and estimated mesh-buffer storage. The memory figure estimates vertex/index buffer bytes, not total process or GPU memory. Other labs remain partial or placeholders; Voxel Lab camera orbit/zoom, block inspection and texture sampling are not implemented yet.
+The Voxel Lab builds four deterministic 16×16×16 terrain chunks. The World Lab builds a separate connected 3×3 neighborhood (nine chunks), suppresses shared internal boundary faces, and renders through its own GLES2 renderer and camera state. Both scenes use the seeded terrain generator and the shared block-texture atlas when all source PNGs are loaded. World Lab camera orbit/zoom is available through the same drag and pinch bridge. The current World Lab is a static neighborhood preview: continuous player-following chunk streaming/recycling, biome transitions and nature decoration are not implemented yet. Android and Web panels expose FPS, frame time, active chunk count, visible face count, mesh batch count and estimated mesh-buffer storage. The memory figure estimates vertex/index buffer bytes, not total process or GPU memory.
 
 ## Safety rules
 
