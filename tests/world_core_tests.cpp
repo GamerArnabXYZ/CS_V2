@@ -75,7 +75,9 @@ int main() {
                 if (y > surface) {
                     assert(actual == static_cast<BlockId>(BlockType::AIR) ||
                            actual == static_cast<BlockId>(BlockType::OAK_LOG) ||
-                           actual == static_cast<BlockId>(BlockType::OAK_LEAVES));
+                           actual == static_cast<BlockId>(BlockType::OAK_LEAVES) ||
+                           actual == static_cast<BlockId>(BlockType::BIRCH_LOG) ||
+                           actual == static_cast<BlockId>(BlockType::BIRCH_LEAVES));
                 } else {
                     assert(actual == static_cast<BlockId>(expected));
                 }
@@ -94,23 +96,33 @@ int main() {
         assert(recycledChunk.rawCells()[i] != static_cast<BlockId>(BlockType::TNT));
         assert(recycledChunk.rawCells()[i] == static_cast<BlockId>(BlockType::AIR) ||
                recycledChunk.rawCells()[i] == static_cast<BlockId>(BlockType::OAK_LOG) ||
-               recycledChunk.rawCells()[i] == static_cast<BlockId>(BlockType::OAK_LEAVES));
+               recycledChunk.rawCells()[i] == static_cast<BlockId>(BlockType::OAK_LEAVES) ||
+               recycledChunk.rawCells()[i] == static_cast<BlockId>(BlockType::BIRCH_LOG) ||
+               recycledChunk.rawCells()[i] == static_cast<BlockId>(BlockType::BIRCH_LEAVES));
     }
 
-    // Tree candidates are deterministic and can place foliage across chunk borders.
+    // Both tree species are deterministic and can cross chunk borders.
     std::size_t treeBlocks = 0;
-    for (int cz = -2; cz <= 2; ++cz) {
-        for (int cx = -2; cx <= 2; ++cx) {
+    std::size_t birchBlocks = 0;
+    for (int cz = -8; cz <= 8; ++cz) {
+        for (int cx = -8; cx <= 8; ++cx) {
             ChunkData treeChunk(ChunkCoord(cx, 0, cz));
             chunkGenerator.generate(treeChunk);
             for (std::size_t i = 0; i < treeChunk.rawCells().size(); ++i) {
-                if (treeChunk.rawCells()[i] == static_cast<BlockId>(BlockType::OAK_LOG) ||
-                    treeChunk.rawCells()[i] == static_cast<BlockId>(BlockType::OAK_LEAVES))
+                const BlockId block = treeChunk.rawCells()[i];
+                if (block == static_cast<BlockId>(BlockType::OAK_LOG) ||
+                    block == static_cast<BlockId>(BlockType::OAK_LEAVES) ||
+                    block == static_cast<BlockId>(BlockType::BIRCH_LOG) ||
+                    block == static_cast<BlockId>(BlockType::BIRCH_LEAVES))
                     ++treeBlocks;
+                if (block == static_cast<BlockId>(BlockType::BIRCH_LOG) ||
+                    block == static_cast<BlockId>(BlockType::BIRCH_LEAVES))
+                    ++birchBlocks;
             }
         }
     }
     assert(treeBlocks > 0);
+    assert(birchBlocks > 0);
 
     // Mountain profile remains deterministic and spans a broader vertical range.
     ChunkGenerator mountainGenerator(424242u, 14, 10, 22, 3);
