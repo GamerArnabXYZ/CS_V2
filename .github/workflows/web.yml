@@ -2,15 +2,9 @@ name: Build & Deploy Web (WASM)
 
 on:
   push:
-    branches: [main]
+    branches: ["**"]
   pull_request:
   workflow_dispatch:
-    inputs:
-      debug_lab:
-        description: 'Build Web artifact with Experimental Debug Lab enabled'
-        required: false
-        default: false
-        type: boolean
 
 permissions:
   contents: read
@@ -20,6 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    env:
+      DEBUG_BUILD: ${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref != 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && 'true' || 'false' }}
     steps:
       - uses: actions/checkout@v5
 
@@ -32,10 +28,13 @@ jobs:
           version: '3.1.50'
 
       - name: Configure & Build
+        env:
+          DEBUG_BUILD: ${{ env.DEBUG_BUILD }}
         run: |
           mkdir -p build_web
           cd build_web
-          emcmake cmake .. -DCMAKE_BUILD_TYPE=Release -DCRAFTSPRINT_DEBUG_LAB=${{ (github.event_name == 'pull_request' || inputs.debug_lab) && 'ON' || 'OFF' }}
+          if [ "$DEBUG_BUILD" = "true" ]; then DEBUG_LAB=ON; else DEBUG_LAB=OFF; fi
+          emcmake cmake .. -DCMAKE_BUILD_TYPE=Release -DCRAFTSPRINT_DEBUG_LAB=$DEBUG_LAB
           emmake make -j$(nproc)
 
       - name: Prepare dist
@@ -50,7 +49,7 @@ jobs:
           cp platform/web/style.css     dist/
           cp platform/web/main.js       dist/
           cp platform/web/debug-lab.js  dist/
-          if [ "${{ inputs.debug_lab }}" = "true" ]; then echo 'window.CRAFTSPRINT_DEBUG_BUILD = true;' > dist/debug-build.js; else echo 'window.CRAFTSPRINT_DEBUG_BUILD = false;' > dist/debug-build.js; fi
+          if [ "$DEBUG_BUILD" = "true" ]; then echo 'window.CRAFTSPRINT_DEBUG_BUILD = true;' > dist/debug-build.js; else echo 'window.CRAFTSPRINT_DEBUG_BUILD = false;' > dist/debug-build.js; fi
           cp -r assets                  dist/
 
       - name: Upload Web build artifact
@@ -62,11 +61,17 @@ jobs:
           retention-days: 14
 
   deploy_debug:
-    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.debug_lab == true
+    if: >-
+      (github.event_name == 'push' && github.ref != 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    concurrency:
+      group: craftsprint-pages-deploy
+      cancel-in-progress: false
     steps:
       - name: Download Web debug artifact
         uses: actions/download-artifact@v4
@@ -74,28 +79,42 @@ jobs:
           name: craftsprint-web-dist
           path: dist
 
-      - name: Deploy Web Debug Lab to staging path
+      - name: Select isolated preview path
+        id: preview
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "path=debug/pr-${{ github.event.pull_request.number }}" >> "$GITHUB_OUTPUT"
+          else
+            branch_slug="${GITHUB_REF_NAME//\//-}"
+            echo "path=debug/branch-${branch_slug}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy Debug preview
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./dist
-          destination_dir: debug
+          destination_dir: ${{ steps.preview.outputs.path }}
           keep_files: true
 
-  deploy:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.debug_lab != true))
+  deploy_release:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    concurrency:
+      group: craftsprint-pages-deploy
+      cancel-in-progress: false
     steps:
-      - name: Download Web build artifact
+      - name: Download Web release artifact
         uses: actions/download-artifact@v4
         with:
           name: craftsprint-web-dist
           path: dist
 
-      - name: Deploy to GitHub Pages
+      - name: Deploy Release to GitHub Pages root
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
