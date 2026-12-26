@@ -761,8 +761,6 @@ void Engine::moveWorldDebugPlayer(float rightAxis, float forwardAxis, float delt
     worldDebugPlayerZ += (rightZ * rightAxis + forwardZ * forwardAxis) * speed * dt;
     worldDebugPlayerX = std::max(-1000000.0f, std::min(1000000.0f, worldDebugPlayerX));
     worldDebugPlayerZ = std::max(-1000000.0f, std::min(1000000.0f, worldDebugPlayerZ));
-    if (worldDebugFlyMode)
-        worldDebugFeetY += worldDebugVerticalInput * speed * dt;
 }
 
 void Engine::setWorldDebugFly(bool enabled) {
