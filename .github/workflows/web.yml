@@ -87,7 +87,7 @@ jobs:
       contents: write
     concurrency:
       group: craftsprint-pages-deploy
-      cancel-in-progress: true
+      cancel-in-progress: false
     steps:
       - name: Download Web debug artifact
         uses: actions/download-artifact@v4
@@ -104,7 +104,7 @@ jobs:
           keep_files: true
 
   deploy_release:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     needs: build
     runs-on: ubuntu-latest
     permissions:
