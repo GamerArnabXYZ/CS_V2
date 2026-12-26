@@ -25,7 +25,7 @@ if(EMSCRIPTEN)
     target_link_options(craftsprint PRIVATE
         "-sUSE_WEBGL2=0" "-sFULL_ES2=1" "-sWASM=1" "-sLEGACY_VM_SUPPORT=1"
         "-sALLOW_MEMORY_GROWTH=1"
-        "-sEXPORTED_FUNCTIONS=['_start_game','_handle_swipe','_stop_game','_restart_game','_debug_build_enabled','_debug_version_tap','_debug_set_enabled','_debug_is_enabled','_debug_select_lab','_debug_get_selected_lab','_debug_get_lab_status','_debug_get_fps','_debug_get_frame_time_ms','_debug_get_active_chunks','_debug_get_visible_faces','_debug_get_draw_calls','_debug_get_memory_kb','_debug_camera_adjust','_malloc','_free']"
+        "-sEXPORTED_FUNCTIONS=['_start_game','_handle_swipe','_stop_game','_restart_game','_debug_build_enabled','_debug_version_tap','_debug_set_enabled','_debug_is_enabled','_debug_select_lab','_debug_get_selected_lab','_debug_get_lab_status','_debug_get_fps','_debug_get_frame_time_ms','_debug_get_active_chunks','_debug_get_visible_faces','_debug_get_draw_calls','_debug_get_memory_kb','_debug_camera_adjust','_debug_camera_move','_debug_world_player_move','_debug_world_player_modes','_debug_world_player_vertical','_debug_world_player_jump','_malloc','_free']"
         "-sEXPORTED_RUNTIME_METHODS=['ccall','cwrap']"
         "-sNO_EXIT_RUNTIME=1" "-sDISABLE_EXCEPTION_CATCHING=1"
         "-sFILESYSTEM=1" "--embed-file=${CMAKE_SOURCE_DIR}/assets/player/steve.glb@/assets/player/steve.glb"
