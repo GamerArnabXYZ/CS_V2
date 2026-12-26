@@ -454,13 +454,18 @@ public class GameActivity extends Activity {
         private float directionX;
         private float directionY;
         private boolean dragging;
+        private long lastMovementNs = 0L;
         private final Handler movementHandler = new Handler();
         private final Runnable movementTick = new Runnable() {
             @Override public void run() {
                 if (!dragging) return;
+                long nowNs = System.nanoTime();
+                float deltaSeconds = lastMovementNs > 0L
+                    ? (nowNs - lastMovementNs) / 1_000_000_000f : 0.016f;
+                lastMovementNs = nowNs;
                 if (Math.abs(directionX) > 0.04f || Math.abs(directionY) > 0.04f) {
                     if (selectedDebugLab == 1)
-                        moveWorldDebugPlayer(directionX, -directionY, 0.016f);
+                        moveWorldDebugPlayer(directionX, -directionY, deltaSeconds);
                     else if (selectedDebugLab == 0)
                         moveDebugCamera(directionX * 0.10f, -directionY * 0.10f);
                 }
@@ -503,6 +508,7 @@ public class GameActivity extends Activity {
                 }
                 if (action == MotionEvent.ACTION_DOWN) {
                     dragging = true;
+                    lastMovementNs = System.nanoTime();
                     movementHandler.removeCallbacks(movementTick);
                     movementHandler.post(movementTick);
                 }
@@ -517,6 +523,7 @@ public class GameActivity extends Activity {
             }
             if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
                 dragging = false;
+                lastMovementNs = 0L;
                 directionX = 0f;
                 directionY = 0f;
                 movementHandler.removeCallbacks(movementTick);
