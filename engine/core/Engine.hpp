@@ -103,6 +103,7 @@ private:
     bool worldDebugJumpQueued = false;
     struct WorldDebugChunkState {
         ChunkData data;
+        std::vector<VoxelMeshBatch> batches;
         bool generated;
         bool meshed;
         WorldDebugChunkState(const ChunkCoord& coord) : data(coord), generated(false), meshed(false) {}
