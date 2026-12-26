@@ -5,11 +5,10 @@
 #include <ctime>
 #include <limits>
 #include <utility>
-
-#if defined(CRAFTSPRINT_DEBUG_LAB)
+#include <cstdint>
 #include "../world/ChunkGenerator.hpp"
 #include "../world/ChunkMesher.hpp"
-#endif
+#include "../world/ChunkCoordinates.hpp"
 
 static const float PI = 3.14159265f;
 
@@ -95,7 +94,8 @@ bool Engine::loadBlockTexture(BlockTextureId id, const unsigned char* bytes,
 }
 
 bool Engine::rebuildVoxelTextureAtlas() {
-    if (!voxelDebugRenderer.isReady() ||
+    if (!voxelDebugRenderer.isReady() || !worldDebugRenderer.isReady() ||
+        !gameplayVoxelRenderer.isReady() ||
         loadedBlockTextureCount() != static_cast<std::size_t>(BlockTextureId::COUNT) - 1u)
         return false;
     const unsigned int atlasWidth = 64;
@@ -121,9 +121,12 @@ bool Engine::rebuildVoxelTextureAtlas() {
         return false;
     if (!worldDebugRenderer.uploadTextureAtlas(atlas.data(), atlasWidth, atlasHeight))
         return false;
+    if (!gameplayVoxelRenderer.uploadTextureAtlas(atlas.data(), atlasWidth, atlasHeight))
+        return false;
     const bool voxelUploaded = voxelDebugRenderer.upload(voxelDebugBatches);
     const bool worldUploaded = worldDebugRenderer.upload(worldDebugBatches);
-    return voxelUploaded && worldUploaded;
+    const bool gameplayUploaded = gameplayVoxelRenderer.upload(gameplayVoxelBatches);
+    return voxelUploaded && worldUploaded && gameplayUploaded;
 }
 #endif
 
@@ -135,6 +138,9 @@ void Engine::surfaceCreated() {
     }
     renderer.init();
     playerModel.surfaceCreated();
+    if (gameplayVoxelBatches.empty()) buildGameplayVoxelScene();
+    gameplayVoxelSceneReady = gameplayVoxelRenderer.initialize() &&
+        gameplayVoxelRenderer.upload(gameplayVoxelBatches);
 #if defined(CRAFTSPRINT_DEBUG_LAB)
     if (voxelDebugBatches.empty()) buildVoxelDebugScene();
     if (worldDebugBatches.empty()) buildWorldDebugScene();
@@ -245,6 +251,17 @@ void Engine::update(float dt) {
     player.update(dt, action);
     world.update(player.pos.z, dt);
 
+    // Stream decorative voxel terrain in signed chunk coordinates. The center
+    // corridor is cleared so runner lanes and collision remain unchanged.
+    const std::int32_t playerBlockZ = static_cast<std::int32_t>(std::floor(player.pos.z));
+    const std::int32_t centerChunkZ = floorDivWorld(playerBlockZ, ChunkData::DEPTH);
+    if (centerChunkZ != gameplayWorldCenterChunkZ || !gameplayVoxelSceneReady) {
+        buildGameplayVoxelScene();
+        if (gameplayVoxelRenderer.isReady())
+            gameplayVoxelSceneReady = gameplayVoxelRenderer.upload(gameplayVoxelBatches);
+        if (!gameplayVoxelSceneReady) gameplayWorldCenterChunkZ = -2147483647;
+    }
+
     // FIX: Use accumulator to prevent precision loss at high framerates
     float dStep = fabsf(player.pos.z - oldZ) * 5.0f;
     distAccum  += dStep;
@@ -299,6 +316,75 @@ void Engine::addCloudRow(float worldZ) {
     renderer.addCubeToBatch({cx,        cy,        worldZ}, {4.0f, 1.4f, 2.5f}, c1);
     renderer.addCubeToBatch({cx + 2.2f, cy + 0.5f, worldZ}, {2.8f, 1.1f, 2.0f}, c2);
     renderer.addCubeToBatch({cx - 2.0f, cy + 0.3f, worldZ}, {2.2f, 1.0f, 1.8f}, c2);
+}
+
+void Engine::buildGameplayVoxelScene() {
+    gameplayVoxelBatches.clear();
+
+    const std::int32_t playerBlockZ = static_cast<std::int32_t>(std::floor(player.pos.z));
+    const std::int32_t centerChunkZ = floorDivWorld(playerBlockZ, ChunkData::DEPTH);
+    const int forwardChunks = graphicsQuality == 1 ? 3 : (graphicsQuality == 2 ? 4 : 6);
+    const int firstChunkZ = centerChunkZ - forwardChunks;
+    const int lastChunkZ = centerChunkZ + 1;
+
+    std::vector<ChunkData> chunks;
+    chunks.reserve(static_cast<std::size_t>(2 * 2 * (lastChunkZ - firstChunkZ + 1)));
+    for (int y = 0; y <= 1; ++y) {
+        for (int z = firstChunkZ; z <= lastChunkZ; ++z) {
+            for (int x = -1; x <= 0; ++x)
+                chunks.push_back(ChunkData(ChunkCoord(x, y, z)));
+        }
+    }
+
+    // Mountain terrain leaves vertical headroom for procedural tree canopies.
+    const ChunkGenerator generator(gameplayWorldSeed, 12, 10, 22, 3);
+    for (std::size_t i = 0; i < chunks.size(); ++i) {
+        generator.generate(chunks[i]);
+
+        // Keep the runner corridor open. Existing ground, obstacles, collectibles,
+        // and collision remain authoritative inside this ten-unit-wide lane.
+        const ChunkCoord& coord = chunks[i].position();
+        const std::int64_t originX =
+            static_cast<std::int64_t>(coord.x) * ChunkData::WIDTH;
+        for (int localX = 0; localX < ChunkData::WIDTH; ++localX) {
+            const std::int64_t worldX = originX + localX;
+            if (worldX < -5 || worldX > 5) continue;
+            for (int localY = 0; localY < ChunkData::HEIGHT; ++localY)
+                for (int localZ = 0; localZ < ChunkData::DEPTH; ++localZ)
+                    chunks[i].set(localX, localY, localZ,
+                        static_cast<BlockId>(BlockType::AIR));
+        }
+    }
+
+    for (std::size_t i = 0; i < chunks.size(); ++i) {
+        const ChunkCoord& current = chunks[i].position();
+        ChunkNeighbors neighbors;
+        for (std::size_t n = 0; n < chunks.size(); ++n) {
+            const ChunkCoord& other = chunks[n].position();
+            if (other.x == current.x - 1 && other.y == current.y && other.z == current.z) neighbors.west = &chunks[n];
+            if (other.x == current.x + 1 && other.y == current.y && other.z == current.z) neighbors.east = &chunks[n];
+            if (other.y == current.y - 1 && other.x == current.x && other.z == current.z) neighbors.bottom = &chunks[n];
+            if (other.y == current.y + 1 && other.x == current.x && other.z == current.z) neighbors.top = &chunks[n];
+            if (other.z == current.z - 1 && other.x == current.x && other.y == current.y) neighbors.north = &chunks[n];
+            if (other.z == current.z + 1 && other.x == current.x && other.y == current.y) neighbors.south = &chunks[n];
+        }
+
+        ChunkMesh mesh = ChunkMesher::build(chunks[i], neighbors);
+        std::vector<VoxelMeshBatch> batches = VoxelMeshBuilder::build(mesh);
+        const float offsetX = static_cast<float>(current.x * ChunkData::WIDTH);
+        const float offsetY = static_cast<float>(current.y * ChunkData::HEIGHT);
+        const float offsetZ = static_cast<float>(current.z * ChunkData::DEPTH);
+        for (std::size_t b = 0; b < batches.size(); ++b) {
+            for (std::size_t v = 0; v < batches[b].vertices.size(); ++v) {
+                batches[b].vertices[v].x += offsetX;
+                batches[b].vertices[v].y += offsetY;
+                batches[b].vertices[v].z += offsetZ;
+            }
+            gameplayVoxelBatches.push_back(std::move(batches[b]));
+        }
+    }
+
+    gameplayWorldCenterChunkZ = centerChunkZ;
 }
 
 void Engine::renderBiomeGround(float pz) {
@@ -488,6 +574,10 @@ void Engine::render() {
     }
 
     renderer.endBatch(vp);
+
+    // Decorative voxel chunks use a separate batched pass. Gameplay collision
+    // remains owned by the lightweight runner objects above.
+    if (gameplayVoxelSceneReady) gameplayVoxelRenderer.draw(vp);
 
     if (playerModel.isReady()) {
         float modelY = player.pos.y + player.bobY + (player.isSliding ? -0.2f : 0.0f);
