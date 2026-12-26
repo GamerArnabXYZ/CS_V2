@@ -9,6 +9,10 @@ const BlockId ID_STONE = static_cast<BlockId>(BlockType::STONE);
 const BlockId ID_OAK_LOG = static_cast<BlockId>(BlockType::OAK_LOG);
 const BlockId ID_OAK_LEAVES = static_cast<BlockId>(BlockType::OAK_LEAVES);
 const BlockId ID_TNT = static_cast<BlockId>(BlockType::TNT);
+const BlockId ID_BIRCH_LOG = static_cast<BlockId>(BlockType::BIRCH_LOG);
+const BlockId ID_BIRCH_LEAVES = static_cast<BlockId>(BlockType::BIRCH_LEAVES);
+const BlockId ID_GRAVEL = static_cast<BlockId>(BlockType::GRAVEL);
+const BlockId ID_SAND = static_cast<BlockId>(BlockType::SAND);
 
 BlockDefinition makeDefinition(BlockId id, BlockRenderClass renderClass, bool solid,
                                BlockTextureId top, BlockTextureId bottom,
@@ -48,11 +52,27 @@ const BlockDefinition OAK_LOG = makeDefinition(
     BlockTextureId::OAK_LOG_END, BlockTextureId::OAK_LOG_END,
     BlockTextureId::OAK_LOG_SIDE, BlockTextureId::OAK_LOG_SIDE,
     BlockTextureId::OAK_LOG_SIDE, BlockTextureId::OAK_LOG_SIDE);
-// Leaves deliberately have no texture until a dedicated foliage PNG is supplied.
 const BlockDefinition OAK_LEAVES = makeDefinition(
     ID_OAK_LEAVES, BlockRenderClass::CUTOUT, true,
-    BlockTextureId::NONE, BlockTextureId::NONE, BlockTextureId::NONE,
-    BlockTextureId::NONE, BlockTextureId::NONE, BlockTextureId::NONE);
+    BlockTextureId::OAK_LEAVES, BlockTextureId::OAK_LEAVES, BlockTextureId::OAK_LEAVES,
+    BlockTextureId::OAK_LEAVES, BlockTextureId::OAK_LEAVES, BlockTextureId::OAK_LEAVES);
+const BlockDefinition BIRCH_LOG = makeDefinition(
+    ID_BIRCH_LOG, BlockRenderClass::OPAQUE, true,
+    BlockTextureId::BIRCH_LOG_END, BlockTextureId::BIRCH_LOG_END,
+    BlockTextureId::BIRCH_LOG_SIDE, BlockTextureId::BIRCH_LOG_SIDE,
+    BlockTextureId::BIRCH_LOG_SIDE, BlockTextureId::BIRCH_LOG_SIDE);
+const BlockDefinition BIRCH_LEAVES = makeDefinition(
+    ID_BIRCH_LEAVES, BlockRenderClass::CUTOUT, true,
+    BlockTextureId::BIRCH_LEAVES, BlockTextureId::BIRCH_LEAVES, BlockTextureId::BIRCH_LEAVES,
+    BlockTextureId::BIRCH_LEAVES, BlockTextureId::BIRCH_LEAVES, BlockTextureId::BIRCH_LEAVES);
+const BlockDefinition GRAVEL = makeDefinition(
+    ID_GRAVEL, BlockRenderClass::OPAQUE, true,
+    BlockTextureId::GRAVEL, BlockTextureId::GRAVEL, BlockTextureId::GRAVEL,
+    BlockTextureId::GRAVEL, BlockTextureId::GRAVEL, BlockTextureId::GRAVEL);
+const BlockDefinition SAND = makeDefinition(
+    ID_SAND, BlockRenderClass::OPAQUE, true,
+    BlockTextureId::SAND, BlockTextureId::SAND, BlockTextureId::SAND,
+    BlockTextureId::SAND, BlockTextureId::SAND, BlockTextureId::SAND);
 const BlockDefinition TNT = makeDefinition(
     ID_TNT, BlockRenderClass::OPAQUE, true,
     BlockTextureId::TNT_TOP, BlockTextureId::TNT_SIDE, BlockTextureId::TNT_SIDE,
@@ -68,6 +88,10 @@ const BlockDefinition& BlockMaterialRegistry::definition(BlockId id) {
         case static_cast<BlockId>(BlockType::OAK_LOG): return OAK_LOG;
         case static_cast<BlockId>(BlockType::OAK_LEAVES): return OAK_LEAVES;
         case static_cast<BlockId>(BlockType::TNT): return TNT;
+        case static_cast<BlockId>(BlockType::BIRCH_LOG): return BIRCH_LOG;
+        case static_cast<BlockId>(BlockType::BIRCH_LEAVES): return BIRCH_LEAVES;
+        case static_cast<BlockId>(BlockType::GRAVEL): return GRAVEL;
+        case static_cast<BlockId>(BlockType::SAND): return SAND;
         default: return AIR;
     }
 }
@@ -88,6 +112,12 @@ const char* BlockMaterialRegistry::texturePath(BlockTextureId id) {
         case BlockTextureId::OAK_LOG_END: return "assets/blocks/textures/log_oak_top.png";
         case BlockTextureId::TNT_SIDE: return "assets/blocks/textures/tnt_side.png";
         case BlockTextureId::TNT_TOP: return "assets/blocks/textures/tnt_top.png";
+        case BlockTextureId::OAK_LEAVES: return "assets/blocks/textures/leaves_oak_opaque.png";
+        case BlockTextureId::BIRCH_LOG_SIDE: return "assets/blocks/textures/log_birch.png";
+        case BlockTextureId::BIRCH_LOG_END: return "assets/blocks/textures/log_birch_top.png";
+        case BlockTextureId::BIRCH_LEAVES: return "assets/blocks/textures/leaves_birch_opaque.png";
+        case BlockTextureId::GRAVEL: return "assets/blocks/textures/gravel.png";
+        case BlockTextureId::SAND: return "assets/blocks/textures/sand.png";
         default: return 0;
     }
 }
