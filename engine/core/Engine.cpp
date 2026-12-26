@@ -256,7 +256,7 @@ void Engine::update(float dt) {
             if (worldDebugFlyMode) {
                 worldDebugGrounded = false;
                 worldDebugVerticalVelocity = 0.0f;
-                worldDebugFeetY += worldDebugVerticalInput * 8.0f * stepDt;
+                worldDebugFeetY += worldDebugVerticalInput * 24.0f * stepDt;
             } else {
                 if (worldDebugJumpQueued && worldDebugGrounded) {
                     worldDebugVerticalVelocity = 7.0f;
@@ -761,7 +761,7 @@ void Engine::moveWorldDebugPlayer(float rightAxis, float forwardAxis, float delt
     if (dt <= 0.0f) return;
     const float magnitude = std::sqrt(rightAxis * rightAxis + forwardAxis * forwardAxis);
     if (magnitude > 1.0f) { rightAxis /= magnitude; forwardAxis /= magnitude; }
-    const float speed = worldDebugFlyMode ? 8.0f :
+    const float speed = worldDebugFlyMode ? 24.0f :
         (worldDebugSneakMode ? 1.295f : (worldDebugSprintMode ? 5.612f : 4.317f));
     const float rightX = std::cos(worldDebugCameraYaw);
     const float rightZ = std::sin(worldDebugCameraYaw);
