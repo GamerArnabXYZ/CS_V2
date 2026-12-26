@@ -67,7 +67,7 @@
                 '<button id="cs-debug-zoom-out" style="' + button + '">−</button>' +
                 '<button id="cs-debug-zoom-in" style="' + button + '">+</button>' +
               '</div>' +
-              '<div id="cs-debug-camera-hint" style="margin-top:4px;color:#dce8d6;font-size:9px">Drag · Rotate<br>Pinch · Zoom</div>' +
+              '<div style="margin-top:4px;color:#dce8d6;font-size:9px">Drag · Look<br>Pinch · FOV</div>' +
             '</div>' +
             '<div id="cs-debug-joystick" style="position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:108px;height:108px;border-radius:50%;border:2px solid rgba(205,225,185,.85);background:rgba(12,20,15,.48);box-shadow:0 2px 8px #0008;pointer-events:auto;touch-action:none;display:block">' +
               '<div id="cs-debug-joystick-knob" style="position:absolute;left:50%;top:50%;width:40px;height:40px;transform:translate(-50%,-50%);border-radius:50%;background:rgba(205,225,185,.9);border:1px solid #e6efdc"></div>' +
@@ -101,9 +101,6 @@
                 panel.querySelector('#cs-debug-scene-status').textContent =
                     states[index] + (index <= 1 ? ' · scene active' : ' · no visual scene yet');
                 joystick.style.display = index <= 1 ? 'block' : 'none';
-                panel.querySelector('#cs-debug-camera-hint').innerHTML = index === 1
-                    ? 'Drag · Look<br>Pinch · FOV'
-                    : 'Drag · Rotate<br>Pinch · Zoom';
                 sceneOptions.style.display = 'none';
                 sceneToggle.setAttribute('aria-expanded', 'false');
                 sceneArrow.textContent = '▾';
