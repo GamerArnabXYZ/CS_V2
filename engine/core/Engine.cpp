@@ -147,8 +147,7 @@ bool Engine::rebuildVoxelTextureAtlas() {
         if (it->second.meshed) {
             const ChunkCoord& p = it->second.data.position();
             // Rebuild each resident GPU chunk so its vertices pick up atlas UVs.
-            const_cast<Engine*>(this)->meshWorldDebugChunk(p);
-            if (!worldDebugRenderer.isReady()) worldUploaded = false;
+            if (!meshWorldDebugChunk(p)) worldUploaded = false;
         }
     }
     const bool gameplayUploaded = gameplayVoxelRenderer.upload(gameplayVoxelBatches);
@@ -848,10 +847,10 @@ void Engine::queueWorldDebugWindow() {
     refreshWorldDebugStats();
 }
 
-void Engine::meshWorldDebugChunk(const ChunkCoord& coord) {
+bool Engine::meshWorldDebugChunk(const ChunkCoord& coord) {
     const std::tuple<std::int32_t, std::int32_t, std::int32_t> key(coord.x, coord.y, coord.z);
     std::map<std::tuple<std::int32_t, std::int32_t, std::int32_t>, WorldDebugChunkState>::iterator found = worldDebugChunks.find(key);
-    if (found == worldDebugChunks.end() || !found->second.generated) return;
+    if (found == worldDebugChunks.end() || !found->second.generated) return false;
     const auto getNeighbor = [&](int x, int y, int z) -> const ChunkData* {
         std::map<std::tuple<std::int32_t, std::int32_t, std::int32_t>, WorldDebugChunkState>::const_iterator it =
             worldDebugChunks.find(std::make_tuple(x, y, z));
@@ -878,7 +877,9 @@ void Engine::meshWorldDebugChunk(const ChunkCoord& coord) {
     if (worldDebugRenderer.uploadChunk(coord.x, coord.y, coord.z, batches)) {
         found->second.meshed = true;
         found->second.batches.swap(batches);
+        return true;
     }
+    return false;
 }
 
 void Engine::processWorldDebugStreaming() {
@@ -893,7 +894,7 @@ void Engine::processWorldDebugStreaming() {
         if (it != worldDebugChunks.end() && !it->second.generated) {
             generator.generate(it->second.data);
             it->second.generated = true;
-            meshWorldDebugChunk(coord);
+            if (!meshWorldDebugChunk(coord)) worldDebugRemeshQueue.push_back(coord);
             const ChunkCoord adjacent[6] = {
                 ChunkCoord(coord.x - 1, coord.y, coord.z), ChunkCoord(coord.x + 1, coord.y, coord.z),
                 ChunkCoord(coord.x, coord.y - 1, coord.z), ChunkCoord(coord.x, coord.y + 1, coord.z),
@@ -914,7 +915,7 @@ void Engine::processWorldDebugStreaming() {
     } else if (!worldDebugRemeshQueue.empty()) {
         const ChunkCoord coord = worldDebugRemeshQueue.front();
         worldDebugRemeshQueue.pop_front();
-        meshWorldDebugChunk(coord);
+        if (!meshWorldDebugChunk(coord)) worldDebugRemeshQueue.push_back(coord);
     }
     refreshWorldDebugStats();
 }
