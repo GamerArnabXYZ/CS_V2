@@ -762,20 +762,20 @@ function createWasm() {
   });
   return {};
 }
-var tempDouble, tempI64, ASM_CONSTS = {42280:function() {
+var tempDouble, tempI64, ASM_CONSTS = {44808:function() {
   return document.hidden ? 1 : 0;
-}, 42316:function() {
+}, 44844:function() {
   return Math.max(1, window.innerWidth | 0);
-}, 42363:function() {
+}, 44891:function() {
   return Math.max(1, window.innerHeight | 0);
-}, 42411:function() {
+}, 44939:function() {
   return Math.min(Math.max(window.devicePixelRatio || 1, 1), 1.5);
-}, 42484:function(a, b) {
+}, 45012:function(a, b) {
   var c = document.getElementById("canvas");
   c && (c.style.position = "fixed", c.style.top = "0", c.style.left = "0", c.style.display = "block", c.style.width = a + "px", c.style.height = b + "px");
-}, 42696:function() {
+}, 45224:function() {
   return document.hidden ? 1 : 0;
-}, 42732:function(a, b, c, d, e) {
+}, 45260:function(a, b, c, d, e) {
   "function" === typeof updateUI && updateUI(a, b, c, d, e);
 }};
 function ExitStatus(a) {
@@ -3777,7 +3777,7 @@ n:_glGenBuffers, T:_glGenTextures, e:_glGetAttribLocation, o:_glGetError, u:_glG
   return (stackRestore = wasmExports.Ua)(a);
 }, stackAlloc = function(a) {
   return (stackAlloc = wasmExports.Va)(a);
-}, ___emscripten_embedded_file_data = Module.___emscripten_embedded_file_data = 38236;
+}, ___emscripten_embedded_file_data = Module.___emscripten_embedded_file_data = 40700;
 Module.addRunDependency = addRunDependency;
 Module.removeRunDependency = removeRunDependency;
 Module.FS_createPath = FS.createPath;
