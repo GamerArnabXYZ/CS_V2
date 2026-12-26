@@ -58,13 +58,19 @@ private:
     DebugManager debug;
 #if defined(CRAFTSPRINT_DEBUG_LAB)
     VoxelChunkRenderer voxelDebugRenderer;
+    VoxelChunkRenderer worldDebugRenderer;
     BlockTextureLibrary blockTextures;
     std::vector<VoxelMeshBatch> voxelDebugBatches;
+    std::vector<VoxelMeshBatch> worldDebugBatches;
     std::size_t voxelDebugFaceCount = 0;
     bool voxelDebugSceneReady = false;
+    bool worldDebugSceneReady = false;
     float voxelDebugCameraYaw = 0.274f;
     float voxelDebugCameraPitch = 0.531f;
     float voxelDebugCameraZoom = 1.0f;
+    float worldDebugCameraYaw = 0.274f;
+    float worldDebugCameraPitch = 0.531f;
+    float worldDebugCameraZoom = 1.0f;
 #endif
     PlayerModelRuntime playerModel;
     Player   player;
@@ -91,6 +97,8 @@ private:
 #if defined(CRAFTSPRINT_DEBUG_LAB)
     void buildVoxelDebugScene();
     void renderVoxelDebugScene();
+    void buildWorldDebugScene();
+    void renderWorldDebugScene();
     bool rebuildVoxelTextureAtlas();
 #endif
 };
