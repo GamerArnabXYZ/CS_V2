@@ -67,7 +67,7 @@
                 '<button id="cs-debug-zoom-out" style="' + button + '">−</button>' +
                 '<button id="cs-debug-zoom-in" style="' + button + '">+</button>' +
               '</div>' +
-              '<div style="margin-top:4px;color:#dce8d6;font-size:9px">Drag · Rotate<br>Pinch · Zoom</div>' +
+              '<div id="cs-debug-camera-hint" style="margin-top:4px;color:#dce8d6;font-size:9px">Drag · Rotate<br>Pinch · Zoom</div>' +
             '</div>' +
             '<div id="cs-debug-joystick" style="position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:108px;height:108px;border-radius:50%;border:2px solid rgba(205,225,185,.85);background:rgba(12,20,15,.48);box-shadow:0 2px 8px #0008;pointer-events:auto;touch-action:none;display:block">' +
               '<div id="cs-debug-joystick-knob" style="position:absolute;left:50%;top:50%;width:40px;height:40px;transform:translate(-50%,-50%);border-radius:50%;background:rgba(205,225,185,.9);border:1px solid #e6efdc"></div>' +
@@ -101,6 +101,9 @@
                 panel.querySelector('#cs-debug-scene-status').textContent =
                     states[index] + (index <= 1 ? ' · scene active' : ' · no visual scene yet');
                 joystick.style.display = index <= 1 ? 'block' : 'none';
+                panel.querySelector('#cs-debug-camera-hint').innerHTML = index === 1
+                    ? 'Drag · Look<br>Pinch · FOV'
+                    : 'Drag · Rotate<br>Pinch · Zoom';
                 sceneOptions.style.display = 'none';
                 sceneToggle.setAttribute('aria-expanded', 'false');
                 sceneArrow.textContent = '▾';
@@ -124,6 +127,7 @@
         var lastStickX = 0;
         var lastStickY = 0;
         var joystickMoveTimer = 0;
+        var lastJoystickTick = 0;
         function moveJoystick(event) {
             var rect = joystick.getBoundingClientRect();
             var max = rect.width * 0.30;
@@ -149,10 +153,17 @@
             lastStickY = 0;
             moveJoystick(event);
             if (joystickMoveTimer) window.clearInterval(joystickMoveTimer);
+            lastJoystickTick = performance.now();
             joystickMoveTimer = window.setInterval(function () {
                 if (joystickPointer === null || selectedLab > 1) return;
-                if (typeof Module._debug_camera_move === 'function')
+                if (selectedLab === 1 && typeof Module._debug_world_player_move === 'function') {
+                    var now = performance.now();
+                    var dt = Math.min(0.05, Math.max(0.001, (now - lastJoystickTick) / 1000));
+                    lastJoystickTick = now;
+                    Module._debug_world_player_move(lastStickX, -lastStickY, dt);
+                } else if (selectedLab === 0 && typeof Module._debug_camera_move === 'function') {
                     Module._debug_camera_move(lastStickX * 0.10, -lastStickY * 0.10);
+                }
             }, 16);
         });
         joystick.addEventListener('pointermove', function (event) {
@@ -170,6 +181,7 @@
             }
             lastStickX = 0;
             lastStickY = 0;
+            lastJoystickTick = 0;
             joystickKnob.style.transform = 'translate(-50%,-50%)';
         }
         joystick.addEventListener('pointerup', endJoystick);
@@ -224,7 +236,10 @@
                     adjustCamera(0, 0, (previousDistance - distance) * 0.002);
                 }
                 previousDistance = distance;
-            } else if (selectedLab <= 1) {
+            } else if (selectedLab === 1) {
+                adjustCamera((event.clientX - previous.x) * 0.008,
+                    -(event.clientY - previous.y) * 0.006, 0);
+            } else if (selectedLab === 0) {
                 adjustCamera(-(event.clientX - previous.x) * 0.008,
                     (event.clientY - previous.y) * 0.006, 0);
             }
