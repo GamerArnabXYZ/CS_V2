@@ -364,7 +364,7 @@ public class GameActivity extends Activity {
         cameraParams.setMargins(0, 0, dp(8), dp(12));
         debugPanel.addView(cameraCard, cameraParams);
 
-        // Analog orbit joystick is shared by Voxel Lab and World Lab.
+        // Directional camera/player movement joystick is shared by both voxel labs.
         debugJoystick = new DebugJoystick(this);
         FrameLayout.LayoutParams joystickParams = new FrameLayout.LayoutParams(
             dp(112), dp(112), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
