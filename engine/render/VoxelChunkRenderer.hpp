@@ -26,8 +26,18 @@ public:
     void release();
 
     bool isReady() const { return ready; }
-    std::size_t batchCount() const { return gpuBatches.size(); }
-    std::size_t faceCount() const { return uploadedFaceCount; }
+    std::size_t batchCount() const {
+        std::size_t count = gpuBatches.size();
+        for (std::size_t i = 0; i < gpuChunks.size(); ++i) count += gpuChunks[i].batches.size();
+        return count;
+    }
+    std::size_t faceCount() const {
+        std::size_t count = uploadedFaceCount;
+        for (std::size_t i = 0; i < gpuChunks.size(); ++i)
+            for (std::size_t j = 0; j < gpuChunks[i].batches.size(); ++j)
+                count += gpuChunks[i].batches[j].faces;
+        return count;
+    }
 
 private:
     struct GpuBatch {
