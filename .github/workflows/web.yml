@@ -111,7 +111,7 @@ jobs:
       contents: write
     concurrency:
       group: craftsprint-pages-deploy
-      cancel-in-progress: true
+      cancel-in-progress: false
     steps:
       - name: Download Web Release artifact
         uses: actions/download-artifact@v4
