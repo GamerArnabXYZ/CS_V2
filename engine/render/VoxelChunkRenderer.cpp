@@ -354,7 +354,7 @@ void VoxelChunkRenderer::draw(const Mat4& viewProjection) const {
 }
 
 void VoxelChunkRenderer::draw(const Mat4& viewProjection, const Mat4& model) const {
-    if (!ready || gpuBatches.empty()) return;
+    if (!ready || (gpuBatches.empty() && gpuChunks.empty())) return;
 
     Mat4 mvp = viewProjection;
     mvp.multiply(model);
