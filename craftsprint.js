@@ -3745,28 +3745,30 @@ n:_glGenBuffers, T:_glGenTextures, e:_glGetAttribLocation, o:_glGetError, u:_glG
   return (_debug_get_lab_status = Module._debug_get_lab_status = wasmExports.Ea)(a);
 }, _debug_camera_adjust = Module._debug_camera_adjust = function(a, b, c) {
   return (_debug_camera_adjust = Module._debug_camera_adjust = wasmExports.Fa)(a, b, c);
+}, _debug_camera_move = Module._debug_camera_move = function(a, b) {
+  return (_debug_camera_move = Module._debug_camera_move = wasmExports.Ga)(a, b);
 }, _debug_get_fps = Module._debug_get_fps = function() {
-  return (_debug_get_fps = Module._debug_get_fps = wasmExports.Ga)();
+  return (_debug_get_fps = Module._debug_get_fps = wasmExports.Ha)();
 }, _debug_get_frame_time_ms = Module._debug_get_frame_time_ms = function() {
-  return (_debug_get_frame_time_ms = Module._debug_get_frame_time_ms = wasmExports.Ha)();
+  return (_debug_get_frame_time_ms = Module._debug_get_frame_time_ms = wasmExports.Ia)();
 }, _debug_get_active_chunks = Module._debug_get_active_chunks = function() {
-  return (_debug_get_active_chunks = Module._debug_get_active_chunks = wasmExports.Ia)();
+  return (_debug_get_active_chunks = Module._debug_get_active_chunks = wasmExports.Ja)();
 }, _debug_get_visible_faces = Module._debug_get_visible_faces = function() {
-  return (_debug_get_visible_faces = Module._debug_get_visible_faces = wasmExports.Ja)();
+  return (_debug_get_visible_faces = Module._debug_get_visible_faces = wasmExports.Ka)();
 }, _debug_get_draw_calls = Module._debug_get_draw_calls = function() {
-  return (_debug_get_draw_calls = Module._debug_get_draw_calls = wasmExports.Ka)();
+  return (_debug_get_draw_calls = Module._debug_get_draw_calls = wasmExports.La)();
 }, _debug_get_memory_kb = Module._debug_get_memory_kb = function() {
-  return (_debug_get_memory_kb = Module._debug_get_memory_kb = wasmExports.La)();
+  return (_debug_get_memory_kb = Module._debug_get_memory_kb = wasmExports.Ma)();
 }, _handle_swipe = Module._handle_swipe = function(a, b) {
-  return (_handle_swipe = Module._handle_swipe = wasmExports.Ma)(a, b);
+  return (_handle_swipe = Module._handle_swipe = wasmExports.Na)(a, b);
 }, ___errno_location = function() {
-  return (___errno_location = wasmExports.Na)();
+  return (___errno_location = wasmExports.Oa)();
 }, stackSave = function() {
-  return (stackSave = wasmExports.Oa)();
+  return (stackSave = wasmExports.Pa)();
 }, stackRestore = function(a) {
-  return (stackRestore = wasmExports.Pa)(a);
+  return (stackRestore = wasmExports.Qa)(a);
 }, stackAlloc = function(a) {
-  return (stackAlloc = wasmExports.Qa)(a);
+  return (stackAlloc = wasmExports.Ra)(a);
 }, ___emscripten_embedded_file_data = Module.___emscripten_embedded_file_data = 38236;
 Module.addRunDependency = addRunDependency;
 Module.removeRunDependency = removeRunDependency;

@@ -50,9 +50,11 @@
               '<div id="cs-debug-stats" style="line-height:1.55;white-space:pre-line">FPS: --\nFrame: -- ms\nDraw calls: --</div>' +
             '</div>' +
             '<div id="cs-debug-scene-panel" style="' + corner + 'top:8px;right:8px;' + card + '">' +
-              '<div style="color:#ffff70;font-weight:bold;margin-bottom:4px">SCENE SELECT</div>' +
-              '<select id="cs-debug-scene" style="max-width:100%;min-height:32px;background:#263329;color:#fff;border:1px solid #9bad92;border-radius:5px;font:10px monospace;pointer-events:auto"></select>' +
-              '<div id="cs-debug-scene-status" style="margin-top:5px;color:#e6efdc;line-height:1.35">PARTIAL · scene active</div>' +
+              '<button id="cs-debug-scene-toggle" aria-expanded="false" style="' + button + 'width:100%;text-align:left"><span id="cs-debug-scene-name">SCENE: VOXEL LAB</span> <span id="cs-debug-scene-arrow">▾</span></button>' +
+              '<div id="cs-debug-scene-options" style="display:none;margin-top:5px;max-height:52vh;overflow:auto;pointer-events:auto">' +
+                '<div id="cs-debug-scene-list"></div>' +
+                '<div id="cs-debug-scene-status" style="margin-top:5px;color:#e6efdc;line-height:1.35">PARTIAL · scene active</div>' +
+              '</div>' +
               '<button id="cs-debug-close" style="' + button + 'width:100%;margin-top:5px">CLOSE HUD ✕</button>' +
             '</div>' +
             '<div id="cs-debug-world-panel" style="' + corner + 'bottom:10px;left:8px;' + card + '">' +
@@ -72,22 +74,45 @@
             '</div>';
         document.body.appendChild(panel);
 
-        var sceneSelect = panel.querySelector('#cs-debug-scene');
-        names.forEach(function (name, index) {
-            var option = document.createElement('option');
-            option.value = String(index);
-            option.textContent = name + ' · ' + states[index];
-            sceneSelect.appendChild(option);
-        });
+        var selectedLab = 0;
         var joystick = panel.querySelector('#cs-debug-joystick');
         var joystickKnob = panel.querySelector('#cs-debug-joystick-knob');
-        sceneSelect.addEventListener('change', function () {
-            var index = Number(sceneSelect.value);
-            if (typeof Module._debug_select_lab === 'function' &&
-                Module._debug_select_lab(index) === 0) return;
-            panel.querySelector('#cs-debug-scene-status').textContent =
-                states[index] + (index <= 1 ? ' · scene active' : ' · no visual scene yet');
-            joystick.style.display = index === 0 ? 'block' : 'none';
+        var sceneOptions = panel.querySelector('#cs-debug-scene-options');
+        var sceneToggle = panel.querySelector('#cs-debug-scene-toggle');
+        var sceneList = panel.querySelector('#cs-debug-scene-list');
+        var sceneName = panel.querySelector('#cs-debug-scene-name');
+        var sceneArrow = panel.querySelector('#cs-debug-scene-arrow');
+
+        names.forEach(function (name, index) {
+            var option = document.createElement('button');
+            option.type = 'button';
+            option.textContent = (index === 0 ? '✓ ' : '') + name + ' · ' + states[index];
+            option.style.cssText = button +
+                'display:block;width:100%;min-height:34px;margin:3px 0;text-align:left;';
+            option.addEventListener('click', function () {
+                if (typeof Module._debug_select_lab === 'function' &&
+                    Module._debug_select_lab(index) === 0) return;
+                selectedLab = index;
+                sceneName.textContent = 'SCENE: ' + name.toUpperCase();
+                sceneList.querySelectorAll('button').forEach(function (item, itemIndex) {
+                    item.textContent = (itemIndex === index ? '✓ ' : '') +
+                        names[itemIndex] + ' · ' + states[itemIndex];
+                });
+                panel.querySelector('#cs-debug-scene-status').textContent =
+                    states[index] + (index <= 1 ? ' · scene active' : ' · no visual scene yet');
+                joystick.style.display = index <= 1 ? 'block' : 'none';
+                sceneOptions.style.display = 'none';
+                sceneToggle.setAttribute('aria-expanded', 'false');
+                sceneArrow.textContent = '▾';
+            });
+            sceneList.appendChild(option);
+        });
+
+        sceneToggle.addEventListener('click', function () {
+            var expanded = sceneToggle.getAttribute('aria-expanded') === 'true';
+            sceneToggle.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+            sceneOptions.style.display = expanded ? 'none' : 'block';
+            sceneArrow.textContent = expanded ? '▾' : '▴';
         });
 
         function adjustCamera(yaw, pitch, zoom) {
@@ -98,6 +123,7 @@
         var joystickPointer = null;
         var lastStickX = 0;
         var lastStickY = 0;
+        var joystickMoveTimer = 0;
         function moveJoystick(event) {
             var rect = joystick.getBoundingClientRect();
             var max = rect.width * 0.30;
@@ -111,9 +137,6 @@
             var nx = dx / max;
             var ny = dy / max;
             joystickKnob.style.transform = 'translate(calc(-50% + ' + dx + 'px),calc(-50% + ' + dy + 'px))';
-            if (joystickPointer !== null) {
-                adjustCamera(-(nx - lastStickX) * 0.075, -(ny - lastStickY) * 0.055, 0);
-            }
             lastStickX = nx;
             lastStickY = ny;
         }
@@ -125,6 +148,12 @@
             lastStickX = 0;
             lastStickY = 0;
             moveJoystick(event);
+            if (joystickMoveTimer) window.clearInterval(joystickMoveTimer);
+            joystickMoveTimer = window.setInterval(function () {
+                if (joystickPointer === null || selectedLab > 1) return;
+                if (typeof Module._debug_camera_move === 'function')
+                    Module._debug_camera_move(lastStickX * 0.10, -lastStickY * 0.10);
+            }, 16);
         });
         joystick.addEventListener('pointermove', function (event) {
             if (event.pointerId !== joystickPointer) return;
@@ -135,6 +164,10 @@
         function endJoystick(event) {
             if (event.pointerId !== joystickPointer) return;
             joystickPointer = null;
+            if (joystickMoveTimer) {
+                window.clearInterval(joystickMoveTimer);
+                joystickMoveTimer = 0;
+            }
             lastStickX = 0;
             lastStickY = 0;
             joystickKnob.style.transform = 'translate(-50%,-50%)';
@@ -142,10 +175,10 @@
         joystick.addEventListener('pointerup', endJoystick);
         joystick.addEventListener('pointercancel', endJoystick);
         panel.querySelector('#cs-debug-zoom-out').addEventListener('click', function () {
-            if (Number(sceneSelect.value) <= 1) adjustCamera(0, 0, 0.12);
+            if (selectedLab <= 1) adjustCamera(0, 0, 0.12);
         });
         panel.querySelector('#cs-debug-zoom-in').addEventListener('click', function () {
-            if (Number(sceneSelect.value) <= 1) adjustCamera(0, 0, -0.12);
+            if (selectedLab <= 1) adjustCamera(0, 0, -0.12);
         });
 
         // Keep the WebGL canvas underneath the HUD and restore every touched inline offset.
@@ -187,11 +220,11 @@
             if (pointers.size >= 2) {
                 var distance = pointerDistance();
                 if (previousDistance > 0 && distance > 0 &&
-                    Number(sceneSelect.value) <= 1) {
+                    selectedLab <= 1) {
                     adjustCamera(0, 0, (previousDistance - distance) * 0.002);
                 }
                 previousDistance = distance;
-            } else if (Number(sceneSelect.value) <= 1) {
+            } else if (selectedLab <= 1) {
                 adjustCamera(-(event.clientX - previous.x) * 0.008,
                     (event.clientY - previous.y) * 0.006, 0);
             }
