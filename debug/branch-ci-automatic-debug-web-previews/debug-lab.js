@@ -1,0 +1,194 @@
+// Minecraft F3-inspired four-corner Debug HUD. Loaded only on game.html.
+(function () {
+    'use strict';
+    var params = new URLSearchParams(window.location.search);
+    if (params.get('debug') !== '1') return;
+
+    window.Module = window.Module || {};
+    var Module = window.Module;
+    var originalReady = Module.onRuntimeInitialized;
+    Module.onRuntimeInitialized = function () {
+        if (typeof originalReady === 'function') originalReady();
+        if (typeof Module._debug_build_enabled !== 'function' ||
+            Module._debug_build_enabled() !== 1) return;
+        window.setTimeout(openDebugLab, 0);
+    };
+
+    function openDebugLab() {
+        if (typeof Module._debug_set_enabled !== 'function') return;
+        Module._debug_set_enabled(1);
+
+        var names = ['Voxel Lab', 'World Lab', 'Nature Lab', 'Render Lab',
+            'Player Lab', 'UI Lab', 'Performance Lab', 'Feature Sandbox'];
+        var states = ['PARTIAL', 'PARTIAL', 'NOT READY', 'PARTIAL',
+            'PARTIAL', 'PARTIAL', 'PARTIAL', 'NOT READY'];
+        var panel = document.createElement('section');
+        panel.id = 'craftsprint-debug-lab';
+        panel.style.cssText = [
+            'position:fixed','z-index:99999','inset:0','width:100vw',
+            'height:100vh','height:100dvh','box-sizing:border-box',
+            'pointer-events:none','overflow:hidden','background:transparent',
+            'color:#fff','font:10px monospace',
+            'padding:calc(8px + env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))'
+        ].join(';');
+
+        var hiddenUi = ['#ui', '#dist-bar-wrap', '#biome-toast', '#game-over'];
+        var previousDisplay = hiddenUi.map(function (selector) {
+            var element = document.querySelector(selector);
+            if (!element) return null;
+            var display = element.style.display;
+            element.style.display = 'none';
+            return { element: element, display: display };
+        });
+
+        var card = 'box-sizing:border-box;padding:7px 8px;background:rgba(12,18,14,.72);border:1px solid rgba(190,210,180,.48);border-radius:7px;box-shadow:0 2px 8px #0006;backdrop-filter:blur(2px);pointer-events:auto;';
+        var button = 'min-height:32px;padding:5px 8px;background:rgba(38,51,41,.94);color:#fff;border:1px solid #9bad92;border-radius:5px;font:10px monospace;pointer-events:auto;';
+        var corner = 'position:absolute;max-width:min(46vw,190px);';
+        panel.innerHTML =
+            '<div id="cs-debug-stats-panel" style="' + corner + 'top:8px;left:8px;' + card + '">' +
+              '<div style="color:#ffff70;font-weight:bold;margin-bottom:4px">CRAFTSPRINT // DEBUG</div>' +
+              '<div id="cs-debug-stats" style="line-height:1.55;white-space:pre-line">FPS: --\nFrame: -- ms\nDraw calls: --</div>' +
+            '</div>' +
+            '<div id="cs-debug-scene-panel" style="' + corner + 'top:8px;right:8px;' + card + '">' +
+              '<div style="color:#ffff70;font-weight:bold;margin-bottom:4px">SCENE SELECT</div>' +
+              '<select id="cs-debug-scene" style="max-width:100%;min-height:32px;background:#263329;color:#fff;border:1px solid #9bad92;border-radius:5px;font:10px monospace;pointer-events:auto"></select>' +
+              '<div id="cs-debug-scene-status" style="margin-top:5px;color:#e6efdc;line-height:1.35">PARTIAL · scene active</div>' +
+              '<button id="cs-debug-close" style="' + button + 'width:100%;margin-top:5px">CLOSE HUD ✕</button>' +
+            '</div>' +
+            '<div id="cs-debug-world-panel" style="' + corner + 'bottom:10px;left:8px;' + card + '">' +
+              '<div style="color:#ffff70;font-weight:bold;margin-bottom:4px">WORLD INFO</div>' +
+              '<div id="cs-debug-world" style="line-height:1.55;white-space:pre-line">Chunks: --\nFaces: --\nMesh: -- KB</div>' +
+            '</div>' +
+            '<div id="cs-debug-camera-panel" style="' + corner + 'bottom:10px;right:8px;' + card + '">' +
+              '<div style="color:#ffff70;font-weight:bold;margin-bottom:5px">CAMERA</div>' +
+              '<div style="display:flex;gap:5px">' +
+                '<button id="cs-debug-zoom-out" style="' + button + '">−</button>' +
+                '<button id="cs-debug-zoom-in" style="' + button + '">+</button>' +
+              '</div>' +
+              '<div style="margin-top:4px;color:#dce8d6;font-size:9px">Drag · Rotate<br>Pinch · Zoom</div>' +
+            '</div>';
+        document.body.appendChild(panel);
+
+        var sceneSelect = panel.querySelector('#cs-debug-scene');
+        names.forEach(function (name, index) {
+            var option = document.createElement('option');
+            option.value = String(index);
+            option.textContent = name + ' · ' + states[index];
+            sceneSelect.appendChild(option);
+        });
+        sceneSelect.addEventListener('change', function () {
+            var index = Number(sceneSelect.value);
+            if (typeof Module._debug_select_lab === 'function' &&
+                Module._debug_select_lab(index) === 0) return;
+            panel.querySelector('#cs-debug-scene-status').textContent =
+                states[index] + (index === 0 ? ' · scene active' : ' · no visual scene yet');
+        });
+
+        function adjustCamera(yaw, pitch, zoom) {
+            if (typeof Module._debug_camera_adjust === 'function')
+                Module._debug_camera_adjust(yaw, pitch, zoom);
+        }
+        panel.querySelector('#cs-debug-zoom-out').addEventListener('click', function () {
+            if (Number(sceneSelect.value) === 0) adjustCamera(0, 0, 0.12);
+        });
+        panel.querySelector('#cs-debug-zoom-in').addEventListener('click', function () {
+            if (Number(sceneSelect.value) === 0) adjustCamera(0, 0, -0.12);
+        });
+
+        // Keep the WebGL canvas underneath the HUD and restore every touched inline offset.
+        var canvas = document.querySelector('#canvas');
+        var styleKeys = ['display', 'position', 'top', 'left', 'right', 'bottom',
+            'width', 'height', 'zIndex', 'touchAction'];
+        var oldCanvasStyles = null;
+        if (canvas) {
+            oldCanvasStyles = {};
+            styleKeys.forEach(function (key) { oldCanvasStyles[key] = canvas.style[key]; });
+            canvas.style.display = 'block';
+            canvas.style.position = 'fixed';
+            canvas.style.top = '0';
+            canvas.style.left = '0';
+            canvas.style.right = 'auto';
+            canvas.style.bottom = 'auto';
+            canvas.style.width = '100vw';
+            canvas.style.height = '100vh';
+            canvas.style.zIndex = '99998';
+            canvas.style.touchAction = 'none';
+        }
+
+        var pointers = new Map();
+        var previousDistance = 0;
+        function pointerDistance() {
+            var points = Array.from(pointers.values());
+            if (points.length < 2) return 0;
+            return Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
+        }
+        function onPointerDown(event) {
+            pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+            if (canvas && canvas.setPointerCapture) canvas.setPointerCapture(event.pointerId);
+            if (pointers.size === 2) previousDistance = pointerDistance();
+        }
+        function onPointerMove(event) {
+            if (!pointers.has(event.pointerId)) return;
+            var previous = pointers.get(event.pointerId);
+            pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+            if (pointers.size >= 2) {
+                var distance = pointerDistance();
+                if (previousDistance > 0 && distance > 0 &&
+                    Number(sceneSelect.value) === 0) {
+                    adjustCamera(0, 0, (previousDistance - distance) * 0.002);
+                }
+                previousDistance = distance;
+            } else if (Number(sceneSelect.value) === 0) {
+                adjustCamera(-(event.clientX - previous.x) * 0.008,
+                    (event.clientY - previous.y) * 0.006, 0);
+            }
+            event.preventDefault();
+        }
+        function onPointerEnd(event) {
+            pointers.delete(event.pointerId);
+            previousDistance = pointers.size === 2 ? pointerDistance() : 0;
+        }
+        if (canvas) {
+            canvas.addEventListener('pointerdown', onPointerDown);
+            canvas.addEventListener('pointermove', onPointerMove);
+            canvas.addEventListener('pointerup', onPointerEnd);
+            canvas.addEventListener('pointercancel', onPointerEnd);
+        }
+
+        var statsTimer = window.setInterval(function () {
+            if (!panel.isConnected) {
+                window.clearInterval(statsTimer);
+                return;
+            }
+            var fps = typeof Module._debug_get_fps === 'function' ? Module._debug_get_fps() : 0;
+            var ms = typeof Module._debug_get_frame_time_ms === 'function' ? Module._debug_get_frame_time_ms() : 0;
+            var chunks = typeof Module._debug_get_active_chunks === 'function' ? Module._debug_get_active_chunks() : 0;
+            var faces = typeof Module._debug_get_visible_faces === 'function' ? Module._debug_get_visible_faces() : 0;
+            var batches = typeof Module._debug_get_draw_calls === 'function' ? Module._debug_get_draw_calls() : 0;
+            var memory = typeof Module._debug_get_memory_kb === 'function' ? Module._debug_get_memory_kb() : 0;
+            panel.querySelector('#cs-debug-stats').textContent =
+                'FPS: ' + fps.toFixed(1) + '\nFrame: ' + ms.toFixed(2) + ' ms\nDraw calls: ' + batches;
+            panel.querySelector('#cs-debug-world').textContent =
+                'Chunks: ' + chunks + '\nFaces: ' + faces + '\nMesh: ' + memory + ' KB';
+        }, 500);
+
+        panel.querySelector('#cs-debug-close').addEventListener('click', function () {
+            if (typeof Module._debug_set_enabled === 'function') Module._debug_set_enabled(0);
+            window.clearInterval(statsTimer);
+            if (canvas) {
+                canvas.removeEventListener('pointerdown', onPointerDown);
+                canvas.removeEventListener('pointermove', onPointerMove);
+                canvas.removeEventListener('pointerup', onPointerEnd);
+                canvas.removeEventListener('pointercancel', onPointerEnd);
+                if (oldCanvasStyles) styleKeys.forEach(function (key) { canvas.style[key] = oldCanvasStyles[key]; });
+            }
+            panel.remove();
+            previousDisplay.forEach(function (entry) {
+                if (entry) entry.element.style.display = entry.display;
+            });
+            var url = new URL(window.location.href);
+            url.searchParams.delete('debug');
+            window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+        });
+    }
+})();
