@@ -55,6 +55,7 @@ private:
 
     GLuint program;
     GLuint textureAtlas;
+    unsigned int textureAtlasRows;
     GLint positionAttribute;
     GLint colorAttribute;
     GLint lightAttribute;
