@@ -726,7 +726,9 @@ void Engine::adjustDebugCamera(float yawDelta, float pitchDelta, float zoomDelta
     }
     if (std::isfinite(zoomDelta)) {
         *zoom *= 1.0f + std::max(-0.35f, std::min(0.35f, zoomDelta));
-        *zoom = std::max(0.65f, std::min(2.2f, *zoom));
+        const float minZoom = firstPerson ? 0.88f : 0.65f;
+        const float maxZoom = firstPerson ? 1.12f : 2.2f;
+        *zoom = std::max(minZoom, std::min(maxZoom, *zoom));
     }
 }
 
@@ -944,7 +946,7 @@ void Engine::renderWorldDebugScene() {
         static_cast<std::uint32_t>(worldDebugRenderer.batchCount()), worldDebugMemoryKb);
     renderer.clear(Vec3(0.36f, 0.58f, 0.80f));
     const float aspect = static_cast<float>(screenW) / static_cast<float>(screenH);
-    const float fov = std::max(62.0f, std::min(78.0f, 70.0f / worldDebugCameraZoom));
+    const float fov = std::max(62.0f, std::min(78.0f, 70.0f * worldDebugCameraZoom));
     const Mat4 debugProjection = Mat4::perspective(fov * PI / 180.0f, aspect, 0.08f, 384.0f);
     const Vec3 eye(worldDebugPlayerX, worldDebugPlayerY, worldDebugPlayerZ);
     const float pitchCos = std::cos(worldDebugCameraPitch);
