@@ -236,7 +236,10 @@
                     adjustCamera(0, 0, (previousDistance - distance) * 0.002);
                 }
                 previousDistance = distance;
-            } else if (selectedLab <= 1) {
+            } else if (selectedLab === 1) {
+                adjustCamera((event.clientX - previous.x) * 0.008,
+                    -(event.clientY - previous.y) * 0.006, 0);
+            } else if (selectedLab === 0) {
                 adjustCamera(-(event.clientX - previous.x) * 0.008,
                     (event.clientY - previous.y) * 0.006, 0);
             }
