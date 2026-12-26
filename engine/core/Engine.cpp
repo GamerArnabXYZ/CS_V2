@@ -209,18 +209,9 @@ void Engine::update(float dt) {
     // Debug Lab is a separate test mode: discard gameplay input and freeze the run.
     if (debug.isEnabled()) {
         InputManager::instance().popAction();
-        if (debug.selectedLab() == DebugLabId::WORLD && worldDebugSceneReady) {
-            worldDebugStreamAccumulator += dt;
-            // Advance one chunk at a time; the 3x3x2 resident window stays bounded.
-            if (worldDebugStreamAccumulator >= 10.0f) {
-                worldDebugStreamAccumulator -= 10.0f;
-                if (worldDebugCenterChunkZ < std::numeric_limits<std::int32_t>::max() - 2)
-                    ++worldDebugCenterChunkZ;
-                buildWorldDebugScene();
-                // upload() swaps GPU buffers only after every replacement batch succeeds.
-                worldDebugRenderer.upload(worldDebugBatches);
-            }
-        }
+        // World Lab is a stationary terrain inspection scene. It does not
+        // auto-replace chunks on a timer; player-following streaming belongs
+        // to the live gameplay world and is driven by the player's chunk.
         return;
     }
 #endif
