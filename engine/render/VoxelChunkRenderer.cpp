@@ -69,7 +69,8 @@ void blockColor(BlockId block, float& r, float& g, float& b) {
         case BlockType::DIRT:      r = 0.48f; g = 0.31f; b = 0.18f; break;
         case BlockType::STONE:     r = 0.52f; g = 0.54f; b = 0.57f; break;
         case BlockType::OAK_LOG:   r = 0.48f; g = 0.31f; b = 0.14f; break;
-        case BlockType::OAK_LEAVES:r = 0.20f; g = 0.52f; b = 0.18f; break;
+        case BlockType::OAK_LEAVES: r = 0.20f; g = 0.52f; b = 0.18f; break;
+        case BlockType::BIRCH_LEAVES: r = 0.34f; g = 0.62f; b = 0.24f; break;
         case BlockType::TNT:       r = 0.78f; g = 0.20f; b = 0.16f; break;
         default:                  r = 1.0f;  g = 0.0f;  b = 1.0f;  break;
     }
@@ -255,7 +256,10 @@ bool VoxelChunkRenderer::uploadChunk(std::int32_t x, std::int32_t y, std::int32_
             const VoxelMeshVertex& in = src.vertices[n]; GpuVertex& out = vertices[n];
             out.position[0] = in.x; out.position[1] = in.y; out.position[2] = in.z;
             if (in.texture != BlockTextureId::NONE && textureAtlas != 0) {
-                out.color[0] = out.color[1] = out.color[2] = 1.0f;
+                if (in.block == static_cast<BlockId>(BlockType::OAK_LEAVES) ||
+                    in.block == static_cast<BlockId>(BlockType::BIRCH_LEAVES))
+                    blockColor(in.block, out.color[0], out.color[1], out.color[2]);
+                else out.color[0] = out.color[1] = out.color[2] = 1.0f;
                 const unsigned int slot = static_cast<unsigned int>(in.texture) - 1u;
                 out.uv[0] = (static_cast<float>(slot % 4u) + in.u) * 0.25f;
                 out.uv[1] = (static_cast<float>(slot / 4u) + in.v) / static_cast<float>(textureAtlasRows);
