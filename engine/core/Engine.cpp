@@ -720,8 +720,8 @@ void Engine::adjustDebugCamera(float yawDelta, float pitchDelta, float zoomDelta
         if (firstPerson) *yaw = std::remainder(*yaw, 2.0f * PI);
     }
     if (std::isfinite(pitchDelta)) {
-        const float minimum = firstPerson ? -1.45f : 0.18f;
-        const float maximum = firstPerson ? 1.45f : 1.25f;
+        const float minimum = firstPerson ? -1.35f : 0.18f;
+        const float maximum = firstPerson ? 1.35f : 1.25f;
         *pitch = std::max(minimum, std::min(maximum,
             *pitch + std::max(-0.5f, std::min(0.5f, pitchDelta))));
     }
@@ -884,8 +884,13 @@ void Engine::processWorldDebugStreaming() {
             for (int n = 0; n < 6; ++n) {
                 const std::tuple<std::int32_t, std::int32_t, std::int32_t> nk(adjacent[n].x, adjacent[n].y, adjacent[n].z);
                 std::map<std::tuple<std::int32_t, std::int32_t, std::int32_t>, WorldDebugChunkState>::const_iterator ni = worldDebugChunks.find(nk);
-                if (ni != worldDebugChunks.end() && ni->second.generated)
-                    worldDebugRemeshQueue.push_back(adjacent[n]);
+                if (ni != worldDebugChunks.end() && ni->second.generated && ni->second.meshed) {
+                    bool alreadyQueued = false;
+                    for (std::deque<ChunkCoord>::const_iterator q = worldDebugRemeshQueue.begin();
+                         q != worldDebugRemeshQueue.end(); ++q)
+                        if (*q == adjacent[n]) { alreadyQueued = true; break; }
+                    if (!alreadyQueued) worldDebugRemeshQueue.push_back(adjacent[n]);
+                }
             }
         }
     } else if (!worldDebugRemeshQueue.empty()) {
@@ -897,11 +902,12 @@ void Engine::processWorldDebugStreaming() {
 }
 
 void Engine::refreshWorldDebugStats() {
-    worldDebugChunkCount = static_cast<std::uint32_t>(worldDebugChunks.size());
+    worldDebugChunkCount = 0;
     worldDebugFaceCount = 0;
     std::size_t bytes = 0;
     for (std::map<std::tuple<std::int32_t, std::int32_t, std::int32_t>, WorldDebugChunkState>::const_iterator it = worldDebugChunks.begin();
          it != worldDebugChunks.end(); ++it) {
+        if (it->second.generated) ++worldDebugChunkCount;
         for (std::size_t b = 0; b < it->second.batches.size(); ++b) {
             const VoxelMeshBatch& batch = it->second.batches[b];
             worldDebugFaceCount += batch.faceCount();
