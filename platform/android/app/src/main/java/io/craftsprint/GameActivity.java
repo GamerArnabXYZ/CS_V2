@@ -406,7 +406,7 @@ public class GameActivity extends Activity {
             worldDebugFlyEnabled = !worldDebugFlyEnabled;
             flyButton.setText(worldDebugFlyEnabled ? "FLY: ON" : "FLY: OFF");
             if (!worldDebugFlyEnabled) setWorldDebugVerticalInput(0f);
-            setWorldDebugModes(worldDebugFlyEnabled, worldDebugSneakEnabled);
+            setWorldDebugModes(worldDebugFlyEnabled, worldDebugSneakEnabled, worldDebugSprintEnabled);
         });
         sneakButton.setOnClickListener(v -> {
             if (selectedDebugLab != 1) return;
