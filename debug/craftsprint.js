@@ -3798,9 +3798,9 @@ Module.createContext = Browser.createContext;
 for (var preloadedImages = {}, preloadedAudios = {}, GLctx, miniTempWebGLFloatBuffersStorage = new Float32Array(288), i = 0; 288 > i; ++i) {
   miniTempWebGLFloatBuffers[i] = miniTempWebGLFloatBuffersStorage.subarray(0, i + 1);
 }
-var wasmImports = {P:___syscall_fcntl64, Z:___syscall_ioctl, _:___syscall_openat, ba:__emscripten_fs_load_embedded_files, a:_abort, A:_emscripten_asm_const_double, d:_emscripten_asm_const_int, $:_emscripten_date_now, r:_emscripten_get_now, aa:_emscripten_memcpy_js, w:_emscripten_pause_main_loop, X:_emscripten_resize_heap, Q:_emscripten_resume_main_loop, z:_emscripten_set_canvas_element_size, ca:_emscripten_set_main_loop, ea:_emscripten_set_webglcontextlost_callback_on_thread, da:_emscripten_set_webglcontextrestored_callback_on_thread, 
-fa:_emscripten_webgl_create_context, ga:_emscripten_webgl_init_context_attributes, y:_emscripten_webgl_make_context_current, N:_fd_close, Y:_fd_read, W:_fd_seek, O:_fd_write, t:_glActiveTexture, n:_glAttachShader, i:_glBindBuffer, m:_glBindTexture, p:_glBufferData, ha:_glClear, ia:_glClearColor, J:_glCompileShader, G:_glCreateProgram, L:_glCreateShader, c:_glDeleteBuffers, k:_glDeleteProgram, b:_glDeleteShader, o:_glDeleteTextures, V:_glDepthFunc, S:_glDisable, E:_glDrawElements, M:_glEnable, g:_glEnableVertexAttribArray, 
-q:_glGenBuffers, D:_glGenTextures, f:_glGetAttribLocation, l:_glGetError, R:_glGetIntegerv, v:_glGetProgramInfoLog, x:_glGetProgramiv, H:_glGetShaderInfoLog, I:_glGetShaderiv, j:_glGetUniformLocation, B:_glLinkProgram, s:_glPixelStorei, K:_glShaderSource, C:_glTexImage2D, e:_glTexParameteri, T:_glUniform1f, U:_glUniform1i, u:_glUniformMatrix4fv, F:_glUseProgram, h:_glVertexAttribPointer, ja:_glViewport}, wasmExports = createWasm(), ___wasm_call_ctors = function() {
+var wasmImports = {P:___syscall_fcntl64, Z:___syscall_ioctl, _:___syscall_openat, ba:__emscripten_fs_load_embedded_files, b:_abort, A:_emscripten_asm_const_double, d:_emscripten_asm_const_int, $:_emscripten_date_now, r:_emscripten_get_now, aa:_emscripten_memcpy_js, w:_emscripten_pause_main_loop, X:_emscripten_resize_heap, Q:_emscripten_resume_main_loop, z:_emscripten_set_canvas_element_size, ca:_emscripten_set_main_loop, ea:_emscripten_set_webglcontextlost_callback_on_thread, da:_emscripten_set_webglcontextrestored_callback_on_thread, 
+fa:_emscripten_webgl_create_context, ga:_emscripten_webgl_init_context_attributes, y:_emscripten_webgl_make_context_current, N:_fd_close, Y:_fd_read, W:_fd_seek, O:_fd_write, t:_glActiveTexture, p:_glAttachShader, f:_glBindBuffer, o:_glBindTexture, m:_glBufferData, ha:_glClear, ia:_glClearColor, J:_glCompileShader, G:_glCreateProgram, L:_glCreateShader, a:_glDeleteBuffers, l:_glDeleteProgram, c:_glDeleteShader, q:_glDeleteTextures, V:_glDepthFunc, S:_glDisable, E:_glDrawElements, M:_glEnable, h:_glEnableVertexAttribArray, 
+n:_glGenBuffers, D:_glGenTextures, g:_glGetAttribLocation, j:_glGetError, R:_glGetIntegerv, v:_glGetProgramInfoLog, x:_glGetProgramiv, H:_glGetShaderInfoLog, I:_glGetShaderiv, k:_glGetUniformLocation, B:_glLinkProgram, s:_glPixelStorei, K:_glShaderSource, C:_glTexImage2D, e:_glTexParameteri, T:_glUniform1f, U:_glUniform1i, u:_glUniformMatrix4fv, F:_glUseProgram, i:_glVertexAttribPointer, ja:_glViewport}, wasmExports = createWasm(), ___wasm_call_ctors = function() {
   return (___wasm_call_ctors = wasmExports.la)();
 }, _malloc = Module._malloc = function(a) {
   return (_malloc = Module._malloc = wasmExports.na)(a);
@@ -3846,28 +3846,34 @@ q:_glGenBuffers, D:_glGenTextures, f:_glGetAttribLocation, l:_glGetError, R:_glG
   return (_debug_camera_move = Module._debug_camera_move = wasmExports.Ha)(a, b);
 }, _debug_world_player_move = Module._debug_world_player_move = function(a, b, c) {
   return (_debug_world_player_move = Module._debug_world_player_move = wasmExports.Ia)(a, b, c);
+}, _debug_world_player_modes = Module._debug_world_player_modes = function(a, b) {
+  return (_debug_world_player_modes = Module._debug_world_player_modes = wasmExports.Ja)(a, b);
+}, _debug_world_player_vertical = Module._debug_world_player_vertical = function(a) {
+  return (_debug_world_player_vertical = Module._debug_world_player_vertical = wasmExports.Ka)(a);
+}, _debug_world_player_jump = Module._debug_world_player_jump = function() {
+  return (_debug_world_player_jump = Module._debug_world_player_jump = wasmExports.La)();
 }, _debug_get_fps = Module._debug_get_fps = function() {
-  return (_debug_get_fps = Module._debug_get_fps = wasmExports.Ja)();
+  return (_debug_get_fps = Module._debug_get_fps = wasmExports.Ma)();
 }, _debug_get_frame_time_ms = Module._debug_get_frame_time_ms = function() {
-  return (_debug_get_frame_time_ms = Module._debug_get_frame_time_ms = wasmExports.Ka)();
+  return (_debug_get_frame_time_ms = Module._debug_get_frame_time_ms = wasmExports.Na)();
 }, _debug_get_active_chunks = Module._debug_get_active_chunks = function() {
-  return (_debug_get_active_chunks = Module._debug_get_active_chunks = wasmExports.La)();
+  return (_debug_get_active_chunks = Module._debug_get_active_chunks = wasmExports.Oa)();
 }, _debug_get_visible_faces = Module._debug_get_visible_faces = function() {
-  return (_debug_get_visible_faces = Module._debug_get_visible_faces = wasmExports.Ma)();
+  return (_debug_get_visible_faces = Module._debug_get_visible_faces = wasmExports.Pa)();
 }, _debug_get_draw_calls = Module._debug_get_draw_calls = function() {
-  return (_debug_get_draw_calls = Module._debug_get_draw_calls = wasmExports.Na)();
+  return (_debug_get_draw_calls = Module._debug_get_draw_calls = wasmExports.Qa)();
 }, _debug_get_memory_kb = Module._debug_get_memory_kb = function() {
-  return (_debug_get_memory_kb = Module._debug_get_memory_kb = wasmExports.Oa)();
+  return (_debug_get_memory_kb = Module._debug_get_memory_kb = wasmExports.Ra)();
 }, _handle_swipe = Module._handle_swipe = function(a, b) {
-  return (_handle_swipe = Module._handle_swipe = wasmExports.Pa)(a, b);
+  return (_handle_swipe = Module._handle_swipe = wasmExports.Sa)(a, b);
 }, ___errno_location = function() {
-  return (___errno_location = wasmExports.Qa)();
+  return (___errno_location = wasmExports.Ta)();
 }, stackSave = function() {
-  return (stackSave = wasmExports.Ra)();
+  return (stackSave = wasmExports.Ua)();
 }, stackRestore = function(a) {
-  return (stackRestore = wasmExports.Sa)(a);
+  return (stackRestore = wasmExports.Va)(a);
 }, stackAlloc = function(a) {
-  return (stackAlloc = wasmExports.Ta)(a);
+  return (stackAlloc = wasmExports.Wa)(a);
 }, ___emscripten_embedded_file_data = Module.___emscripten_embedded_file_data = 38700;
 Module.addRunDependency = addRunDependency;
 Module.removeRunDependency = removeRunDependency;
