@@ -885,6 +885,7 @@ bool Engine::meshWorldDebugChunk(const ChunkCoord& coord) {
     if (worldDebugRenderer.uploadChunk(coord.x, coord.y, coord.z, batches)) {
         found->second.meshed = true;
         found->second.batches.swap(batches);
+        refreshWorldDebugStats();
         return true;
     }
     return false;
@@ -972,6 +973,7 @@ void Engine::processWorldDebugStreaming() {
         if (it != worldDebugChunks.end() && !it->second.generated) {
             it->second.data = std::move(completed.data);
             it->second.generated = true;
+            refreshWorldDebugStats();
             if (!meshWorldDebugChunk(coord)) worldDebugRemeshQueue.push_back(coord);
 
             const ChunkCoord adjacent[6] = {
@@ -1010,6 +1012,7 @@ void Engine::processWorldDebugStreaming() {
         if (it != worldDebugChunks.end() && !it->second.generated) {
             generator.generate(it->second.data);
             it->second.generated = true;
+            refreshWorldDebugStats();
             if (!meshWorldDebugChunk(coord)) worldDebugRemeshQueue.push_back(coord);
         }
     } else if (!worldDebugRemeshQueue.empty()) {
@@ -1018,7 +1021,6 @@ void Engine::processWorldDebugStreaming() {
         if (!meshWorldDebugChunk(coord)) worldDebugRemeshQueue.push_back(coord);
     }
 #endif
-    refreshWorldDebugStats();
 }
 
 void Engine::refreshWorldDebugStats() {
