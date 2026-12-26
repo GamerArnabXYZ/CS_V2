@@ -4,7 +4,7 @@
 
 CraftSprint uses a deterministic, chunk-streamed voxel world for its endless-runner environment. Terrain, trees, mountains, buildings, vegetation, and distant scenery are composed from reusable block types rather than requiring a separate authored 3D model for every structure.
 
-This is a design contract for the implementation. It does not claim that the world generator is already integrated.
+The deterministic chunk generator is now used by both the Debug World Lab preview and a bounded decorative voxel-terrain stream around the endless-runner corridor. Gameplay collision and obstacle scheduling remain independent from that decorative terrain.
 
 ## Core constraints
 
@@ -135,6 +135,6 @@ No block mining or arbitrary world editing is required for the initial runner.
 - Fully surrounded opaque blocks emit no visible faces.
 - A single isolated opaque cube emits six faces.
 - Chunk meshing reduces draw submissions to chunk/material batches, not block count.
-- Changing render distance changes visual residency without reducing gameplay prefetch safety.
+- Changing graphics quality changes the forward decorative chunk window without reducing gameplay obstacle prefetch safety.
 - Chunk generation is bounded and does not cause unbounded memory growth.
 - Native, Android, and WebAssembly builds use the same generation logic.
