@@ -50,9 +50,11 @@
               '<div id="cs-debug-stats" style="line-height:1.55;white-space:pre-line">FPS: --\nFrame: -- ms\nDraw calls: --</div>' +
             '</div>' +
             '<div id="cs-debug-scene-panel" style="' + corner + 'top:8px;right:8px;' + card + '">' +
-              '<div style="color:#ffff70;font-weight:bold;margin-bottom:4px">SCENE SELECT</div>' +
-              '<select id="cs-debug-scene" style="max-width:100%;min-height:32px;background:#263329;color:#fff;border:1px solid #9bad92;border-radius:5px;font:10px monospace;pointer-events:auto"></select>' +
-              '<div id="cs-debug-scene-status" style="margin-top:5px;color:#e6efdc;line-height:1.35">PARTIAL · scene active</div>' +
+              '<button id="cs-debug-scene-toggle" aria-expanded="false" style="' + button + 'width:100%;text-align:left">SCENE SELECT <span id="cs-debug-scene-arrow">▾</span></button>' +
+              '<div id="cs-debug-scene-options" style="display:none;margin-top:5px">' +
+                '<select id="cs-debug-scene" style="width:100%;max-width:100%;min-height:34px;background:#263329;color:#fff;border:1px solid #9bad92;border-radius:5px;font:10px monospace;pointer-events:auto"></select>' +
+                '<div id="cs-debug-scene-status" style="margin-top:5px;color:#e6efdc;line-height:1.35">PARTIAL · scene active</div>' +
+              '</div>' +
               '<button id="cs-debug-close" style="' + button + 'width:100%;margin-top:5px">CLOSE HUD ✕</button>' +
             '</div>' +
             '<div id="cs-debug-world-panel" style="' + corner + 'bottom:10px;left:8px;' + card + '">' +
@@ -81,13 +83,24 @@
         });
         var joystick = panel.querySelector('#cs-debug-joystick');
         var joystickKnob = panel.querySelector('#cs-debug-joystick-knob');
+        var sceneOptions = panel.querySelector('#cs-debug-scene-options');
+        var sceneToggle = panel.querySelector('#cs-debug-scene-toggle');
+        sceneToggle.addEventListener('click', function () {
+            var expanded = sceneToggle.getAttribute('aria-expanded') === 'true';
+            sceneToggle.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+            sceneOptions.style.display = expanded ? 'none' : 'block';
+            panel.querySelector('#cs-debug-scene-arrow').textContent = expanded ? '▾' : '▴';
+        });
         sceneSelect.addEventListener('change', function () {
             var index = Number(sceneSelect.value);
             if (typeof Module._debug_select_lab === 'function' &&
                 Module._debug_select_lab(index) === 0) return;
             panel.querySelector('#cs-debug-scene-status').textContent =
                 states[index] + (index <= 1 ? ' · scene active' : ' · no visual scene yet');
-            joystick.style.display = index === 0 ? 'block' : 'none';
+            joystick.style.display = index <= 1 ? 'block' : 'none';
+            sceneOptions.style.display = 'none';
+            sceneToggle.setAttribute('aria-expanded', 'false');
+            panel.querySelector('#cs-debug-scene-arrow').textContent = '▾';
         });
 
         function adjustCamera(yaw, pitch, zoom) {
