@@ -682,17 +682,28 @@ void Engine::moveDebugCamera(float rightDelta, float forwardDelta) {
     if (!debug.isEnabled() || !std::isfinite(rightDelta) || !std::isfinite(forwardDelta)) return;
     float* panX = 0;
     float* panZ = 0;
+    float yaw = 0.0f;
     if (debug.selectedLab() == DebugLabId::VOXEL) {
         panX = &voxelDebugCameraPanX;
         panZ = &voxelDebugCameraPanZ;
+        yaw = voxelDebugCameraYaw;
     } else if (debug.selectedLab() == DebugLabId::WORLD) {
         panX = &worldDebugCameraPanX;
         panZ = &worldDebugCameraPanZ;
+        yaw = worldDebugCameraYaw;
     } else {
         return;
     }
-    *panX = std::max(-48.0f, std::min(48.0f, *panX + rightDelta));
-    *panZ = std::max(-48.0f, std::min(48.0f, *panZ + forwardDelta));
+    // Movement is camera-relative: right follows the camera's local X axis,
+    // forward follows its horizontal viewing direction. It never changes yaw/pitch.
+    const float worldRightX = std::cos(yaw);
+    const float worldRightZ = -std::sin(yaw);
+    const float worldForwardX = -std::sin(yaw);
+    const float worldForwardZ = -std::cos(yaw);
+    const float worldDeltaX = worldRightX * rightDelta + worldForwardX * forwardDelta;
+    const float worldDeltaZ = worldRightZ * rightDelta + worldForwardZ * forwardDelta;
+    *panX = std::max(-48.0f, std::min(48.0f, *panX + worldDeltaX));
+    *panZ = std::max(-48.0f, std::min(48.0f, *panZ + worldDeltaZ));
 }
 
 void Engine::buildWorldDebugScene() {
