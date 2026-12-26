@@ -762,20 +762,20 @@ function createWasm() {
   });
   return {};
 }
-var tempDouble, tempI64, ASM_CONSTS = {41256:function() {
+var tempDouble, tempI64, ASM_CONSTS = {42280:function() {
   return document.hidden ? 1 : 0;
-}, 41292:function() {
+}, 42316:function() {
   return Math.max(1, window.innerWidth | 0);
-}, 41339:function() {
+}, 42363:function() {
   return Math.max(1, window.innerHeight | 0);
-}, 41387:function() {
+}, 42411:function() {
   return Math.min(Math.max(window.devicePixelRatio || 1, 1), 1.5);
-}, 41460:function(a, b) {
+}, 42484:function(a, b) {
   var c = document.getElementById("canvas");
   c && (c.style.position = "fixed", c.style.top = "0", c.style.left = "0", c.style.display = "block", c.style.width = a + "px", c.style.height = b + "px");
-}, 41672:function() {
+}, 42696:function() {
   return document.hidden ? 1 : 0;
-}, 41708:function(a, b, c, d, e) {
+}, 42732:function(a, b, c, d, e) {
   "function" === typeof updateUI && updateUI(a, b, c, d, e);
 }};
 function ExitStatus(a) {
@@ -3701,9 +3701,9 @@ Module.createContext = Browser.createContext;
 for (var preloadedImages = {}, preloadedAudios = {}, GLctx, miniTempWebGLFloatBuffersStorage = new Float32Array(288), i = 0; 288 > i; ++i) {
   miniTempWebGLFloatBuffers[i] = miniTempWebGLFloatBuffersStorage.subarray(0, i + 1);
 }
-var wasmImports = {B:___syscall_fcntl64, V:___syscall_ioctl, W:___syscall_openat, Z:__emscripten_fs_load_embedded_files, a:_abort, t:_emscripten_asm_const_double, c:_emscripten_asm_const_int, X:_emscripten_date_now, l:_emscripten_get_now, Y:_emscripten_memcpy_js, q:_emscripten_pause_main_loop, T:_emscripten_resize_heap, C:_emscripten_resume_main_loop, s:_emscripten_set_canvas_element_size, _:_emscripten_set_main_loop, aa:_emscripten_set_webglcontextlost_callback_on_thread, $:_emscripten_set_webglcontextrestored_callback_on_thread, 
-ba:_emscripten_webgl_create_context, ca:_emscripten_webgl_init_context_attributes, r:_emscripten_webgl_make_context_current, y:_fd_close, U:_fd_read, S:_fd_seek, A:_fd_write, w:_glActiveTexture, m:_glAttachShader, g:_glBindBuffer, v:_glBindTexture, o:_glBufferData, fa:_glClear, ga:_glClearColor, O:_glCompileShader, L:_glCreateProgram, Q:_glCreateShader, h:_glDeleteBuffers, f:_glDeleteProgram, b:_glDeleteShader, n:_glDeleteTextures, ia:_glDepthFunc, da:_glDisable, J:_glDrawElements, R:_glEnable, j:_glEnableVertexAttribArray, 
-p:_glGenBuffers, I:_glGenTextures, i:_glGetAttribLocation, u:_glGetError, z:_glGetProgramInfoLog, D:_glGetProgramiv, M:_glGetShaderInfoLog, N:_glGetShaderiv, e:_glGetUniformLocation, E:_glLinkProgram, H:_glPixelStorei, P:_glShaderSource, G:_glTexImage2D, d:_glTexParameteri, F:_glUniform1f, ea:_glUniform1i, x:_glUniformMatrix4fv, K:_glUseProgram, k:_glVertexAttribPointer, ha:_glViewport}, wasmExports = createWasm(), ___wasm_call_ctors = function() {
+var wasmImports = {M:___syscall_fcntl64, Y:___syscall_ioctl, Z:___syscall_openat, aa:__emscripten_fs_load_embedded_files, a:_abort, z:_emscripten_asm_const_double, d:_emscripten_asm_const_int, _:_emscripten_date_now, p:_emscripten_get_now, $:_emscripten_memcpy_js, v:_emscripten_pause_main_loop, W:_emscripten_resize_heap, N:_emscripten_resume_main_loop, y:_emscripten_set_canvas_element_size, ba:_emscripten_set_main_loop, da:_emscripten_set_webglcontextlost_callback_on_thread, ca:_emscripten_set_webglcontextrestored_callback_on_thread, 
+ea:_emscripten_webgl_create_context, fa:_emscripten_webgl_init_context_attributes, x:_emscripten_webgl_make_context_current, K:_fd_close, X:_fd_read, V:_fd_seek, L:_fd_write, r:_glActiveTexture, l:_glAttachShader, h:_glBindBuffer, q:_glBindTexture, m:_glBufferData, ga:_glClear, ha:_glClearColor, G:_glCompileShader, D:_glCreateProgram, I:_glCreateShader, c:_glDeleteBuffers, j:_glDeleteProgram, b:_glDeleteShader, s:_glDeleteTextures, U:_glDepthFunc, O:_glDisable, B:_glDrawElements, J:_glEnable, f:_glEnableVertexAttribArray, 
+n:_glGenBuffers, T:_glGenTextures, e:_glGetAttribLocation, o:_glGetError, u:_glGetProgramInfoLog, w:_glGetProgramiv, E:_glGetShaderInfoLog, F:_glGetShaderiv, i:_glGetUniformLocation, A:_glLinkProgram, S:_glPixelStorei, H:_glShaderSource, R:_glTexImage2D, k:_glTexParameteri, P:_glUniform1f, Q:_glUniform1i, t:_glUniformMatrix4fv, C:_glUseProgram, g:_glVertexAttribPointer, ia:_glViewport}, wasmExports = createWasm(), ___wasm_call_ctors = function() {
   return (___wasm_call_ctors = wasmExports.ka)();
 }, _malloc = Module._malloc = function(a) {
   return (_malloc = Module._malloc = wasmExports.ma)(a);
@@ -3767,7 +3767,7 @@ p:_glGenBuffers, I:_glGenTextures, i:_glGetAttribLocation, u:_glGetError, z:_glG
   return (stackRestore = wasmExports.Pa)(a);
 }, stackAlloc = function(a) {
   return (stackAlloc = wasmExports.Qa)(a);
-}, ___emscripten_embedded_file_data = Module.___emscripten_embedded_file_data = 37208;
+}, ___emscripten_embedded_file_data = Module.___emscripten_embedded_file_data = 38236;
 Module.addRunDependency = addRunDependency;
 Module.removeRunDependency = removeRunDependency;
 Module.FS_createPath = FS.createPath;
