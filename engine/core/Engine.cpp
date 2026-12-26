@@ -258,10 +258,10 @@ void Engine::update(float dt) {
     // corridor is cleared so runner lanes and collision remain unchanged.
     const std::int32_t playerBlockZ = static_cast<std::int32_t>(std::floor(player.pos.z));
     const std::int32_t centerChunkZ = floorDivWorld(playerBlockZ, ChunkData::DEPTH);
-    if (centerChunkZ != gameplayWorldCenterChunkZ || !gameplayVoxelSceneReady) {
+    if (gameplayVoxelRenderer.isReady() &&
+        (centerChunkZ != gameplayWorldCenterChunkZ || !gameplayVoxelSceneReady)) {
         buildGameplayVoxelScene();
-        if (gameplayVoxelRenderer.isReady())
-            gameplayVoxelSceneReady = gameplayVoxelRenderer.upload(gameplayVoxelBatches);
+        gameplayVoxelSceneReady = gameplayVoxelRenderer.upload(gameplayVoxelBatches);
         if (!gameplayVoxelSceneReady) gameplayWorldCenterChunkZ = -2147483647;
     }
 
