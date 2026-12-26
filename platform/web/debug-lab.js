@@ -123,6 +123,7 @@
         var joystickPointer = null;
         var lastStickX = 0;
         var lastStickY = 0;
+        var joystickMoveTimer = 0;
         function moveJoystick(event) {
             var rect = joystick.getBoundingClientRect();
             var max = rect.width * 0.30;
@@ -136,9 +137,6 @@
             var nx = dx / max;
             var ny = dy / max;
             joystickKnob.style.transform = 'translate(calc(-50% + ' + dx + 'px),calc(-50% + ' + dy + 'px))';
-            if (joystickPointer !== null) {
-                adjustCamera(-(nx - lastStickX) * 0.075, -(ny - lastStickY) * 0.055, 0);
-            }
             lastStickX = nx;
             lastStickY = ny;
         }
@@ -150,6 +148,12 @@
             lastStickX = 0;
             lastStickY = 0;
             moveJoystick(event);
+            if (joystickMoveTimer) window.clearInterval(joystickMoveTimer);
+            joystickMoveTimer = window.setInterval(function () {
+                if (joystickPointer === null || selectedLab > 1) return;
+                if (typeof Module._debug_camera_move === 'function')
+                    Module._debug_camera_move(lastStickX * 0.10, -lastStickY * 0.10);
+            }, 16);
         });
         joystick.addEventListener('pointermove', function (event) {
             if (event.pointerId !== joystickPointer) return;
@@ -160,6 +164,10 @@
         function endJoystick(event) {
             if (event.pointerId !== joystickPointer) return;
             joystickPointer = null;
+            if (joystickMoveTimer) {
+                window.clearInterval(joystickMoveTimer);
+                joystickMoveTimer = 0;
+            }
             lastStickX = 0;
             lastStickY = 0;
             joystickKnob.style.transform = 'translate(-50%,-50%)';
