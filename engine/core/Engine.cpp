@@ -121,8 +121,10 @@ bool Engine::rebuildVoxelTextureAtlas() {
         loadedBlockTextureCount() != static_cast<std::size_t>(BlockTextureId::COUNT) - 1u)
         return false;
     const unsigned int atlasWidth = 64;
-    const unsigned int atlasHeight = 32;
-    std::vector<unsigned char> atlas(atlasWidth * atlasHeight * 4u, 0u);
+    const unsigned int textureCount = static_cast<unsigned int>(BlockTextureId::COUNT) - 1u;
+    const unsigned int atlasRows = (textureCount + 3u) / 4u;
+    const unsigned int atlasHeight = atlasRows * 16u;
+    std::vector<unsigned char> atlas(static_cast<std::size_t>(atlasWidth) * atlasHeight * 4u, 0u);
     for (unsigned int value = 1; value < static_cast<unsigned int>(BlockTextureId::COUNT); ++value) {
         const DecodedImageRGBA* image = blockTextures.get(static_cast<BlockTextureId>(value));
         if (!image || image->width != 16 || image->height != 16 ||
