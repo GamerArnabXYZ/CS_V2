@@ -580,7 +580,7 @@ void Engine::buildWorldDebugScene() {
     const ChunkGenerator generator(debug.getWorldSeed(), 8, 4, 28, 3);
     for (std::size_t i = 0; i < chunks.size(); ++i) generator.generate(chunks[i]);
 
-    std::size_t totalFaces = 0;
+    worldDebugFaceCount = 0;
     for (std::size_t i = 0; i < chunks.size(); ++i) {
         const int cx = chunks[i].position().x;
         const int cz = chunks[i].position().z;
@@ -592,7 +592,7 @@ void Engine::buildWorldDebugScene() {
             if (chunks[n].position().z == cz + 1 && chunks[n].position().x == cx) neighbors.south = &chunks[n];
         }
         ChunkMesh mesh = ChunkMesher::build(chunks[i], neighbors);
-        totalFaces += mesh.faceCount();
+        worldDebugFaceCount += mesh.faceCount();
         std::vector<VoxelMeshBatch> batches = VoxelMeshBuilder::build(mesh);
         const float offsetX = static_cast<float>(cx * ChunkData::WIDTH);
         const float offsetZ = static_cast<float>(cz * ChunkData::DEPTH);
@@ -612,14 +612,13 @@ void Engine::buildWorldDebugScene() {
         bytes += worldDebugBatches[i].indices.size() * sizeof(std::uint16_t);
     }
     const std::size_t kb = (bytes + 1023u) / 1024u;
-    debug.setWorldStats(static_cast<std::uint32_t>(chunks.size()),
-        static_cast<std::uint32_t>(totalFaces),
-        static_cast<std::uint32_t>(worldDebugBatches.size()),
-        static_cast<std::uint32_t>(std::min<std::size_t>(kb, std::numeric_limits<std::uint32_t>::max())));
+    worldDebugMemoryKb = static_cast<std::uint32_t>(std::min<std::size_t>(kb, std::numeric_limits<std::uint32_t>::max()));
 }
 
 void Engine::renderWorldDebugScene() {
     if (!worldDebugSceneReady || screenW <= 0 || screenH <= 0) return;
+    debug.setWorldStats(9u, static_cast<std::uint32_t>(worldDebugFaceCount),
+        static_cast<std::uint32_t>(worldDebugBatches.size()), worldDebugMemoryKb);
     renderer.clear(Vec3(0.36f, 0.58f, 0.80f));
     const float aspect = static_cast<float>(screenW) / static_cast<float>(screenH);
     const Mat4 debugProjection = Mat4::perspective(55.0f * PI / 180.0f,
@@ -639,6 +638,16 @@ void Engine::renderWorldDebugScene() {
 
 void Engine::renderVoxelDebugScene() {
     if (!voxelDebugSceneReady || screenW <= 0 || screenH <= 0) return;
+    std::size_t bytes = 0;
+    for (std::size_t i = 0; i < voxelDebugBatches.size(); ++i) {
+        bytes += voxelDebugBatches[i].vertices.size() *
+            (sizeof(VoxelMeshVertex) + 10u * sizeof(float));
+        bytes += voxelDebugBatches[i].indices.size() * sizeof(std::uint16_t);
+    }
+    const std::uint32_t memoryKb = static_cast<std::uint32_t>(
+        std::min<std::size_t>((bytes + 1023u) / 1024u, std::numeric_limits<std::uint32_t>::max()));
+    debug.setWorldStats(4u, static_cast<std::uint32_t>(voxelDebugFaceCount),
+        static_cast<std::uint32_t>(voxelDebugBatches.size()), memoryKb);
     renderer.clear(Vec3(0.36f, 0.58f, 0.80f));
 
     const float aspect = static_cast<float>(screenW) / static_cast<float>(screenH);
