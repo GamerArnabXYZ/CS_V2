@@ -258,7 +258,7 @@ int main() {
                    (biome == BiomeType::PLAINS && surfaceBlock == static_cast<BlockId>(BlockType::GRASS)) ||
                    (biome == BiomeType::FOREST &&
                        (surfaceBlock == static_cast<BlockId>(BlockType::GRASS) ||
-                        surfaceBlock == static_cast<BlockId>(BlockType::MOSS_BLOCK)));
+                        surfaceBlock == static_cast<BlockId>(BlockType::MOSS_BLOCK))));
         }
     }
 
