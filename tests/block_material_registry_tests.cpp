@@ -40,6 +40,16 @@ int main() {
     assert(dirtPath && std::strcmp(dirtPath, "assets/blocks/textures/dirt.png") == 0);
     assert(!BlockMaterialRegistry::hasTexture(BlockTextureId::NONE));
     assert(BlockMaterialRegistry::hasTexture(BlockTextureId::STONE));
+    assert(BlockMaterialRegistry::hasTexture(BlockTextureId::COBBLESTONE));
+    assert(BlockMaterialRegistry::hasTexture(BlockTextureId::GRANITE));
+    assert(BlockMaterialRegistry::hasTexture(BlockTextureId::ANDESITE));
+    assert(BlockMaterialRegistry::hasTexture(BlockTextureId::DIORITE));
+    assert(BlockMaterialRegistry::hasTexture(BlockTextureId::DEEPSLATE));
+    assert(BlockMaterialRegistry::hasTexture(BlockTextureId::SANDSTONE_TOP));
+    assert(BlockMaterialRegistry::hasTexture(BlockTextureId::RAIL_NORMAL));
+    assert(BlockMaterialRegistry::texture(static_cast<BlockId>(BlockType::SANDSTONE), BlockFace::TOP) == BlockTextureId::SANDSTONE_TOP);
+    assert(BlockMaterialRegistry::texture(static_cast<BlockId>(BlockType::SANDSTONE), BlockFace::BOTTOM) == BlockTextureId::SANDSTONE_BOTTOM);
+    assert(BlockMaterialRegistry::texture(static_cast<BlockId>(BlockType::DIAMOND_ORE), BlockFace::WEST) == BlockTextureId::DIAMOND_ORE);
 
     std::cout << "Block material registry tests passed.\n";
     return 0;
