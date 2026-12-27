@@ -38,6 +38,7 @@ public class GameActivity extends Activity {
     // Invoke on the GL thread after model load; PNG dimensions must match its UV skin.
     private native boolean loadPlayerSkinTextureOnGlThread(byte[] data);
     private native boolean loadBlockTexture(int textureId, byte[] data);
+    private native void finishBlockTextureLoading();
 
     // Queue texture upload on GLSurfaceView's GL thread; callers can invoke this from the UI thread.
     public void applyPlayerSkinTexture(final byte[] data) {
@@ -672,6 +673,7 @@ public class GameActivity extends Activity {
                 android.util.Log.w("CraftSprint", "Unable to load optional/core Debug block texture: " + files[i], error);
             }
         }
+        finishBlockTextureLoading();
         return allLoaded;
     }
 
