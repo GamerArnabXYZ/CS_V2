@@ -188,7 +188,7 @@ int main() {
                    (biome == BiomeType::PLAINS && surfaceBlock == static_cast<BlockId>(BlockType::GRASS)) ||
                    (biome == BiomeType::FOREST &&
                        (surfaceBlock == static_cast<BlockId>(BlockType::GRASS) ||
-                        surfaceBlock == static_cast<BlockId>(BlockType::MOSS_BLOCK)));
+                        surfaceBlock == static_cast<BlockId>(BlockType::MOSS_BLOCK))));
         }
 
     // Both tree species are deterministic and can cross chunk borders.
