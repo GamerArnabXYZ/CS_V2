@@ -118,6 +118,10 @@ const char* BlockMaterialRegistry::texturePath(BlockTextureId id) {
         case BlockTextureId::BIRCH_LEAVES: return "assets/blocks/textures/leaves_birch_opaque.png";
         case BlockTextureId::GRAVEL: return "assets/blocks/textures/gravel.png";
         case BlockTextureId::SAND: return "assets/blocks/textures/sand.png";
+        case BlockTextureId::WATER_STILL: return "assets/blocks/textures/water_still.png";
+        case BlockTextureId::WATER_FLOW: return "assets/blocks/textures/water_flow.png";
+        case BlockTextureId::WATER_STILL_GREY: return "assets/blocks/textures/water_still_grey.png";
+        case BlockTextureId::WATER_FLOW_GREY: return "assets/blocks/textures/water_flow_grey.png";
         default: return 0;
     }
 }

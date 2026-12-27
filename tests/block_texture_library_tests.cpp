@@ -154,9 +154,32 @@ int main() {
     assert(library.isReady(BlockTextureId::STONE));
     assert(library.get(BlockTextureId::STONE)->pixels == originalStonePixels);
 
+    // A vertical strip is split into independent square frames before atlas upload.
+    const std::vector<unsigned char> stripPng = make32x32Png();
+    assert(library.loadFrameStrip(BlockTextureId::WATER_FLOW, stripPng.data(),
+                                  stripPng.size(), 32, 16, error, sizeof(error)));
+    assert(library.isReady(BlockTextureId::WATER_FLOW));
+    assert(library.frameCount(BlockTextureId::WATER_FLOW) == 2);
+    const DecodedImageRGBA* firstFrame =
+        library.getFrame(BlockTextureId::WATER_FLOW, 0);
+    const DecodedImageRGBA* secondFrame =
+        library.getFrame(BlockTextureId::WATER_FLOW, 1);
+    assert(firstFrame != 0 && secondFrame != 0);
+    assert(firstFrame->width == 32 && firstFrame->height == 16);
+    assert(secondFrame->width == 32 && secondFrame->height == 16);
+    assert(firstFrame->pixels[1] != secondFrame->pixels[1]);
+    assert(library.getFrame(BlockTextureId::WATER_FLOW, 2) == 0);
+
+    const bool rejectedBadStrip = !library.loadFrameStrip(
+        BlockTextureId::WATER_STILL, stripPng.data(), stripPng.size(),
+        16, 16, error, sizeof(error));
+    assert(rejectedBadStrip);
+    assert(!library.isReady(BlockTextureId::WATER_STILL));
+
     library.clear();
     for (std::size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i)
         assert(!library.isReady(cases[i].id));
+    assert(!library.isReady(BlockTextureId::WATER_FLOW));
 
     std::cout << "Block texture library tests passed.\n";
     return 0;
