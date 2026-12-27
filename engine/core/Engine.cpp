@@ -112,8 +112,12 @@ bool Engine::loadBlockTexture(BlockTextureId id, const unsigned char* bytes,
     if (!blockTextures.load(id, bytes, byteCount, error, errorCapacity)) return false;
     // The original 14 supplied textures are the required bootstrap set.
     // Optional biome/ore/rail textures can arrive later and rebuild the atlas.
-    if (loadedBlockTextureCount() < 14u) return true;
+    if (loadedBlockTextureCount() < 14u || voxelDebugRenderer.hasTextureAtlas()) return true;
     return rebuildVoxelTextureAtlas();
+}
+
+void Engine::finalizeBlockTextureLoading() {
+    if (loadedBlockTextureCount() >= 14u) rebuildVoxelTextureAtlas();
 }
 
 bool Engine::rebuildVoxelTextureAtlas() {
