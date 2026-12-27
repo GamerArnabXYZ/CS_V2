@@ -1,0 +1,499 @@
+{
+  "schemaVersion": 1,
+  "purpose": "CraftSprint block material planning and future custom-texture replacement mapping.",
+  "sourceReference": {
+    "repository": "https://github.com/YozakuraStudios/MCBVanillaResourcePack",
+    "branch": "master",
+    "upstreamAssetNotice": "The referenced Minecraft textures are Mojang/Microsoft assets. Paths are references only; this manifest does not copy or redistribute upstream image files.",
+    "policy": "Use original uploaded assets only within their permitted scope. Replace with original custom-painted assets before redistributing a build unless distribution rights are confirmed."
+  },
+  "runtime": {
+    "atlas": "Generated from registered local PNG assets; do not pack every catalog entry automatically.",
+    "sampling": "Nearest-neighbour pixel-art sampling",
+    "textureRoot": "assets/blocks/textures/",
+    "customOverrideRoot": "assets/blocks/textures/custom/",
+    "replacementRule": "Keep materialId stable. A custom PNG can replace the referenced source without changing world-generation code."
+  },
+  "entries": [
+    {
+      "materialId": "grass_top",
+      "category": "terrain",
+      "source": "textures/blocks/grass_top.png",
+      "localFile": "grass.png",
+      "faces": [
+        "top"
+      ],
+      "priority": 1
+    },
+    {
+      "materialId": "grass_side",
+      "category": "terrain",
+      "source": "textures/blocks/grass_side.tga",
+      "localFile": "grass_side.png",
+      "faces": [
+        "north",
+        "south",
+        "east",
+        "west"
+      ],
+      "priority": 1,
+      "sourceFormat": "tga"
+    },
+    {
+      "materialId": "dirt",
+      "category": "terrain",
+      "source": "textures/blocks/dirt.png",
+      "localFile": "dirt.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 1
+    },
+    {
+      "materialId": "stone",
+      "category": "terrain",
+      "source": "textures/blocks/stone.png",
+      "localFile": "stone.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 1
+    },
+    {
+      "materialId": "granite",
+      "category": "terrain",
+      "source": "textures/blocks/stone_granite.png",
+      "localFile": null,
+      "faces": [
+        "all"
+      ],
+      "priority": 1
+    },
+    {
+      "materialId": "andesite",
+      "category": "terrain",
+      "source": "textures/blocks/stone_andesite.png",
+      "localFile": null,
+      "faces": [
+        "all"
+      ],
+      "priority": 1
+    },
+    {
+      "materialId": "diorite",
+      "category": "terrain",
+      "source": "textures/blocks/stone_diorite.png",
+      "localFile": null,
+      "faces": [
+        "all"
+      ],
+      "priority": 2
+    },
+    {
+      "materialId": "cobblestone",
+      "category": "terrain_track",
+      "source": "textures/blocks/cobblestone.png",
+      "localFile": null,
+      "faces": [
+        "all"
+      ],
+      "priority": 1
+    },
+    {
+      "materialId": "gravel",
+      "category": "terrain_track",
+      "source": "textures/blocks/gravel.png",
+      "localFile": "gravel.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 1
+    },
+    {
+      "materialId": "sand",
+      "category": "terrain",
+      "source": "textures/blocks/sand.png",
+      "localFile": "sand.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 1
+    },
+    {
+      "materialId": "sandstone",
+      "category": "terrain_track",
+      "source": "textures/blocks/sandstone_normal.png",
+      "localFile": null,
+      "faces": [
+        "all"
+      ],
+      "priority": 2
+    },
+    {
+      "materialId": "clay",
+      "category": "terrain",
+      "source": "textures/blocks/clay.png",
+      "localFile": null,
+      "faces": [
+        "all"
+      ],
+      "priority": 3
+    },
+    {
+      "materialId": "bedrock",
+      "category": "underground",
+      "source": "textures/blocks/bedrock.png",
+      "localFile": null,
+      "faces": [
+        "all"
+      ],
+      "priority": 3
+    },
+    {
+      "materialId": "deepslate",
+      "category": "underground",
+      "source": "textures/blocks/deepslate/deepslate.png",
+      "localFile": null,
+      "faces": [
+        "all"
+      ],
+      "priority": 1
+    },
+    {
+      "materialId": "tuff",
+      "category": "underground",
+      "source": "textures/blocks/tuff.png",
+      "localFile": null,
+      "faces": [
+        "all"
+      ],
+      "priority": 2
+    },
+    {
+      "materialId": "calcite",
+      "category": "underground",
+      "source": "textures/blocks/calcite.png",
+      "localFile": null,
+      "faces": [
+        "all"
+      ],
+      "priority": 3
+    },
+    {
+      "materialId": "snow",
+      "category": "snow_biome",
+      "source": "textures/blocks/snow.png",
+      "localFile": null,
+      "faces": [
+        "all"
+      ],
+      "priority": 1
+    },
+    {
+      "materialId": "ice",
+      "category": "snow_biome_ocean",
+      "source": "textures/blocks/ice.png",
+      "localFile": null,
+      "faces": [
+        "all"
+      ],
+      "priority": 1
+    },
+    {
+      "materialId": "packed_ice",
+      "category": "snow_biome_ocean",
+      "source": "textures/blocks/ice_packed.png",
+      "localFile": null,
+      "faces": [
+        "all"
+      ],
+      "priority": 2
+    },
+    {
+      "materialId": "blue_ice",
+      "category": "snow_biome_ocean",
+      "source": "textures/blocks/blue_ice.png",
+      "localFile": null,
+      "faces": [
+        "all"
+      ],
+      "priority": 3
+    },
+    {
+      "materialId": "oak_log_side",
+      "category": "vegetation",
+      "source": "textures/blocks/log_oak.png",
+      "localFile": "log_oak.png",
+      "faces": [
+        "north",
+        "south",
+        "east",
+        "west"
+      ],
+      "priority": 1
+    },
+    {
+      "materialId": "oak_log_end",
+      "category": "vegetation",
+      "source": "textures/blocks/log_oak_top.png",
+      "localFile": "log_oak_top.png",
+      "faces": [
+        "top",
+        "bottom"
+      ],
+      "priority": 1
+    },
+    {
+      "materialId": "birch_log_side",
+      "category": "vegetation",
+      "source": "textures/blocks/log_birch.png",
+      "localFile": "log_birch.png",
+      "faces": [
+        "north",
+        "south",
+        "east",
+        "west"
+      ],
+      "priority": 1
+    },
+    {
+      "materialId": "birch_log_end",
+      "category": "vegetation",
+      "source": "textures/blocks/log_birch_top.png",
+      "localFile": "log_birch_top.png",
+      "faces": [
+        "top",
+        "bottom"
+      ],
+      "priority": 1
+    },
+    {
+      "materialId": "oak_leaves",
+      "category": "vegetation",
+      "source": "textures/blocks/leaves_oak_opaque.png",
+      "localFile": "leaves_oak_opaque.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 1,
+      "note": "Current supplied source is opaque; do not assume cutout alpha."
+    },
+    {
+      "materialId": "birch_leaves",
+      "category": "vegetation",
+      "source": "textures/blocks/leaves_birch_opaque.png",
+      "localFile": "leaves_birch_opaque.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 1,
+      "note": "Current supplied source is opaque; do not assume cutout alpha."
+    },
+    {
+      "materialId": "oak_planks",
+      "category": "track_structure",
+      "source": "textures/blocks/planks_oak.png",
+      "localFile": null,
+      "faces": [
+        "all"
+      ],
+      "priority": 1
+    },
+    {
+      "materialId": "birch_planks",
+      "category": "track_structure",
+      "source": "textures/blocks/planks_birch.png",
+      "localFile": null,
+      "faces": [
+        "all"
+      ],
+      "priority": 2
+    },
+    {
+      "materialId": "stone_bricks",
+      "category": "track_structure",
+      "source": "textures/blocks/stonebrick.png",
+      "localFile": null,
+      "faces": [
+        "all"
+      ],
+      "priority": 1
+    },
+    {
+      "materialId": "glass",
+      "category": "structure",
+      "source": "textures/blocks/glass.png",
+      "localFile": null,
+      "faces": [
+        "all"
+      ],
+      "priority": 2
+    },
+    {
+      "materialId": "moss_block",
+      "category": "vegetation_structure",
+      "source": "textures/blocks/moss_block.png",
+      "localFile": null,
+      "faces": [
+        "all"
+      ],
+      "priority": 3
+    },
+    {
+      "materialId": "mud_bricks",
+      "category": "structure",
+      "source": "textures/blocks/mud_bricks.png",
+      "localFile": null,
+      "faces": [
+        "all"
+      ],
+      "priority": 3
+    },
+    {
+      "materialId": "rail",
+      "category": "railway",
+      "source": "textures/blocks/rail_normal.png",
+      "localFile": null,
+      "faces": [
+        "top"
+      ],
+      "priority": 1
+    },
+    {
+      "materialId": "rail_curve",
+      "category": "railway",
+      "source": "textures/blocks/rail_normal_turned.png",
+      "localFile": null,
+      "faces": [
+        "top"
+      ],
+      "priority": 1
+    },
+    {
+      "materialId": "powered_rail",
+      "category": "railway",
+      "source": "textures/blocks/rail_golden.png",
+      "localFile": null,
+      "faces": [
+        "top"
+      ],
+      "priority": 2
+    },
+    {
+      "materialId": "detector_rail",
+      "category": "railway",
+      "source": "textures/blocks/rail_detector.png",
+      "localFile": null,
+      "faces": [
+        "top"
+      ],
+      "priority": 3
+    },
+    {
+      "materialId": "water_still",
+      "category": "water",
+      "source": "textures/blocks/water_still.png",
+      "localFile": "water_still.png",
+      "faces": [
+        "top",
+        "sides"
+      ],
+      "priority": 1,
+      "animation": "vertical_frame_strip"
+    },
+    {
+      "materialId": "water_flow",
+      "category": "water",
+      "source": "textures/blocks/water_flow.png",
+      "localFile": "water_flow.png",
+      "faces": [
+        "sides"
+      ],
+      "priority": 1,
+      "animation": "vertical_frame_strip"
+    },
+    {
+      "materialId": "water_still_grey",
+      "category": "water_tint_mask",
+      "source": "textures/blocks/water_still_grey.png",
+      "localFile": "water_still_grey.png",
+      "faces": [
+        "top",
+        "sides"
+      ],
+      "priority": 1,
+      "animation": "vertical_frame_strip"
+    },
+    {
+      "materialId": "water_flow_grey",
+      "category": "water_tint_mask",
+      "source": "textures/blocks/water_flow_grey.png",
+      "localFile": "water_flow_grey.png",
+      "faces": [
+        "sides"
+      ],
+      "priority": 1,
+      "animation": "vertical_frame_strip"
+    },
+    {
+      "materialId": "tnt_side",
+      "category": "obstacle",
+      "source": "textures/blocks/tnt_side.png",
+      "localFile": "tnt_side.png",
+      "faces": [
+        "sides"
+      ],
+      "priority": 1
+    },
+    {
+      "materialId": "tnt_top",
+      "category": "obstacle",
+      "source": "textures/blocks/tnt_top.png",
+      "localFile": "tnt_top.png",
+      "faces": [
+        "top"
+      ],
+      "priority": 1
+    },
+    {
+      "materialId": "coal_ore",
+      "category": "underground_ore",
+      "source": "textures/blocks/coal_ore.png",
+      "localFile": null,
+      "faces": [
+        "all"
+      ],
+      "priority": 3
+    },
+    {
+      "materialId": "iron_ore",
+      "category": "underground_ore",
+      "source": "textures/blocks/iron_ore.png",
+      "localFile": null,
+      "faces": [
+        "all"
+      ],
+      "priority": 3
+    },
+    {
+      "materialId": "gold_ore",
+      "category": "underground_ore",
+      "source": "textures/blocks/gold_ore.png",
+      "localFile": null,
+      "faces": [
+        "all"
+      ],
+      "priority": 3
+    },
+    {
+      "materialId": "diamond_ore",
+      "category": "underground_ore",
+      "source": "textures/blocks/diamond_ore.png",
+      "localFile": null,
+      "faces": [
+        "all"
+      ],
+      "priority": 3
+    }
+  ]
+}
