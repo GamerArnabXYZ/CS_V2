@@ -649,15 +649,22 @@ public class GameActivity extends Activity {
         String[] files = {"grass.png", "grass_side.png", "dirt.png", "stone.png",
             "log_oak.png", "log_oak_top.png", "tnt_side.png", "tnt_top.png",
             "leaves_oak_opaque.png", "log_birch.png", "log_birch_top.png",
-            "leaves_birch_opaque.png", "gravel.png", "sand.png"};
+            "leaves_birch_opaque.png", "gravel.png", "sand.png",
+            "cobblestone.png", "stone_granite.png", "stone_andesite.png", "stone_diorite.png",
+            "deepslate.png", "tuff.png", "calcite.png", "sandstone_top.png",
+            "sandstone_normal.png", "sandstone_bottom.png", "snow.png", "ice.png",
+            "coal_ore.png", "iron_ore.png", "gold_ore.png", "diamond_ore.png",
+            "moss_block.png", "clay.png", "rail_normal.png", "rail_golden.png", "rail_detector.png"};
+        int[] textureIds = {1,2,3,4,5,6,7,8,9,10,11,12,13,14,
+            19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39};
         for (int i = 0; i < files.length; i++) {
             try (InputStream input = getAssets().open("blocks/textures/" + files[i]);
                  ByteArrayOutputStream output = new ByteArrayOutputStream()) {
                 byte[] buffer = new byte[1024];
                 int count;
                 while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
-                if (!loadBlockTexture(i + 1, output.toByteArray())) {
-                    allLoaded = false;
+                if (!loadBlockTexture(textureIds[i], output.toByteArray())) {
+                    if (textureIds[i] <= 14) allLoaded = false;
                     android.util.Log.w("CraftSprint", "Debug block texture rejected: " + files[i]);
                 }
             } catch (Exception error) {
