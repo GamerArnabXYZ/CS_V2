@@ -5,6 +5,14 @@
 #include "TerrainGenerator.hpp"
 #include <cstdint>
 
+enum class BiomeType : std::uint8_t {
+    PLAINS = 0,
+    FOREST = 1,
+    DESERT = 2,
+    SNOWY = 3,
+    STONY = 4
+};
+
 // Converts deterministic height samples into reusable block IDs inside one chunk.
 class ChunkGenerator {
 public:
@@ -17,6 +25,7 @@ public:
 
     std::int32_t surfaceHeightAt(std::int32_t worldX,
                                  std::int32_t worldZ) const;
+    BiomeType biomeAt(std::int32_t worldX, std::int32_t worldZ) const;
 
 private:
     std::uint32_t worldSeed;
