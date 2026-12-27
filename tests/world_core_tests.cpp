@@ -68,9 +68,6 @@ int main() {
             assert(surface >= 3 && surface <= 13);
             for (int y = 0; y < ChunkData::HEIGHT; ++y) {
                 const std::int32_t depth = surface - y;
-                const BlockType expected = y > surface ? BlockType::AIR
-                    : (y == surface ? BlockType::GRASS
-                    : (depth <= 3 ? BlockType::DIRT : BlockType::STONE));
                 const BlockId actual = surfaceChunk.get(x, y, z);
                 if (y > surface) {
                     assert(actual == static_cast<BlockId>(BlockType::AIR) ||
@@ -78,8 +75,22 @@ int main() {
                            actual == static_cast<BlockId>(BlockType::OAK_LEAVES) ||
                            actual == static_cast<BlockId>(BlockType::BIRCH_LOG) ||
                            actual == static_cast<BlockId>(BlockType::BIRCH_LEAVES));
+                } else if (y == surface) {
+                    assert(actual == static_cast<BlockId>(BlockType::GRASS));
+                } else if (depth <= 3) {
+                    assert(actual == static_cast<BlockId>(BlockType::DIRT));
                 } else {
-                    assert(actual == static_cast<BlockId>(expected));
+                    assert(actual == static_cast<BlockId>(BlockType::STONE) ||
+                           actual == static_cast<BlockId>(BlockType::GRANITE) ||
+                           actual == static_cast<BlockId>(BlockType::ANDESITE) ||
+                           actual == static_cast<BlockId>(BlockType::DIORITE) ||
+                           actual == static_cast<BlockId>(BlockType::DEEPSLATE) ||
+                           actual == static_cast<BlockId>(BlockType::TUFF) ||
+                           actual == static_cast<BlockId>(BlockType::CALCITE) ||
+                           actual == static_cast<BlockId>(BlockType::COAL_ORE) ||
+                           actual == static_cast<BlockId>(BlockType::IRON_ORE) ||
+                           actual == static_cast<BlockId>(BlockType::GOLD_ORE) ||
+                           actual == static_cast<BlockId>(BlockType::DIAMOND_ORE));
                 }
             }
         }
@@ -94,12 +105,50 @@ int main() {
     chunkGenerator.generate(recycledChunk);
     for (std::size_t i = 0; i < recycledChunk.rawCells().size(); ++i) {
         assert(recycledChunk.rawCells()[i] != static_cast<BlockId>(BlockType::TNT));
-        assert(recycledChunk.rawCells()[i] == static_cast<BlockId>(BlockType::AIR) ||
-               recycledChunk.rawCells()[i] == static_cast<BlockId>(BlockType::OAK_LOG) ||
-               recycledChunk.rawCells()[i] == static_cast<BlockId>(BlockType::OAK_LEAVES) ||
-               recycledChunk.rawCells()[i] == static_cast<BlockId>(BlockType::BIRCH_LOG) ||
-               recycledChunk.rawCells()[i] == static_cast<BlockId>(BlockType::BIRCH_LEAVES));
+        const BlockId block = recycledChunk.rawCells()[i];
+        assert(block == static_cast<BlockId>(BlockType::AIR) ||
+               block == static_cast<BlockId>(BlockType::OAK_LOG) ||
+               block == static_cast<BlockId>(BlockType::OAK_LEAVES) ||
+               block == static_cast<BlockId>(BlockType::BIRCH_LOG) ||
+               block == static_cast<BlockId>(BlockType::BIRCH_LEAVES) ||
+               block == static_cast<BlockId>(BlockType::GRASS) ||
+               block == static_cast<BlockId>(BlockType::DIRT) ||
+               block == static_cast<BlockId>(BlockType::STONE) ||
+               block == static_cast<BlockId>(BlockType::GRANITE) ||
+               block == static_cast<BlockId>(BlockType::ANDESITE) ||
+               block == static_cast<BlockId>(BlockType::DIORITE) ||
+               block == static_cast<BlockId>(BlockType::DEEPSLATE) ||
+               block == static_cast<BlockId>(BlockType::TUFF) ||
+               block == static_cast<BlockId>(BlockType::CALCITE) ||
+               block == static_cast<BlockId>(BlockType::COAL_ORE) ||
+               block == static_cast<BlockId>(BlockType::IRON_ORE) ||
+               block == static_cast<BlockId>(BlockType::GOLD_ORE) ||
+               block == static_cast<BlockId>(BlockType::DIAMOND_ORE));
     }
+
+    // Deep strata become deepslate and contain deterministic ore pockets.
+    ChunkData deepChunk(ChunkCoord(0, -3, 0));
+    chunkGenerator.generate(deepChunk);
+    bool foundDeepslate = false;
+    for (std::size_t i = 0; i < deepChunk.rawCells().size(); ++i)
+        if (deepChunk.rawCells()[i] == static_cast<BlockId>(BlockType::DEEPSLATE))
+            foundDeepslate = true;
+    assert(foundDeepslate);
+
+    std::size_t oreBlocks = 0;
+    for (int cz = -4; cz <= 4; ++cz) {
+        for (int cx = -4; cx <= 4; ++cx) {
+            ChunkData oreChunk(ChunkCoord(cx, -3, cz));
+            chunkGenerator.generate(oreChunk);
+            for (std::size_t i = 0; i < oreChunk.rawCells().size(); ++i) {
+                const BlockType block = static_cast<BlockType>(oreChunk.rawCells()[i]);
+                if (block == BlockType::COAL_ORE || block == BlockType::IRON_ORE ||
+                    block == BlockType::GOLD_ORE || block == BlockType::DIAMOND_ORE)
+                    ++oreBlocks;
+            }
+        }
+    }
+    assert(oreBlocks > 0);
 
     // Both tree species are deterministic and can cross chunk borders.
     std::size_t treeBlocks = 0;

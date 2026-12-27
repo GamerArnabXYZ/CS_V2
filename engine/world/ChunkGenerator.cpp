@@ -18,6 +18,45 @@ std::int32_t worldBlockCoordinate(std::int32_t chunkCoordinate,
 }
 
 
+BlockType undergroundBlock(std::uint32_t seed, std::int32_t worldX,
+                             std::int32_t worldY, std::int32_t worldZ,
+                             std::int64_t depth) {
+    // Broad 4x4x4 geological patches keep rock variants coherent across chunks.
+    const std::int32_t rockX = floorDivWorld(worldX, 4);
+    const std::int32_t rockY = floorDivWorld(worldY, 4);
+    const std::int32_t rockZ = floorDivWorld(worldZ, 4);
+    const std::uint32_t rockHash = worldHash(seed ^ 0x6d2b79f5u, rockX, rockY, rockZ);
+    const std::uint32_t rockRoll = rockHash % 1000u;
+
+    BlockType base = BlockType::STONE;
+    if (depth > 32) {
+        base = BlockType::DEEPSLATE;
+    } else if (rockRoll < 70u) {
+        base = BlockType::GRANITE;
+    } else if (rockRoll < 125u) {
+        base = BlockType::ANDESITE;
+    } else if (rockRoll < 170u) {
+        base = BlockType::DIORITE;
+    } else if (rockRoll < 195u) {
+        base = BlockType::TUFF;
+    } else if (rockRoll < 205u) {
+        base = BlockType::CALCITE;
+    }
+
+    // Small 2x2x2 ore pockets are deterministic in world space, not chunk space.
+    const std::int32_t oreX = floorDivWorld(worldX, 2);
+    const std::int32_t oreY = floorDivWorld(worldY, 2);
+    const std::int32_t oreZ = floorDivWorld(worldZ, 2);
+    const std::uint32_t oreHash = worldHash(seed ^ 0xb5297a4du, oreX, oreY, oreZ);
+    const std::uint32_t oreRoll = oreHash % 10000u;
+    if (depth >= 24 && depth <= 56 && oreRoll < 4u) return BlockType::DIAMOND_ORE;
+    if (depth >= 16 && depth <= 56 && oreRoll < 18u) return BlockType::GOLD_ORE;
+    if (depth >= 8 && depth <= 56 && oreRoll < 55u) return BlockType::IRON_ORE;
+    if (depth >= 5 && depth <= 60 && oreRoll < 150u) return BlockType::COAL_ORE;
+    return base;
+}
+
+
 void setChunkBlockIfAir(ChunkData& chunk, std::int64_t worldX,
                         std::int64_t worldY, std::int64_t worldZ,
                         BlockType type) {
@@ -72,7 +111,8 @@ void ChunkGenerator::generate(ChunkData& chunk) const {
                     const std::int64_t depth =
                         static_cast<std::int64_t>(surfaceY) - worldY;
                     type = depth <= surfaceDirtDepth
-                        ? BlockType::DIRT : BlockType::STONE;
+                        ? BlockType::DIRT
+                        : undergroundBlock(worldSeed, worldX, worldY, worldZ, depth);
                 }
 
                 chunk.set(x, y, z, static_cast<BlockId>(type));
