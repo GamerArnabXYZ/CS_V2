@@ -167,7 +167,7 @@ int main() {
     assert(firstFrame != 0 && secondFrame != 0);
     assert(firstFrame->width == 32 && firstFrame->height == 16);
     assert(secondFrame->width == 32 && secondFrame->height == 16);
-    assert(firstFrame->pixels[4] != secondFrame->pixels[4]);
+    assert(firstFrame->pixels[1] != secondFrame->pixels[1]);
     assert(library.getFrame(BlockTextureId::WATER_FLOW, 2) == 0);
 
     const bool rejectedBadStrip = !library.loadFrameStrip(
