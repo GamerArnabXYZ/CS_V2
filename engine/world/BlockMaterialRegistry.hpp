@@ -20,6 +20,10 @@ enum class BlockTextureId : std::uint16_t {
     BIRCH_LEAVES,
     GRAVEL,
     SAND,
+    WATER_STILL,
+    WATER_FLOW,
+    WATER_STILL_GREY,
+    WATER_FLOW_GREY,
     COUNT
 };
 
