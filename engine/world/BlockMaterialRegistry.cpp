@@ -13,6 +13,12 @@ const BlockId ID_BIRCH_LOG = static_cast<BlockId>(BlockType::BIRCH_LOG);
 const BlockId ID_BIRCH_LEAVES = static_cast<BlockId>(BlockType::BIRCH_LEAVES);
 const BlockId ID_GRAVEL = static_cast<BlockId>(BlockType::GRAVEL);
 const BlockId ID_SAND = static_cast<BlockId>(BlockType::SAND);
+#define BLOCK_ID(name) const BlockId ID_##name = static_cast<BlockId>(BlockType::name)
+BLOCK_ID(COBBLESTONE); BLOCK_ID(GRANITE); BLOCK_ID(ANDESITE); BLOCK_ID(DIORITE);
+BLOCK_ID(DEEPSLATE); BLOCK_ID(TUFF); BLOCK_ID(CALCITE); BLOCK_ID(SANDSTONE);
+BLOCK_ID(SNOW); BLOCK_ID(ICE); BLOCK_ID(COAL_ORE); BLOCK_ID(IRON_ORE);
+BLOCK_ID(GOLD_ORE); BLOCK_ID(DIAMOND_ORE); BLOCK_ID(MOSS_BLOCK); BLOCK_ID(CLAY);
+#undef BLOCK_ID
 
 BlockDefinition makeDefinition(BlockId id, BlockRenderClass renderClass, bool solid,
                                BlockTextureId top, BlockTextureId bottom,
@@ -73,6 +79,30 @@ const BlockDefinition SAND = makeDefinition(
     ID_SAND, BlockRenderClass::OPAQUE, true,
     BlockTextureId::SAND, BlockTextureId::SAND, BlockTextureId::SAND,
     BlockTextureId::SAND, BlockTextureId::SAND, BlockTextureId::SAND);
+#define SIMPLE_MATERIAL(name, textureId) const BlockDefinition name = makeDefinition( \
+    ID_##name, BlockRenderClass::OPAQUE, true, BlockTextureId::textureId, BlockTextureId::textureId, \
+    BlockTextureId::textureId, BlockTextureId::textureId, BlockTextureId::textureId, BlockTextureId::textureId)
+SIMPLE_MATERIAL(COBBLESTONE, COBBLESTONE);
+SIMPLE_MATERIAL(GRANITE, GRANITE);
+SIMPLE_MATERIAL(ANDESITE, ANDESITE);
+SIMPLE_MATERIAL(DIORITE, DIORITE);
+SIMPLE_MATERIAL(DEEPSLATE, DEEPSLATE);
+SIMPLE_MATERIAL(TUFF, TUFF);
+SIMPLE_MATERIAL(CALCITE, CALCITE);
+SIMPLE_MATERIAL(SNOW, SNOW);
+SIMPLE_MATERIAL(ICE, ICE);
+SIMPLE_MATERIAL(COAL_ORE, COAL_ORE);
+SIMPLE_MATERIAL(IRON_ORE, IRON_ORE);
+SIMPLE_MATERIAL(GOLD_ORE, GOLD_ORE);
+SIMPLE_MATERIAL(DIAMOND_ORE, DIAMOND_ORE);
+SIMPLE_MATERIAL(MOSS_BLOCK, MOSS_BLOCK);
+SIMPLE_MATERIAL(CLAY, CLAY);
+#undef SIMPLE_MATERIAL
+const BlockDefinition SANDSTONE = makeDefinition(
+    ID_SANDSTONE, BlockRenderClass::OPAQUE, true,
+    BlockTextureId::SANDSTONE_TOP, BlockTextureId::SANDSTONE_BOTTOM,
+    BlockTextureId::SANDSTONE_SIDE, BlockTextureId::SANDSTONE_SIDE,
+    BlockTextureId::SANDSTONE_SIDE, BlockTextureId::SANDSTONE_SIDE);
 const BlockDefinition TNT = makeDefinition(
     ID_TNT, BlockRenderClass::OPAQUE, true,
     BlockTextureId::TNT_TOP, BlockTextureId::TNT_SIDE, BlockTextureId::TNT_SIDE,
@@ -92,6 +122,12 @@ const BlockDefinition& BlockMaterialRegistry::definition(BlockId id) {
         case static_cast<BlockId>(BlockType::BIRCH_LEAVES): return BIRCH_LEAVES;
         case static_cast<BlockId>(BlockType::GRAVEL): return GRAVEL;
         case static_cast<BlockId>(BlockType::SAND): return SAND;
+#define BLOCK_CASE(name) case static_cast<BlockId>(BlockType::name): return name
+        BLOCK_CASE(COBBLESTONE); BLOCK_CASE(GRANITE); BLOCK_CASE(ANDESITE); BLOCK_CASE(DIORITE);
+        BLOCK_CASE(DEEPSLATE); BLOCK_CASE(TUFF); BLOCK_CASE(CALCITE); BLOCK_CASE(SANDSTONE);
+        BLOCK_CASE(SNOW); BLOCK_CASE(ICE); BLOCK_CASE(COAL_ORE); BLOCK_CASE(IRON_ORE);
+        BLOCK_CASE(GOLD_ORE); BLOCK_CASE(DIAMOND_ORE); BLOCK_CASE(MOSS_BLOCK); BLOCK_CASE(CLAY);
+#undef BLOCK_CASE
         default: return AIR;
     }
 }
@@ -122,6 +158,27 @@ const char* BlockMaterialRegistry::texturePath(BlockTextureId id) {
         case BlockTextureId::WATER_FLOW: return "assets/blocks/textures/water_flow.png";
         case BlockTextureId::WATER_STILL_GREY: return "assets/blocks/textures/water_still_grey.png";
         case BlockTextureId::WATER_FLOW_GREY: return "assets/blocks/textures/water_flow_grey.png";
+        case BlockTextureId::COBBLESTONE: return "assets/blocks/textures/cobblestone.png";
+        case BlockTextureId::GRANITE: return "assets/blocks/textures/stone_granite.png";
+        case BlockTextureId::ANDESITE: return "assets/blocks/textures/stone_andesite.png";
+        case BlockTextureId::DIORITE: return "assets/blocks/textures/stone_diorite.png";
+        case BlockTextureId::DEEPSLATE: return "assets/blocks/textures/deepslate.png";
+        case BlockTextureId::TUFF: return "assets/blocks/textures/tuff.png";
+        case BlockTextureId::CALCITE: return "assets/blocks/textures/calcite.png";
+        case BlockTextureId::SANDSTONE_TOP: return "assets/blocks/textures/sandstone_top.png";
+        case BlockTextureId::SANDSTONE_SIDE: return "assets/blocks/textures/sandstone_normal.png";
+        case BlockTextureId::SANDSTONE_BOTTOM: return "assets/blocks/textures/sandstone_bottom.png";
+        case BlockTextureId::SNOW: return "assets/blocks/textures/snow.png";
+        case BlockTextureId::ICE: return "assets/blocks/textures/ice.png";
+        case BlockTextureId::COAL_ORE: return "assets/blocks/textures/coal_ore.png";
+        case BlockTextureId::IRON_ORE: return "assets/blocks/textures/iron_ore.png";
+        case BlockTextureId::GOLD_ORE: return "assets/blocks/textures/gold_ore.png";
+        case BlockTextureId::DIAMOND_ORE: return "assets/blocks/textures/diamond_ore.png";
+        case BlockTextureId::MOSS_BLOCK: return "assets/blocks/textures/moss_block.png";
+        case BlockTextureId::CLAY: return "assets/blocks/textures/clay.png";
+        case BlockTextureId::RAIL_NORMAL: return "assets/blocks/textures/rail_normal.png";
+        case BlockTextureId::RAIL_GOLDEN: return "assets/blocks/textures/rail_golden.png";
+        case BlockTextureId::RAIL_DETECTOR: return "assets/blocks/textures/rail_detector.png";
         default: return 0;
     }
 }

@@ -56,6 +56,7 @@ public:
     bool isVoxelDebugSceneReady() const { return voxelDebugSceneReady; }
     bool loadBlockTexture(BlockTextureId id, const unsigned char* bytes, std::size_t byteCount, char* error, std::size_t errorCapacity);
     std::size_t loadedBlockTextureCount() const;
+    void finalizeBlockTextureLoading();
 #endif
     bool loadPlayerModel(const void* bytes, std::size_t byteCount, char* error, std::size_t errorCapacity);
     bool setPlayerSkinTexture(const unsigned char* bytes, std::size_t byteCount, char* error, std::size_t errorCapacity);

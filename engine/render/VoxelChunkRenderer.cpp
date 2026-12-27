@@ -72,6 +72,22 @@ void blockColor(BlockId block, float& r, float& g, float& b) {
         case BlockType::OAK_LEAVES: r = 0.20f; g = 0.52f; b = 0.18f; break;
         case BlockType::BIRCH_LEAVES: r = 0.34f; g = 0.62f; b = 0.24f; break;
         case BlockType::TNT:       r = 0.78f; g = 0.20f; b = 0.16f; break;
+        case BlockType::COBBLESTONE: r = 0.48f; g = 0.49f; b = 0.50f; break;
+        case BlockType::GRANITE: r = 0.63f; g = 0.42f; b = 0.36f; break;
+        case BlockType::ANDESITE: r = 0.55f; g = 0.56f; b = 0.57f; break;
+        case BlockType::DIORITE: r = 0.76f; g = 0.75f; b = 0.72f; break;
+        case BlockType::DEEPSLATE: r = 0.28f; g = 0.30f; b = 0.33f; break;
+        case BlockType::TUFF: r = 0.45f; g = 0.48f; b = 0.43f; break;
+        case BlockType::CALCITE: r = 0.82f; g = 0.81f; b = 0.76f; break;
+        case BlockType::SANDSTONE: r = 0.82f; g = 0.73f; b = 0.50f; break;
+        case BlockType::SNOW: r = 0.92f; g = 0.95f; b = 1.00f; break;
+        case BlockType::ICE: r = 0.68f; g = 0.84f; b = 0.94f; break;
+        case BlockType::COAL_ORE: r = 0.34f; g = 0.35f; b = 0.36f; break;
+        case BlockType::IRON_ORE: r = 0.68f; g = 0.52f; b = 0.43f; break;
+        case BlockType::GOLD_ORE: r = 0.86f; g = 0.72f; b = 0.25f; break;
+        case BlockType::DIAMOND_ORE: r = 0.25f; g = 0.78f; b = 0.79f; break;
+        case BlockType::MOSS_BLOCK: r = 0.28f; g = 0.48f; b = 0.21f; break;
+        case BlockType::CLAY: r = 0.57f; g = 0.62f; b = 0.66f; break;
         default:                  r = 1.0f;  g = 0.0f;  b = 1.0f;  break;
     }
 }

@@ -110,15 +110,20 @@ bool Engine::loadBlockTexture(BlockTextureId id, const unsigned char* bytes,
                               std::size_t byteCount, char* error,
                               std::size_t errorCapacity) {
     if (!blockTextures.load(id, bytes, byteCount, error, errorCapacity)) return false;
-    if (loadedBlockTextureCount() !=
-        static_cast<std::size_t>(BlockTextureId::COUNT) - 1u) return true;
+    // The original 14 supplied textures are the required bootstrap set.
+    // Optional biome/ore/rail textures can arrive later and rebuild the atlas.
+    if (loadedBlockTextureCount() < 14u || voxelDebugRenderer.hasTextureAtlas()) return true;
     return rebuildVoxelTextureAtlas();
+}
+
+void Engine::finalizeBlockTextureLoading() {
+    if (loadedBlockTextureCount() >= 14u) rebuildVoxelTextureAtlas();
 }
 
 bool Engine::rebuildVoxelTextureAtlas() {
     if (!voxelDebugRenderer.isReady() || !worldDebugRenderer.isReady() ||
         !gameplayVoxelRenderer.isReady() ||
-        loadedBlockTextureCount() != static_cast<std::size_t>(BlockTextureId::COUNT) - 1u)
+        loadedBlockTextureCount() < 14u)
         return false;
     const unsigned int atlasWidth = 64;
     const unsigned int textureCount = static_cast<unsigned int>(BlockTextureId::COUNT) - 1u;
@@ -127,6 +132,8 @@ bool Engine::rebuildVoxelTextureAtlas() {
     std::vector<unsigned char> atlas(static_cast<std::size_t>(atlasWidth) * atlasHeight * 4u, 0u);
     for (unsigned int value = 1; value < static_cast<unsigned int>(BlockTextureId::COUNT); ++value) {
         const DecodedImageRGBA* image = blockTextures.get(static_cast<BlockTextureId>(value));
+        // Missing optional materials reuse stone until their local PNG is imported.
+        if (!image) image = blockTextures.get(BlockTextureId::STONE);
         if (!image || image->width != 16 || image->height != 16 ||
             image->pixels.size() != 16u * 16u * 4u) return false;
         const unsigned int slot = value - 1u;
@@ -189,8 +196,8 @@ void Engine::surfaceCreated() {
             }
         }
     }
-    if (voxelDebugSceneReady && worldDebugSceneReady && loadedBlockTextureCount() ==
-        static_cast<std::size_t>(BlockTextureId::COUNT) - 1u) rebuildVoxelTextureAtlas();
+    if (voxelDebugSceneReady && worldDebugSceneReady && loadedBlockTextureCount() >= 14u)
+        rebuildVoxelTextureAtlas();
 #endif
 }
 

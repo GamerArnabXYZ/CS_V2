@@ -273,6 +273,12 @@ Java_io_craftsprint_GameActivity_loadBlockTexture(JNIEnv* env, jobject, jint tex
     return loaded ? JNI_TRUE : JNI_FALSE;
 }
 
+JNIEXPORT void JNICALL
+Java_io_craftsprint_GameActivity_finishBlockTextureLoading(JNIEnv*, jobject) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    if (gEngine) gEngine->finalizeBlockTextureLoading();
+}
+
 #endif // CRAFTSPRINT_DEBUG_LAB
 
 } // extern "C"
@@ -378,8 +384,31 @@ static void load_embedded_block_textures() {
         "/assets/blocks/textures/log_birch_top.png",
         "/assets/blocks/textures/leaves_birch_opaque.png",
         "/assets/blocks/textures/gravel.png",
-        "/assets/blocks/textures/sand.png"
+        "/assets/blocks/textures/sand.png",
+        "/assets/blocks/textures/cobblestone.png",
+        "/assets/blocks/textures/stone_granite.png",
+        "/assets/blocks/textures/stone_andesite.png",
+        "/assets/blocks/textures/stone_diorite.png",
+        "/assets/blocks/textures/deepslate.png",
+        "/assets/blocks/textures/tuff.png",
+        "/assets/blocks/textures/calcite.png",
+        "/assets/blocks/textures/sandstone_top.png",
+        "/assets/blocks/textures/sandstone_normal.png",
+        "/assets/blocks/textures/sandstone_bottom.png",
+        "/assets/blocks/textures/snow.png",
+        "/assets/blocks/textures/ice.png",
+        "/assets/blocks/textures/coal_ore.png",
+        "/assets/blocks/textures/iron_ore.png",
+        "/assets/blocks/textures/gold_ore.png",
+        "/assets/blocks/textures/diamond_ore.png",
+        "/assets/blocks/textures/moss_block.png",
+        "/assets/blocks/textures/clay.png",
+        "/assets/blocks/textures/rail_normal.png",
+        "/assets/blocks/textures/rail_golden.png",
+        "/assets/blocks/textures/rail_detector.png"
     };
+    const unsigned int textureIds[] = {1,2,3,4,5,6,7,8,9,10,11,12,13,14,
+        19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39};
     for (std::size_t i = 0; i < sizeof(paths) / sizeof(paths[0]); ++i) {
         FILE* file = std::fopen(paths[i], "rb");
         if (!file) {
@@ -398,12 +427,13 @@ static void load_embedded_block_textures() {
         std::fclose(file);
         if (!readOk) continue;
         char error[256] = {};
-        if (!emEngine->loadBlockTexture(static_cast<BlockTextureId>(i + 1u),
+        if (!emEngine->loadBlockTexture(static_cast<BlockTextureId>(textureIds[i]),
                 bytes.data(), bytes.size(), error, sizeof(error))) {
             std::fprintf(stderr, "CraftSprint: block texture load failed (%s): %s\\n",
                          paths[i], error);
         }
     }
+    emEngine->finalizeBlockTextureLoading();
 }
 #endif
 
