@@ -273,6 +273,12 @@ Java_io_craftsprint_GameActivity_loadBlockTexture(JNIEnv* env, jobject, jint tex
     return loaded ? JNI_TRUE : JNI_FALSE;
 }
 
+JNIEXPORT void JNICALL
+Java_io_craftsprint_GameActivity_finishBlockTextureLoading(JNIEnv*, jobject) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    if (gEngine) gEngine->finalizeBlockTextureLoading();
+}
+
 #endif // CRAFTSPRINT_DEBUG_LAB
 
 } // extern "C"
@@ -427,6 +433,7 @@ static void load_embedded_block_textures() {
                          paths[i], error);
         }
     }
+    emEngine->finalizeBlockTextureLoading();
 }
 #endif
 
