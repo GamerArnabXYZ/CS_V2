@@ -56,24 +56,6 @@ BlockType undergroundBlock(std::uint32_t seed, std::int32_t worldX,
     return base;
 }
 
-bool isUndergroundMaterial(BlockId id) {
-    switch (static_cast<BlockType>(id)) {
-        case BlockType::STONE:
-        case BlockType::GRANITE:
-        case BlockType::ANDESITE:
-        case BlockType::DIORITE:
-        case BlockType::DEEPSLATE:
-        case BlockType::TUFF:
-        case BlockType::CALCITE:
-        case BlockType::COAL_ORE:
-        case BlockType::IRON_ORE:
-        case BlockType::GOLD_ORE:
-        case BlockType::DIAMOND_ORE:
-            return true;
-        default:
-            return false;
-    }
-}
 
 void setChunkBlockIfAir(ChunkData& chunk, std::int64_t worldX,
                         std::int64_t worldY, std::int64_t worldZ,
