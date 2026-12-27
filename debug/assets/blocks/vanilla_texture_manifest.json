@@ -28,7 +28,7 @@
     {
       "materialId": "grass_side",
       "category": "terrain",
-      "source": "textures/blocks/grass_side.png",
+      "source": "textures/blocks/grass_side.tga",
       "localFile": "grass_side.png",
       "faces": [
         "north",
@@ -36,7 +36,8 @@
         "east",
         "west"
       ],
-      "priority": 1
+      "priority": 1,
+      "sourceFormat": "tga"
     },
     {
       "materialId": "dirt",
