@@ -43,3 +43,17 @@ Oak and birch foliage use grayscale source pixels multiplied by per-block green 
 This is the initial single-page runtime atlas. A multi-page atlas/batching layer is a separate scalability milestone for very large texture catalogs; do not assume this 64px-wide page can hold thousands of textures on every GLES2 device.
 
 Keep the original PNGs intact; nearest-neighbour pixel-art sampling is intended.
+
+
+## Expanded block material catalog
+
+The registry now includes cobblestone, granite, andesite, diorite, deepslate, tuff,
+calcite, sandstone with separate top/side/bottom faces, snow, ice, coal/iron/gold/
+diamond ores, moss and clay. Three rail texture IDs are reserved for upcoming track
+generation. Optional textures do not block the initial 14-texture atlas: missing files
+temporarily use the stone tile, and each successful optional load rebuilds the atlas.
+
+Selected source-pack paths and output filenames are mapped by
+`tools/import_vanilla_block_textures.py`. Import from a local copy of the pack;
+the importer validates 16x16 PNGs and stages files for both Android and Web builds.
+Water animation strips remain on the separate frame-strip path.
