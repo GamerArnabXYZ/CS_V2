@@ -109,7 +109,10 @@ void ChunkGenerator::generate(ChunkData& chunk) const {
 
             // Keep species selection in world space so every chunk generates
             // the same tree, including trees whose canopy crosses chunk edges.
-            const bool birch = ((hash >> 22u) % 4u) == 0u;
+            // Guarantee a nearby birch grove around the default World Lab spawn
+            // (8, 8), then keep birch common throughout the wider generated world.
+            const bool spawnGrove = (gridX == 0 && gridZ == 2);
+            const bool birch = spawnGrove || ((hash >> 22u) % 3u) == 0u;
             const BlockType logType = birch ? BlockType::BIRCH_LOG : BlockType::OAK_LOG;
             const BlockType leavesType = birch ? BlockType::BIRCH_LEAVES : BlockType::OAK_LEAVES;
             const int trunkHeight = (birch ? 4 : 3) +

@@ -124,6 +124,20 @@ int main() {
     assert(treeBlocks > 0);
     assert(birchBlocks > 0);
 
+    // The default World Lab spawn is (8, 8). Its nearby loaded window must
+    // contain a deterministic birch grove without requiring long-distance travel.
+    ChunkData spawnGroveChunk(ChunkCoord(0, 0, 1));
+    chunkGenerator.generate(spawnGroveChunk);
+    bool spawnBirchFound = false;
+    for (std::size_t i = 0; i < spawnGroveChunk.rawCells().size(); ++i) {
+        if (spawnGroveChunk.rawCells()[i] == static_cast<BlockId>(BlockType::BIRCH_LOG) ||
+            spawnGroveChunk.rawCells()[i] == static_cast<BlockId>(BlockType::BIRCH_LEAVES)) {
+            spawnBirchFound = true;
+            break;
+        }
+    }
+    assert(spawnBirchFound);
+
     // Mountain profile remains deterministic and spans a broader vertical range.
     ChunkGenerator mountainGenerator(424242u, 14, 10, 22, 3);
     std::int32_t mountainMin = 1000;
