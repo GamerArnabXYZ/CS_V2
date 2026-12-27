@@ -62,10 +62,8 @@ def main() -> int:
     if not pack.is_dir():
         parser.error(f"--pack is not a directory: {pack}")
 
-    destinations = [
-        project / "assets" / "blocks" / "textures",
-        project / "platform" / "android" / "app" / "src" / "main" / "assets" / "blocks" / "textures",
-    ]
+    # Android's CI workflow syncs this shared directory into app/src/main/assets.
+    destinations = [project / "assets" / "blocks" / "textures"]
     missing: list[str] = []
     copied = 0
     for source_name, output_name in TEXTURES.items():
