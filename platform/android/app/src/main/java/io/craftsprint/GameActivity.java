@@ -668,8 +668,8 @@ public class GameActivity extends Activity {
                     android.util.Log.w("CraftSprint", "Debug block texture rejected: " + files[i]);
                 }
             } catch (Exception error) {
-                allLoaded = false;
-                android.util.Log.w("CraftSprint", "Unable to load Debug block texture: " + files[i], error);
+                if (textureIds[i] <= 14) allLoaded = false;
+                android.util.Log.w("CraftSprint", "Unable to load optional/core Debug block texture: " + files[i], error);
             }
         }
         return allLoaded;
