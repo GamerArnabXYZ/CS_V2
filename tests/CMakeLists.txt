@@ -132,7 +132,9 @@ add_test(NAME craftsprint_arnix_player_package_tests COMMAND craftsprint_arnix_p
 
 add_executable(craftsprint_animation_player_tests
     gltf_animation_player_tests.cpp
-    ../engine/assets/GltfAnimationPlayer.cpp)
+    ../engine/assets/GltfAnimationPlayer.cpp
+    ../engine/assets/GltfAnimation.cpp
+    ../engine/assets/GltfNodeHierarchy.cpp)
 target_include_directories(craftsprint_animation_player_tests PRIVATE ${PROJECT_SOURCE_DIR})
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(craftsprint_animation_player_tests PRIVATE -Wall -Wextra -Wpedantic)
