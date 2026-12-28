@@ -88,6 +88,7 @@ int main() {
                 const BlockId actual = surfaceChunk.get(x, y, z);
                 if (y > surface) {
                     assert(actual == static_cast<BlockId>(BlockType::AIR) ||
+                           actual == static_cast<BlockId>(BlockType::WATER) ||
                            actual == static_cast<BlockId>(BlockType::OAK_LOG) ||
                            actual == static_cast<BlockId>(BlockType::OAK_LEAVES) ||
                            actual == static_cast<BlockId>(BlockType::BIRCH_LOG) ||
@@ -98,9 +99,14 @@ int main() {
                         (biome == BiomeType::DESERT && actual == static_cast<BlockId>(BlockType::SAND)) ||
                         (biome == BiomeType::SNOWY && actual == static_cast<BlockId>(BlockType::SNOW)) ||
                         (biome == BiomeType::STONY && actual == static_cast<BlockId>(BlockType::GRAVEL)) ||
-                        (biome == BiomeType::FOREST &&
+                        ((biome == BiomeType::FOREST || biome == BiomeType::JUNGLE ||
+                          biome == BiomeType::SWAMP) &&
                             (actual == static_cast<BlockId>(BlockType::GRASS) ||
                              actual == static_cast<BlockId>(BlockType::MOSS_BLOCK))) ||
+                        (biome == BiomeType::TAIGA && actual == static_cast<BlockId>(BlockType::SNOW)) ||
+                        (biome == BiomeType::SAVANNA &&
+                            (actual == static_cast<BlockId>(BlockType::GRASS) ||
+                             actual == static_cast<BlockId>(BlockType::GRAVEL))) ||
                         (biome == BiomeType::PLAINS && actual == static_cast<BlockId>(BlockType::GRASS));
                     assert(validSurface);
                 } else if (depth <= 3) {
@@ -182,7 +188,7 @@ int main() {
 
     // The biome sampler is deterministic and the sampled world contains all
     // configured surface biomes without chunk-local seams.
-    std::uint32_t biomeCounts[5] = {0, 0, 0, 0, 0};
+    std::uint32_t biomeCounts[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
     for (int z = -1024; z <= 1024; z += 16) {
         for (int x = -1024; x <= 1024; x += 16) {
             const BiomeType biome = chunkGenerator.biomeAt(x, z);
@@ -190,7 +196,7 @@ int main() {
             ++biomeCounts[static_cast<unsigned>(biome)];
         }
     }
-    for (unsigned i = 0; i < 5; ++i) assert(biomeCounts[i] > 0);
+    for (unsigned i = 0; i < 9; ++i) assert(biomeCounts[i] > 0);
 
     ChunkData desertChunk(ChunkCoord(0, 0, 0));
     chunkGenerator.generate(desertChunk);
@@ -203,9 +209,14 @@ int main() {
                    (biome == BiomeType::SNOWY && surfaceBlock == static_cast<BlockId>(BlockType::SNOW)) ||
                    (biome == BiomeType::STONY && surfaceBlock == static_cast<BlockId>(BlockType::GRAVEL)) ||
                    (biome == BiomeType::PLAINS && surfaceBlock == static_cast<BlockId>(BlockType::GRASS)) ||
-                   (biome == BiomeType::FOREST &&
+                   ((biome == BiomeType::FOREST || biome == BiomeType::JUNGLE ||
+                     biome == BiomeType::SWAMP) &&
                        (surfaceBlock == static_cast<BlockId>(BlockType::GRASS) ||
-                        surfaceBlock == static_cast<BlockId>(BlockType::MOSS_BLOCK))));
+                        surfaceBlock == static_cast<BlockId>(BlockType::MOSS_BLOCK))) ||
+                   (biome == BiomeType::TAIGA && surfaceBlock == static_cast<BlockId>(BlockType::SNOW)) ||
+                   (biome == BiomeType::SAVANNA &&
+                       (surfaceBlock == static_cast<BlockId>(BlockType::GRASS) ||
+                        surfaceBlock == static_cast<BlockId>(BlockType::GRAVEL))));
         }
 
     // Both tree species are deterministic and can cross chunk borders.
@@ -296,9 +307,14 @@ int main() {
                    (biome == BiomeType::SNOWY && surfaceBlock == static_cast<BlockId>(BlockType::SNOW)) ||
                    (biome == BiomeType::STONY && surfaceBlock == static_cast<BlockId>(BlockType::GRAVEL)) ||
                    (biome == BiomeType::PLAINS && surfaceBlock == static_cast<BlockId>(BlockType::GRASS)) ||
-                   (biome == BiomeType::FOREST &&
+                   ((biome == BiomeType::FOREST || biome == BiomeType::JUNGLE ||
+                     biome == BiomeType::SWAMP) &&
                        (surfaceBlock == static_cast<BlockId>(BlockType::GRASS) ||
-                        surfaceBlock == static_cast<BlockId>(BlockType::MOSS_BLOCK))));
+                        surfaceBlock == static_cast<BlockId>(BlockType::MOSS_BLOCK))) ||
+                   (biome == BiomeType::TAIGA && surfaceBlock == static_cast<BlockId>(BlockType::SNOW)) ||
+                   (biome == BiomeType::SAVANNA &&
+                       (surfaceBlock == static_cast<BlockId>(BlockType::GRASS) ||
+                        surfaceBlock == static_cast<BlockId>(BlockType::GRAVEL))));
         }
     }
 

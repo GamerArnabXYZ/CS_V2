@@ -10,7 +10,11 @@ enum class BiomeType : std::uint8_t {
     FOREST = 1,
     DESERT = 2,
     SNOWY = 3,
-    STONY = 4
+    STONY = 4,
+    JUNGLE = 5,
+    TAIGA = 6,
+    SAVANNA = 7,
+    SWAMP = 8
 };
 
 // Converts deterministic height samples into reusable block IDs inside one chunk.
