@@ -120,8 +120,8 @@ std::int32_t TerrainGenerator::heightAt(std::int32_t worldX,
     const std::uint32_t plainMask = 65535u - smoothQ16(
         static_cast<std::uint32_t>((static_cast<std::uint64_t>(distanceFromMid) * 65535u) /
                                    32768u));
-    const std::uint32_t reliefQ16 = 19000u +
-        static_cast<std::uint32_t>((static_cast<std::uint64_t>(65535u - plainMask) * 47000u) /
+    const std::uint32_t reliefQ16 = 26000u +
+        static_cast<std::uint32_t>((static_cast<std::uint64_t>(65535u - plainMask) * 64000u) /
                                    65535u);
 
     const std::int64_t signedNoise = static_cast<std::int64_t>(combined) * 2 - 65535;
@@ -144,7 +144,7 @@ std::int32_t TerrainGenerator::heightAt(std::int32_t worldX,
         : 65535u - static_cast<std::uint32_t>(
             static_cast<std::uint64_t>(ridgeDistance) * 2u);
     const std::int64_t mountainLift =
-        (static_cast<std::int64_t>(ridgeStrength) * heightAmplitude * mountainMask * 36000ll) /
+        (static_cast<std::int64_t>(ridgeStrength) * heightAmplitude * mountainMask * 52000ll) /
         (65535ll * 65535ll * 65535ll);
     signedOffset += mountainLift;
 
