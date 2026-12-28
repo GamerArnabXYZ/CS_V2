@@ -68,7 +68,8 @@ int main() {
     if (!nodeMeshesLoaded) std::cerr << "[INFO] node meshes: " << error << "\n";
     check(nodeMeshesLoaded && nodeMeshes.size() == 12,
           "All twelve mesh parts are extracted separately in node-local coordinates");
-\n    GltfAnimationMetadata animations;
+
+    GltfAnimationMetadata animations;
     const bool animationsLoaded = inspectGlbAnimations(
         bytes.data(), bytes.size(), &animations, error, sizeof(error));
     if (!animationsLoaded) std::cerr << "[INFO] " << error << "\n";

@@ -339,6 +339,7 @@
 
         var pointers = new Map();
         var previousDistance = 0;
+        var multiPointerGesture = false;
         var lastPlayerTapAt = 0;
         var pendingPlayerTapTimer = 0;
         function pointerDistance() {
@@ -349,7 +350,7 @@
         function onPointerDown(event) {
             pointers.set(event.pointerId, { x:event.clientX,y:event.clientY,startX:event.clientX,startY:event.clientY,startAt:performance.now() });
             if (canvas && canvas.setPointerCapture) canvas.setPointerCapture(event.pointerId);
-            if (pointers.size === 2) previousDistance = pointerDistance();
+            if (pointers.size >= 2) { multiPointerGesture = true; previousDistance = pointerDistance(); }
         }
         function onPointerMove(event) {
             if (!pointers.has(event.pointerId)) return;
@@ -371,7 +372,7 @@
         }
         function onPointerEnd(event) {
             var point=pointers.get(event.pointerId);
-            if(point&&selectedLab===4&&pointers.size===1&&event.type==='pointerup'){
+            if(point&&selectedLab===4&&pointers.size===1&&!multiPointerGesture&&event.type==='pointerup'){
                 var dx=event.clientX-point.startX,dy=event.clientY-point.startY;
                 if(Math.abs(dy)>38){
                     if(pendingPlayerTapTimer){window.clearTimeout(pendingPlayerTapTimer);pendingPlayerTapTimer=0;}
@@ -392,6 +393,7 @@
             }
             pointers.delete(event.pointerId);
             previousDistance=pointers.size===2?pointerDistance():0;
+            if(pointers.size===0)multiPointerGesture=false;
         }
         if (canvas) {
             canvas.addEventListener('pointerdown', onPointerDown);
