@@ -13,11 +13,15 @@ struct BiomeSite {
 
 BiomeType biomeFromHash(std::uint32_t hash) {
     const std::uint32_t roll = hash % 100u;
-    if (roll < 38u) return BiomeType::PLAINS;
-    if (roll < 66u) return BiomeType::FOREST;
-    if (roll < 80u) return BiomeType::DESERT;
-    if (roll < 90u) return BiomeType::SNOWY;
-    return BiomeType::STONY;
+    if (roll < 30u) return BiomeType::PLAINS;
+    if (roll < 54u) return BiomeType::FOREST;
+    if (roll < 65u) return BiomeType::DESERT;
+    if (roll < 73u) return BiomeType::SNOWY;
+    if (roll < 80u) return BiomeType::STONY;
+    if (roll < 86u) return BiomeType::JUNGLE;
+    if (roll < 92u) return BiomeType::TAIGA;
+    if (roll < 97u) return BiomeType::SAVANNA;
+    return BiomeType::SWAMP;
 }
 
 std::int32_t clampWorldCoordinate(std::int64_t value) {
@@ -186,18 +190,30 @@ void ChunkGenerator::generate(ChunkData& chunk) const {
                         case BiomeType::STONY:
                             type = BlockType::GRAVEL;
                             break;
-                        case BiomeType::FOREST: {
+                        case BiomeType::FOREST:
+                        case BiomeType::JUNGLE:
+                        case BiomeType::SWAMP: {
                             const std::uint32_t surfaceHash =
                                 worldHash(worldSeed ^ 0x85ebca6bu, worldX, surfaceY, worldZ);
                             type = (surfaceHash % 100u) < 12u
                                 ? BlockType::MOSS_BLOCK : BlockType::GRASS;
                             break;
                         }
+                        case BiomeType::TAIGA:
+                            type = BlockType::SNOW;
+                            break;
+                        case BiomeType::SAVANNA:
+                            type = (worldHash(worldSeed ^ 0x51ed270bu, worldX, surfaceY, worldZ) % 100u) < 35u
+                                ? BlockType::GRAVEL : BlockType::GRASS;
+                            break;
                         case BiomeType::PLAINS:
                         default:
                             type = BlockType::GRASS;
                             break;
                     }
+                } else if (worldY > surfaceY && worldY <= 8) {
+                    // Low natural basins fill to a stable sea level, forming ponds and lakes.
+                    type = BlockType::WATER;
                 } else if (worldY < surfaceY) {
                     const std::int64_t depth =
                         static_cast<std::int64_t>(surfaceY) - worldY;
@@ -245,15 +261,21 @@ void ChunkGenerator::generate(ChunkData& chunk) const {
             const bool spawnGrove = (gridX == 0 && gridZ == 2);
             const std::uint32_t densityRoll = (hash >> 6u) % 100u;
             const std::uint32_t treeChance = biome == BiomeType::FOREST ? 62u
+                : (biome == BiomeType::JUNGLE ? 76u
+                : (biome == BiomeType::TAIGA ? 48u
+                : (biome == BiomeType::SWAMP ? 42u
+                : (biome == BiomeType::SAVANNA ? 28u
                 : (biome == BiomeType::PLAINS ? 12u
-                : (biome == BiomeType::SNOWY ? 9u : 0u));
+                : (biome == BiomeType::SNOWY ? 9u : 0u))))));
             if (!spawnGrove && densityRoll >= treeChance) continue;
-            const bool birch = spawnGrove ||
-                (biome == BiomeType::SNOWY) || ((hash >> 22u) % 3u) == 0u;
+            const bool birch = spawnGrove || biome == BiomeType::SNOWY ||
+                biome == BiomeType::TAIGA || ((hash >> 22u) % 3u) == 0u;
             const BlockType logType = birch ? BlockType::BIRCH_LOG : BlockType::OAK_LOG;
             const BlockType leavesType = birch ? BlockType::BIRCH_LEAVES : BlockType::OAK_LEAVES;
-            const int trunkHeight = (birch ? 4 : 3) +
-                static_cast<int>((hash >> 14u) % 3u);
+            const int trunkHeight = biome == BiomeType::JUNGLE
+                ? 7 + static_cast<int>((hash >> 14u) % 4u)
+                : (biome == BiomeType::TAIGA ? 5 + static_cast<int>((hash >> 14u) % 3u)
+                : ((birch ? 4 : 3) + static_cast<int>((hash >> 14u) % 3u)));
             const std::int64_t crownY = static_cast<std::int64_t>(surface) + trunkHeight;
 
             for (int y = 1; y <= trunkHeight; ++y) {
@@ -263,9 +285,13 @@ void ChunkGenerator::generate(ChunkData& chunk) const {
 
             // Birch crowns are slightly narrower; both shapes remain block-based.
             for (int dy = -1; dy <= 2; ++dy) {
-                const int radius = birch
-                    ? (dy == 2 ? 0 : (dy == 1 ? 1 : 1))
-                    : (dy == 2 ? 0 : (dy == 1 ? 1 : 2));
+                const int radius = biome == BiomeType::JUNGLE
+                    ? (dy == 2 ? 1 : 2)
+                    : (biome == BiomeType::TAIGA
+                        ? (dy == 2 ? 0 : (dy == 1 ? 1 : 2))
+                        : (biome == BiomeType::SAVANNA || biome == BiomeType::SWAMP
+                            ? (dy == 2 ? 1 : 2)
+                            : (birch ? (dy == 2 ? 0 : 1) : (dy == 2 ? 0 : (dy == 1 ? 1 : 2)))));
                 for (int dz = -radius; dz <= radius; ++dz) {
                     for (int dx = -radius; dx <= radius; ++dx) {
                         if (dx * dx + dz * dz > radius * radius + 1) continue;

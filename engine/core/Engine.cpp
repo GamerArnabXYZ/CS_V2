@@ -109,7 +109,15 @@ std::size_t Engine::loadedBlockTextureCount() const {
 bool Engine::loadBlockTexture(BlockTextureId id, const unsigned char* bytes,
                               std::size_t byteCount, char* error,
                               std::size_t errorCapacity) {
-    if (!blockTextures.load(id, bytes, byteCount, error, errorCapacity)) return false;
+    const bool flowingWater = id == BlockTextureId::WATER_FLOW ||
+        id == BlockTextureId::WATER_FLOW_GREY;
+    const bool waterTexture = flowingWater || id == BlockTextureId::WATER_STILL ||
+        id == BlockTextureId::WATER_STILL_GREY;
+    const bool loaded = waterTexture
+        ? blockTextures.loadFrameStrip(id, bytes, byteCount,
+              flowingWater ? 32u : 16u, flowingWater ? 32u : 16u, error, errorCapacity)
+        : blockTextures.load(id, bytes, byteCount, error, errorCapacity);
+    if (!loaded) return false;
     // The original 14 supplied textures are the required bootstrap set.
     // Optional biome/ore/rail textures can arrive later and rebuild the atlas.
     if (loadedBlockTextureCount() < 14u || voxelDebugRenderer.hasTextureAtlas()) return true;
@@ -131,7 +139,29 @@ bool Engine::rebuildVoxelTextureAtlas() {
     const unsigned int atlasHeight = atlasRows * 16u;
     std::vector<unsigned char> atlas(static_cast<std::size_t>(atlasWidth) * atlasHeight * 4u, 0u);
     for (unsigned int value = 1; value < static_cast<unsigned int>(BlockTextureId::COUNT); ++value) {
-        const DecodedImageRGBA* image = blockTextures.get(static_cast<BlockTextureId>(value));
+        const BlockTextureId textureId = static_cast<BlockTextureId>(value);
+        const DecodedImageRGBA* image = blockTextures.get(textureId);
+        DecodedImageRGBA firstFrame;
+        if (!image) {
+            const DecodedImageRGBA* frame = blockTextures.getFrame(textureId, 0u);
+            if (frame && frame->width > 0u && frame->height > 0u &&
+                frame->pixels.size() == static_cast<std::size_t>(frame->width) * frame->height * 4u) {
+                firstFrame.width = 16u;
+                firstFrame.height = 16u;
+                firstFrame.pixels.resize(16u * 16u * 4u);
+                for (unsigned int y = 0; y < 16u; ++y) {
+                    for (unsigned int x = 0; x < 16u; ++x) {
+                        const unsigned int sx = x * frame->width / 16u;
+                        const unsigned int sy = y * frame->height / 16u;
+                        const std::size_t source = (static_cast<std::size_t>(sy) * frame->width + sx) * 4u;
+                        const std::size_t target = (static_cast<std::size_t>(y) * 16u + x) * 4u;
+                        for (unsigned int channel = 0; channel < 4u; ++channel)
+                            firstFrame.pixels[target + channel] = frame->pixels[source + channel];
+                    }
+                }
+                image = &firstFrame;
+            }
+        }
         // Missing optional materials reuse stone until their local PNG is imported.
         if (!image) image = blockTextures.get(BlockTextureId::STONE);
         if (!image || image->width != 16 || image->height != 16 ||
