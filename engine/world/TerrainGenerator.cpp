@@ -113,12 +113,15 @@ std::int32_t TerrainGenerator::heightAt(std::int32_t worldX,
         warpedX, warpedZ, safeScale(scale, 16), 0x165667b1u);
     const std::uint32_t distanceFromMid = continent > 32768u
         ? continent - 32768u : 32768u - continent;
-    const std::uint32_t reliefQ16 = 29491u +
+    const std::uint32_t reliefQ16 = 45875u +
         static_cast<std::uint32_t>((static_cast<std::uint64_t>(distanceFromMid) * 36045u) /
                                    32768u);
     const std::int64_t signedNoise = static_cast<std::int64_t>(combined) * 2 - 65535;
-    const std::int64_t signedOffset =
+    std::int64_t signedOffset =
         (signedNoise * heightAmplitude * reliefQ16) /
         (65535ll * 65536ll);
+    if (signedOffset > heightAmplitude) signedOffset = heightAmplitude;
+    if (signedOffset < -static_cast<std::int64_t>(heightAmplitude))
+        signedOffset = -static_cast<std::int64_t>(heightAmplitude);
     return clampToInt32(static_cast<std::int64_t>(base) + signedOffset);
 }
