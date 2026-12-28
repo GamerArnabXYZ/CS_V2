@@ -307,9 +307,14 @@ int main() {
                    (biome == BiomeType::SNOWY && surfaceBlock == static_cast<BlockId>(BlockType::SNOW)) ||
                    (biome == BiomeType::STONY && surfaceBlock == static_cast<BlockId>(BlockType::GRAVEL)) ||
                    (biome == BiomeType::PLAINS && surfaceBlock == static_cast<BlockId>(BlockType::GRASS)) ||
-                   (biome == BiomeType::FOREST &&
+                   ((biome == BiomeType::FOREST || biome == BiomeType::JUNGLE ||
+                     biome == BiomeType::SWAMP) &&
                        (surfaceBlock == static_cast<BlockId>(BlockType::GRASS) ||
-                        surfaceBlock == static_cast<BlockId>(BlockType::MOSS_BLOCK))));
+                        surfaceBlock == static_cast<BlockId>(BlockType::MOSS_BLOCK))) ||
+                   (biome == BiomeType::TAIGA && surfaceBlock == static_cast<BlockId>(BlockType::SNOW)) ||
+                   (biome == BiomeType::SAVANNA &&
+                       (surfaceBlock == static_cast<BlockId>(BlockType::GRASS) ||
+                        surfaceBlock == static_cast<BlockId>(BlockType::GRAVEL))));
         }
     }
 
