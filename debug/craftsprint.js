@@ -762,20 +762,20 @@ function createWasm() {
   });
   return {};
 }
-var tempDouble, tempI64, ASM_CONSTS = {80792:function() {
+var tempDouble, tempI64, ASM_CONSTS = {125768:function() {
   return document.hidden ? 1 : 0;
-}, 80828:function() {
+}, 125804:function() {
   return Math.max(1, window.innerWidth | 0);
-}, 80875:function() {
+}, 125851:function() {
   return Math.max(1, window.innerHeight | 0);
-}, 80923:function() {
+}, 125899:function() {
   return Math.min(Math.max(window.devicePixelRatio || 1, 1), 1.5);
-}, 80996:function(a, b) {
+}, 125972:function(a, b) {
   var c = document.getElementById("canvas");
   c && (c.style.position = "fixed", c.style.top = "0", c.style.left = "0", c.style.display = "block", c.style.width = a + "px", c.style.height = b + "px");
-}, 81208:function() {
+}, 126184:function() {
   return document.hidden ? 1 : 0;
-}, 81244:function(a, b, c, d, e) {
+}, 126220:function(a, b, c, d, e) {
   "function" === typeof updateUI && updateUI(a, b, c, d, e);
 }};
 function ExitStatus(a) {
@@ -3798,8 +3798,8 @@ Module.createContext = Browser.createContext;
 for (var preloadedImages = {}, preloadedAudios = {}, GLctx, miniTempWebGLFloatBuffersStorage = new Float32Array(288), i = 0; 288 > i; ++i) {
   miniTempWebGLFloatBuffers[i] = miniTempWebGLFloatBuffersStorage.subarray(0, i + 1);
 }
-var wasmImports = {P:___syscall_fcntl64, Z:___syscall_ioctl, _:___syscall_openat, ba:__emscripten_fs_load_embedded_files, b:_abort, A:_emscripten_asm_const_double, d:_emscripten_asm_const_int, $:_emscripten_date_now, r:_emscripten_get_now, aa:_emscripten_memcpy_js, w:_emscripten_pause_main_loop, X:_emscripten_resize_heap, Q:_emscripten_resume_main_loop, z:_emscripten_set_canvas_element_size, ca:_emscripten_set_main_loop, ea:_emscripten_set_webglcontextlost_callback_on_thread, da:_emscripten_set_webglcontextrestored_callback_on_thread, 
-fa:_emscripten_webgl_create_context, ga:_emscripten_webgl_init_context_attributes, y:_emscripten_webgl_make_context_current, N:_fd_close, Y:_fd_read, W:_fd_seek, O:_fd_write, t:_glActiveTexture, p:_glAttachShader, f:_glBindBuffer, o:_glBindTexture, m:_glBufferData, ha:_glClear, ia:_glClearColor, J:_glCompileShader, G:_glCreateProgram, L:_glCreateShader, a:_glDeleteBuffers, l:_glDeleteProgram, c:_glDeleteShader, q:_glDeleteTextures, V:_glDepthFunc, S:_glDisable, E:_glDrawElements, M:_glEnable, h:_glEnableVertexAttribArray, 
+var wasmImports = {P:___syscall_fcntl64, Z:___syscall_ioctl, _:___syscall_openat, ba:__emscripten_fs_load_embedded_files, a:_abort, A:_emscripten_asm_const_double, d:_emscripten_asm_const_int, $:_emscripten_date_now, r:_emscripten_get_now, aa:_emscripten_memcpy_js, w:_emscripten_pause_main_loop, X:_emscripten_resize_heap, Q:_emscripten_resume_main_loop, z:_emscripten_set_canvas_element_size, ca:_emscripten_set_main_loop, ea:_emscripten_set_webglcontextlost_callback_on_thread, da:_emscripten_set_webglcontextrestored_callback_on_thread, 
+fa:_emscripten_webgl_create_context, ga:_emscripten_webgl_init_context_attributes, y:_emscripten_webgl_make_context_current, N:_fd_close, Y:_fd_read, W:_fd_seek, O:_fd_write, t:_glActiveTexture, p:_glAttachShader, f:_glBindBuffer, o:_glBindTexture, m:_glBufferData, ha:_glClear, ia:_glClearColor, J:_glCompileShader, G:_glCreateProgram, L:_glCreateShader, b:_glDeleteBuffers, l:_glDeleteProgram, c:_glDeleteShader, q:_glDeleteTextures, V:_glDepthFunc, S:_glDisable, E:_glDrawElements, M:_glEnable, h:_glEnableVertexAttribArray, 
 n:_glGenBuffers, D:_glGenTextures, g:_glGetAttribLocation, j:_glGetError, R:_glGetIntegerv, v:_glGetProgramInfoLog, x:_glGetProgramiv, H:_glGetShaderInfoLog, I:_glGetShaderiv, k:_glGetUniformLocation, B:_glLinkProgram, s:_glPixelStorei, K:_glShaderSource, C:_glTexImage2D, e:_glTexParameteri, T:_glUniform1f, U:_glUniform1i, u:_glUniformMatrix4fv, F:_glUseProgram, i:_glVertexAttribPointer, ja:_glViewport}, wasmExports = createWasm(), ___wasm_call_ctors = function() {
   return (___wasm_call_ctors = wasmExports.la)();
 }, _malloc = Module._malloc = function(a) {
@@ -3852,29 +3852,37 @@ n:_glGenBuffers, D:_glGenTextures, g:_glGetAttribLocation, j:_glGetError, R:_glG
   return (_debug_world_player_vertical = Module._debug_world_player_vertical = wasmExports.Ka)(a);
 }, _debug_world_player_jump = Module._debug_world_player_jump = function() {
   return (_debug_world_player_jump = Module._debug_world_player_jump = wasmExports.La)();
+}, _debug_player_mode = Module._debug_player_mode = function(a) {
+  return (_debug_player_mode = Module._debug_player_mode = wasmExports.Ma)(a);
+}, _debug_player_sneak = Module._debug_player_sneak = function(a) {
+  return (_debug_player_sneak = Module._debug_player_sneak = wasmExports.Na)(a);
+}, _debug_player_slide = Module._debug_player_slide = function(a) {
+  return (_debug_player_slide = Module._debug_player_slide = wasmExports.Oa)(a);
+}, _debug_player_jump = Module._debug_player_jump = function() {
+  return (_debug_player_jump = Module._debug_player_jump = wasmExports.Pa)();
 }, _debug_get_fps = Module._debug_get_fps = function() {
-  return (_debug_get_fps = Module._debug_get_fps = wasmExports.Ma)();
+  return (_debug_get_fps = Module._debug_get_fps = wasmExports.Qa)();
 }, _debug_get_frame_time_ms = Module._debug_get_frame_time_ms = function() {
-  return (_debug_get_frame_time_ms = Module._debug_get_frame_time_ms = wasmExports.Na)();
+  return (_debug_get_frame_time_ms = Module._debug_get_frame_time_ms = wasmExports.Ra)();
 }, _debug_get_active_chunks = Module._debug_get_active_chunks = function() {
-  return (_debug_get_active_chunks = Module._debug_get_active_chunks = wasmExports.Oa)();
+  return (_debug_get_active_chunks = Module._debug_get_active_chunks = wasmExports.Sa)();
 }, _debug_get_visible_faces = Module._debug_get_visible_faces = function() {
-  return (_debug_get_visible_faces = Module._debug_get_visible_faces = wasmExports.Pa)();
+  return (_debug_get_visible_faces = Module._debug_get_visible_faces = wasmExports.Ta)();
 }, _debug_get_draw_calls = Module._debug_get_draw_calls = function() {
-  return (_debug_get_draw_calls = Module._debug_get_draw_calls = wasmExports.Qa)();
+  return (_debug_get_draw_calls = Module._debug_get_draw_calls = wasmExports.Ua)();
 }, _debug_get_memory_kb = Module._debug_get_memory_kb = function() {
-  return (_debug_get_memory_kb = Module._debug_get_memory_kb = wasmExports.Ra)();
+  return (_debug_get_memory_kb = Module._debug_get_memory_kb = wasmExports.Va)();
 }, _handle_swipe = Module._handle_swipe = function(a, b) {
-  return (_handle_swipe = Module._handle_swipe = wasmExports.Sa)(a, b);
+  return (_handle_swipe = Module._handle_swipe = wasmExports.Wa)(a, b);
 }, ___errno_location = function() {
-  return (___errno_location = wasmExports.Ta)();
+  return (___errno_location = wasmExports.Xa)();
 }, stackSave = function() {
-  return (stackSave = wasmExports.Ua)();
+  return (stackSave = wasmExports.Ya)();
 }, stackRestore = function(a) {
-  return (stackRestore = wasmExports.Va)(a);
+  return (stackRestore = wasmExports.Za)(a);
 }, stackAlloc = function(a) {
-  return (stackAlloc = wasmExports.Wa)(a);
-}, ___emscripten_embedded_file_data = Module.___emscripten_embedded_file_data = 76628;
+  return (stackAlloc = wasmExports._a)(a);
+}, ___emscripten_embedded_file_data = Module.___emscripten_embedded_file_data = 121568;
 Module.addRunDependency = addRunDependency;
 Module.removeRunDependency = removeRunDependency;
 Module.FS_createPath = FS.createPath;
