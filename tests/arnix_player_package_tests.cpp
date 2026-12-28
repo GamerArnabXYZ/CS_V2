@@ -1,6 +1,6 @@
 #include "engine/assets/GltfAsset.hpp"
 #include "engine/assets/GltfAnimation.hpp"
-#include "engine/assets/GltfNodeHierarchy.hpp"
+#include "engine/assets/GltfNodeHierarchy.hpp"\n#include "engine/assets/GltfAnimationPlayer.hpp"
 
 #include <fstream>
 #include <iostream>
@@ -78,6 +78,6 @@ int main() {
             found = found || animations.clips[c].name == required[r];
         namesPresent = namesPresent && found;
     }
-    check(namesPresent, "All ten expected action names are represented in the GLB");
+    check(namesPresent, "All ten expected action names are represented in the GLB");\n    GltfAnimationPlayer player;\n    const bool controllerBound = animationsLoaded && hierarchyLoaded &&\n        player.bind(&hierarchy, &animations, error, sizeof(error));\n    if (!controllerBound) std::cerr << "[INFO] controller: " << error << "\\n";\n    check(controllerBound, "The controller accepts every animation channel in the real Arnix GLB");\n    check(controllerBound && player.play("player.run.1", true, error, sizeof(error)),\n          "The real GLB run clip can be selected for looping playback");\n    player.update(0.1f);\n    std::vector<GltfNodePose> sampled;\n    check(controllerBound && player.sample(&sampled, error, sizeof(error)) &&\n          sampled.size() == hierarchy.nodes.size(),\n          "The real GLB produces one evaluated pose per hierarchy node");
     return failures == 0 ? 0 : 1;
 }
