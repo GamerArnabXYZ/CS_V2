@@ -53,6 +53,10 @@ public:
     void setWorldDebugSprint(bool enabled);
     void setWorldDebugVerticalInput(float axis);
     void jumpWorldDebugPlayer();
+    void setDebugPlayerMode(std::uint8_t mode);
+    void setDebugPlayerSneak(bool enabled);
+    void setDebugPlayerSlide(bool enabled);
+    void jumpDebugPlayer();
     bool isVoxelDebugSceneReady() const { return voxelDebugSceneReady; }
     bool loadBlockTexture(BlockTextureId id, const unsigned char* bytes, std::size_t byteCount, char* error, std::size_t errorCapacity);
     std::size_t loadedBlockTextureCount() const;
@@ -98,6 +102,13 @@ private:
     float worldDebugCameraYaw = 0.0f;
     float worldDebugCameraPitch = 0.0f;
     float worldDebugCameraZoom = 1.0f;
+    float playerDebugCameraYaw = 0.30f;
+    float playerDebugCameraPitch = 0.16f;
+    float playerDebugCameraZoom = 1.0f;
+    std::uint8_t debugPlayerMode = 0;
+    std::uint8_t debugPlayerAction = 0;
+    bool debugPlayerSlideHeld = false;
+    bool debugPlayerSneakEnabled = false;
     float worldDebugPlayerX = 8.0f;
     float worldDebugPlayerY = 16.0f;
     float worldDebugPlayerZ = 8.0f;
@@ -175,6 +186,7 @@ private:
     bool meshWorldDebugChunk(const ChunkCoord& coord);
     void refreshWorldDebugStats();
     void renderWorldDebugScene();
+    void renderPlayerDebugScene();
     bool rebuildVoxelTextureAtlas();
 #endif
 };
