@@ -128,3 +128,12 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(craftsprint_arnix_player_package_tests PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 add_test(NAME craftsprint_arnix_player_package_tests COMMAND craftsprint_arnix_player_package_tests)
+
+add_executable(craftsprint_animation_player_tests
+    gltf_animation_player_tests.cpp
+    ../engine/assets/GltfAnimationPlayer.cpp)
+target_include_directories(craftsprint_animation_player_tests PRIVATE ${PROJECT_SOURCE_DIR})
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(craftsprint_animation_player_tests PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_test(NAME craftsprint_animation_player_tests COMMAND craftsprint_animation_player_tests)
