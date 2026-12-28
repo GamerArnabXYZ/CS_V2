@@ -139,8 +139,10 @@ std::int32_t TerrainGenerator::heightAt(std::int32_t worldX,
         warpedX, warpedZ, safeScale(scale, 9), 0x3c6ef372u);
     const std::uint32_t ridgeDistance = ridgeNoise > 32768u
         ? ridgeNoise - 32768u : 32768u - ridgeNoise;
-    const std::uint32_t ridgeStrength = 65535u -
-        static_cast<std::uint32_t>((static_cast<std::uint64_t>(ridgeDistance) * 2u));
+    const std::uint32_t ridgeStrength = ridgeDistance >= 32767u
+        ? 0u
+        : 65535u - static_cast<std::uint32_t>(
+            static_cast<std::uint64_t>(ridgeDistance) * 2u);
     const std::int64_t mountainLift =
         (static_cast<std::int64_t>(ridgeStrength) * heightAmplitude * mountainMask * 36000ll) /
         (65535ll * 65535ll * 65535ll);
