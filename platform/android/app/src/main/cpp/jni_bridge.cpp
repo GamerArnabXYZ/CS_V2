@@ -534,7 +534,7 @@ EMSCRIPTEN_KEEPALIVE void start_game() {
     load_embedded_block_textures();
 #endif
     // The GLB is embedded by Emscripten so the web build needs no extra network request.
-    FILE* modelFile = std::fopen("/assets/player/steve.glb", "rb");
+    FILE* modelFile = std::fopen("/assets/player/arnix/model.glb", "rb");
     if (modelFile) {
         std::fseek(modelFile, 0, SEEK_END);
         long modelSize = std::ftell(modelFile);
