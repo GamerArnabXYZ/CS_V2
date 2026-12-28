@@ -43,11 +43,6 @@ struct GltfPrimitiveRange {
     std::size_t materialIndex;
 };
 
-struct GltfNodeMeshData {
-    std::size_t nodeIndex;
-    GltfStaticMeshData mesh;
-};
-
 struct GltfEmbeddedImageData {
     std::string mimeType;
     std::vector<unsigned char> bytes;
@@ -61,6 +56,11 @@ struct GltfStaticMeshData {
     std::vector<GltfPrimitiveRange> primitives;
 
     void clear();
+};
+
+struct GltfNodeMeshData {
+    std::size_t nodeIndex;
+    GltfStaticMeshData mesh;
 };
 
 bool loadGlbEmbeddedImage(const void* bytes, std::size_t byteCount,

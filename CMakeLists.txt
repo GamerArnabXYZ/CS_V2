@@ -28,7 +28,7 @@ if(EMSCRIPTEN)
         "-sEXPORTED_FUNCTIONS=['_start_game','_handle_swipe','_stop_game','_restart_game','_debug_build_enabled','_debug_version_tap','_debug_set_enabled','_debug_is_enabled','_debug_select_lab','_debug_get_selected_lab','_debug_get_lab_status','_debug_get_fps','_debug_get_frame_time_ms','_debug_get_active_chunks','_debug_get_visible_faces','_debug_get_draw_calls','_debug_get_memory_kb','_debug_camera_adjust','_debug_camera_move','_debug_world_player_move','_debug_world_player_modes','_debug_world_player_vertical','_debug_world_player_jump','_debug_player_mode','_debug_player_sneak','_debug_player_slide','_debug_player_jump','_malloc','_free']"
         "-sEXPORTED_RUNTIME_METHODS=['ccall','cwrap']"
         "-sNO_EXIT_RUNTIME=1" "-sDISABLE_EXCEPTION_CATCHING=1"
-        "-sFILESYSTEM=1" "--embed-file=${CMAKE_SOURCE_DIR}/assets/player/arnix/model.glb@/assets/player/arnix/model.glb"
+        "-sFILESYSTEM=1" "--embed-file=${CMAKE_SOURCE_DIR}/assets/player/arnix/model.glb@/assets/player/arnix/model.glb" "--embed-file=${CMAKE_SOURCE_DIR}/assets/player/arnix/arnix90.png@/assets/player/arnix/arnix90.png" "--embed-file=${CMAKE_SOURCE_DIR}/assets/player/arnix/gamerarnabxyz.png@/assets/player/arnix/gamerarnabxyz.png" "--embed-file=${CMAKE_SOURCE_DIR}/assets/player/arnix/fallback.png@/assets/player/arnix/fallback.png"
         "--embed-file=${CMAKE_SOURCE_DIR}/assets/blocks/textures@/assets/blocks/textures" "--no-entry" "-fno-exceptions" "-O3")
 elseif(ANDROID)
     add_library(craftsprint SHARED ${ENGINE_SOURCES}

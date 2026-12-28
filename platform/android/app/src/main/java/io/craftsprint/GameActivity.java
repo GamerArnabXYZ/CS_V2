@@ -2,6 +2,8 @@ package io.craftsprint;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -64,6 +66,10 @@ public class GameActivity extends Activity {
     private native void setWorldDebugModes(boolean fly, boolean sneak, boolean sprint);
     private native void setWorldDebugVerticalInput(float axis);
     private native void jumpWorldDebugPlayer();
+    private native void setDebugPlayerMode(int mode);
+    private native void setDebugPlayerSneak(boolean enabled);
+    private native void setDebugPlayerSlide(boolean enabled);
+    private native void jumpDebugPlayer();
     private native boolean isVoxelDebugSceneReady();
     private native int     getDebugLabStatus(int lab);
     private native float   getDebugFps();
@@ -83,6 +89,11 @@ public class GameActivity extends Activity {
     private TextView      debugInfoTv, debugSelectionTv, debugHintTv, debugCompactTv;
     private DebugJoystick debugJoystick;
     private LinearLayout worldDebugControls;
+    private LinearLayout playerDebugControls;
+    private boolean playerDebugSneakEnabled = false;
+    private long lastPlayerTapMs = 0L;
+    private final Handler playerGestureHandler = new Handler();
+    private Runnable pendingPlayerTap;
     private boolean worldDebugFlyEnabled = false;
     private boolean worldDebugSneakEnabled = false;
     private boolean worldDebugSprintEnabled = false;
@@ -337,14 +348,18 @@ public class GameActivity extends Activity {
                 if (lab != 1) setWorldDebugVerticalInput(0f);
                 if (worldDebugControls != null)
                     worldDebugControls.setVisibility(lab == 1 ? View.VISIBLE : View.GONE);
+                if (playerDebugControls != null)
+                    playerDebugControls.setVisibility(lab == 4 ? View.VISIBLE : View.GONE);
                 debugSelectedLabName = names[lab].replace(" Lab", "").toUpperCase(java.util.Locale.US);
                 labPicker.setText(names[lab].toUpperCase(java.util.Locale.US) + "  ▾");
-                debugSelectionTv.setText(states[lab] + (lab <= 1 ? " · scene active" : " · placeholder"));
+                debugSelectionTv.setText(states[lab] + (lab <= 1 || lab == 4 ? " · scene active" : " · placeholder"));
                 debugHintTv.setText(lab == 1
                     ? "WORLD LAB\nJoystick: Move · Drag: Look\nJump · Fly · Sneak · Sprint"
                     : lab == 0
                         ? "VOXEL LAB\nChunks: " + getDebugActiveChunks() + "\nFaces: " + getDebugVisibleFaces() + "\nMesh: " + getDebugMemoryKb() + " KB"
-                        : "WORLD\n" + names[lab].toUpperCase(java.util.Locale.US) + "\nNo visual test scene implemented yet.");
+                        : lab == 4
+                            ? "PLAYER LAB\nTap / Swipe Up: Jump\nSwipe Down: Slide · Double Tap: Sneak\nDrag: Orbit · PNG: Change Skin"
+                            : "WORLD\n" + names[lab].toUpperCase(java.util.Locale.US) + "\nNo visual test scene implemented yet.");
                 if (debugJoystick != null)
                     debugJoystick.setVisibility(lab <= 1 ? View.VISIBLE : View.GONE);
                 return true;
@@ -372,8 +387,62 @@ public class GameActivity extends Activity {
         Button zoomOut = makeDebugButton("− ZOOM", 9);
         cameraCard.addView(zoomIn, new LinearLayout.LayoutParams(dp(92), dp(34)));
         cameraCard.addView(zoomOut, new LinearLayout.LayoutParams(dp(92), dp(34)));
-        zoomIn.setOnClickListener(v -> { if (selectedDebugLab <= 1) adjustDebugCamera(0f, 0f, -0.12f); });
-        zoomOut.setOnClickListener(v -> { if (selectedDebugLab <= 1) adjustDebugCamera(0f, 0f, 0.12f); });
+        zoomIn.setOnClickListener(v -> { if (selectedDebugLab <= 1 || selectedDebugLab == 4) adjustDebugCamera(0f, 0f, -0.12f); });
+        zoomOut.setOnClickListener(v -> { if (selectedDebugLab <= 1 || selectedDebugLab == 4) adjustDebugCamera(0f, 0f, 0.12f); });
+
+
+        playerDebugControls = new LinearLayout(this);
+        playerDebugControls.setOrientation(LinearLayout.VERTICAL);
+        playerDebugControls.setPadding(dp(5), dp(5), dp(5), dp(5));
+        playerDebugControls.setBackground(debugCardBackground(205));
+        LinearLayout playerModes = new LinearLayout(this);
+        Button idlePlayer = makeDebugButton("IDLE", 8);
+        Button walkPlayer = makeDebugButton("WALK", 8);
+        Button runPlayer = makeDebugButton("RUN", 8);
+        playerModes.addView(idlePlayer, new LinearLayout.LayoutParams(0, dp(32), 1f));
+        playerModes.addView(walkPlayer, new LinearLayout.LayoutParams(0, dp(32), 1f));
+        playerModes.addView(runPlayer, new LinearLayout.LayoutParams(0, dp(32), 1f));
+        playerDebugControls.addView(playerModes);
+        LinearLayout playerActions = new LinearLayout(this);
+        Button sneakPlayer = makeDebugButton("SNEAK", 8);
+        Button jumpPlayer = makeDebugButton("JUMP", 8);
+        Button slidePlayer = makeDebugButton("SLIDE", 8);
+        playerActions.addView(sneakPlayer, new LinearLayout.LayoutParams(0, dp(32), 1f));
+        playerActions.addView(jumpPlayer, new LinearLayout.LayoutParams(0, dp(32), 1f));
+        playerActions.addView(slidePlayer, new LinearLayout.LayoutParams(0, dp(32), 1f));
+        playerDebugControls.addView(playerActions);
+        LinearLayout skinRow = new LinearLayout(this);
+        Button customSkin = makeDebugButton("CUSTOM PNG", 8);
+        Button skinArnix = makeDebugButton("ARNIX 90", 8);
+        Button skinGamer = makeDebugButton("GAMER", 8);
+        skinRow.addView(customSkin, new LinearLayout.LayoutParams(0, dp(32), 1.2f));
+        skinRow.addView(skinArnix, new LinearLayout.LayoutParams(0, dp(32), 1f));
+        skinRow.addView(skinGamer, new LinearLayout.LayoutParams(0, dp(32), 1f));
+        playerDebugControls.addView(skinRow);
+        playerDebugControls.setVisibility(View.GONE);
+        FrameLayout.LayoutParams playerControlsParams = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        playerControlsParams.setMargins(dp(8), 0, dp(8), dp(136));
+        debugPanel.addView(playerDebugControls, playerControlsParams);
+        idlePlayer.setOnClickListener(v -> { if (selectedDebugLab == 4) setDebugPlayerMode(0); });
+        walkPlayer.setOnClickListener(v -> { if (selectedDebugLab == 4) setDebugPlayerMode(1); });
+        runPlayer.setOnClickListener(v -> { if (selectedDebugLab == 4) setDebugPlayerMode(2); });
+        sneakPlayer.setOnClickListener(v -> {
+            if (selectedDebugLab != 4) return;
+            playerDebugSneakEnabled = !playerDebugSneakEnabled;
+            setDebugPlayerSneak(playerDebugSneakEnabled);
+            sneakPlayer.setText(playerDebugSneakEnabled ? "SNEAK: ON" : "SNEAK");
+        });
+        jumpPlayer.setOnClickListener(v -> { if (selectedDebugLab == 4) jumpDebugPlayer(); });
+        slidePlayer.setOnTouchListener((view, event) -> {
+            if (selectedDebugLab != 4) return false;
+            if (event.getAction() == MotionEvent.ACTION_DOWN) setDebugPlayerSlide(true);
+            else if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL)
+                setDebugPlayerSlide(false);
+            return true;
+        });
+        customSkin.setOnClickListener(v -> { if (selectedDebugLab == 4) openPlayerSkinPicker(); });
+        skinArnix.setOnClickListener(v -> { if (selectedDebugLab == 4) loadBundledPlayerSkin("arnix90.png"); });
+        skinGamer.setOnClickListener(v -> { if (selectedDebugLab == 4) loadBundledPlayerSkin("gamerarnabxyz.png"); });
 
         worldDebugControls = new LinearLayout(this);
         worldDebugControls.setOrientation(LinearLayout.VERTICAL);
@@ -447,6 +516,8 @@ public class GameActivity extends Activity {
             worldDebugSprintEnabled = false;
             setWorldDebugModes(false, false, false);
             setWorldDebugVerticalInput(0f);
+            if (pendingPlayerTap != null) { playerGestureHandler.removeCallbacks(pendingPlayerTap); pendingPlayerTap = null; }
+            setDebugPlayerSlide(false);
             setDebugLabEnabled(false);
             debugPanel.setVisibility(View.GONE);
             debugPanel.setOnTouchListener(null);
@@ -462,7 +533,7 @@ public class GameActivity extends Activity {
 
     private void installDebugPreviewTouchControls() {
         debugPanel.setOnTouchListener(new View.OnTouchListener() {
-            private float lastX, lastY, lastPinchDistance;
+            private float lastX, lastY, touchStartX, touchStartY, lastPinchDistance;
             private boolean multiTouch;
 
             private float pointerDistance(MotionEvent event) {
@@ -477,6 +548,8 @@ public class GameActivity extends Activity {
                 if (action == MotionEvent.ACTION_DOWN) {
                     lastX = event.getX();
                     lastY = event.getY();
+                    touchStartX = lastX;
+                    touchStartY = lastY;
                     multiTouch = false;
                     return true;
                 }
@@ -488,12 +561,12 @@ public class GameActivity extends Activity {
                 if (action == MotionEvent.ACTION_MOVE) {
                     if (event.getPointerCount() >= 2) {
                         float distance = pointerDistance(event);
-                        if (lastPinchDistance > 0f && distance > 0f && selectedDebugLab <= 1) {
+                        if (lastPinchDistance > 0f && distance > 0f && (selectedDebugLab <= 1 || selectedDebugLab == 4)) {
                             float delta = ((lastPinchDistance - distance) / densityScale()) * 0.002f;
                             adjustDebugCamera(0f, 0f, delta);
                         }
                         lastPinchDistance = distance;
-                    } else if (!multiTouch && selectedDebugLab <= 1) {
+                    } else if (!multiTouch && (selectedDebugLab <= 1 || selectedDebugLab == 4)) {
                         float dx = (event.getX() - lastX) / densityScale();
                         float dy = (event.getY() - lastY) / densityScale();
                         adjustDebugCamera(dx * 0.008f, -dy * 0.006f, 0f);
@@ -508,6 +581,27 @@ public class GameActivity extends Activity {
                     return true;
                 }
                 if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    if (selectedDebugLab == 4 && action == MotionEvent.ACTION_UP && !multiTouch) {
+                        float dx = (event.getX() - touchStartX) / densityScale();
+                        float dy = (event.getY() - touchStartY) / densityScale();
+                        if (Math.abs(dy) > 42f) {
+                            if (pendingPlayerTap != null) { playerGestureHandler.removeCallbacks(pendingPlayerTap); pendingPlayerTap = null; }
+                            if (dy < 0f) jumpDebugPlayer();
+                            else { setDebugPlayerSlide(true); playerGestureHandler.postDelayed(() -> setDebugPlayerSlide(false), 650L); }
+                        } else if (Math.abs(dx) < 24f) {
+                            long now = android.os.SystemClock.uptimeMillis();
+                            if (pendingPlayerTap != null && now - lastPlayerTapMs < 320L) {
+                                playerGestureHandler.removeCallbacks(pendingPlayerTap);
+                                pendingPlayerTap = null;
+                                playerDebugSneakEnabled = !playerDebugSneakEnabled;
+                                setDebugPlayerSneak(playerDebugSneakEnabled);
+                            } else {
+                                lastPlayerTapMs = now;
+                                pendingPlayerTap = () -> { pendingPlayerTap = null; jumpDebugPlayer(); };
+                                playerGestureHandler.postDelayed(pendingPlayerTap, 320L);
+                            }
+                        }
+                    }
                     lastPinchDistance = 0f;
                     multiTouch = false;
                     return true;
@@ -679,17 +773,51 @@ public class GameActivity extends Activity {
     }
 
     // Load the bundled GLB on the GL thread after the context is ready.
+
+    private static final int REQUEST_PLAYER_SKIN = 7301;
+    private void openPlayerSkinPicker() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("image/png");
+        startActivityForResult(intent, REQUEST_PLAYER_SKIN);
+    }
+    private void loadBundledPlayerSkin(String fileName) {
+        try (InputStream input = getAssets().open("player/arnix/" + fileName);
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[4096]; int count;
+            while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+            applyPlayerSkinTexture(output.toByteArray());
+        } catch (Exception error) {
+            android.util.Log.w("CraftSprint", "Unable to load bundled player skin " + fileName, error);
+        }
+    }
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_PLAYER_SKIN || resultCode != RESULT_OK || data == null) return;
+        Uri uri = data.getData();
+        if (uri == null) return;
+        try (InputStream input = getContentResolver().openInputStream(uri);
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            if (input == null) return;
+            byte[] buffer = new byte[4096]; int count;
+            while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+            applyPlayerSkinTexture(output.toByteArray());
+        } catch (Exception error) {
+            android.util.Log.w("CraftSprint", "Unable to read custom player skin", error);
+        }
+    }
+
     private void loadBundledPlayerModel() {
-        try (InputStream input = getAssets().open("player/steve.glb");
+        try (InputStream input = getAssets().open("player/arnix/model.glb");
              ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             byte[] buffer = new byte[8192];
             int count;
             while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
             if (!loadPlayerModel(output.toByteArray())) {
-                android.util.Log.w("CraftSprint", "Bundled Steve model was rejected; cube fallback remains active.");
+                android.util.Log.w("CraftSprint", "Bundled Arnix model was rejected; cube fallback remains active.");
             }
         } catch (Exception error) {
-            android.util.Log.w("CraftSprint", "Unable to read bundled Steve model; cube fallback remains active.", error);
+            android.util.Log.w("CraftSprint", "Unable to read bundled Arnix model; cube fallback remains active.", error);
         }
     }
 

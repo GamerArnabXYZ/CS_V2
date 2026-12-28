@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdio>
 #include <functional>
+#include <utility>
 namespace {
 const std::size_t INVALID_NODE=static_cast<std::size_t>(-1);
 void setError(char* p,std::size_t n,const char* s){if(p&&n)std::snprintf(p,n,"%s",s?s:"Player model error");}
@@ -22,7 +23,7 @@ void transformPoint(const Mat4&m,const float*in,float*out){
 }
 PlayerModelRuntime::PlayerModelRuntime():hasModel(false),gpuContextReady(false),alphaMasked(true),alphaCutoff(.5f){}
 bool PlayerModelRuntime::load(const void*bytes,std::size_t byteCount,char*error,std::size_t errorCapacity){
- setError(error,errorCapacity,"");GltfAssetSummary summary;
+ setError(error,errorCapacity,"");hasModel=false;parts.clear();GltfAssetSummary summary;
  if(!inspectGlb(bytes,byteCount,&summary,error,errorCapacity))return false;
  if(summary.imageCount!=1||summary.hasExternalImages||summary.hasExternalBuffers||!summary.hasAlphaMask||
     summary.hasAlphaBlend||summary.hasAlphaOpaque||summary.hasMultipleAlphaCutoffs||summary.skinCount!=0){
