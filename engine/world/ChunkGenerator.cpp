@@ -3,7 +3,7 @@
 #include <limits>
 
 namespace {
-const std::int32_t BIOME_REGION_SIZE = 96;
+const std::int32_t BIOME_REGION_SIZE = 256;
 
 struct BiomeSite {
     std::int32_t x;
@@ -110,28 +110,49 @@ BiomeType ChunkGenerator::biomeAt(std::int32_t worldX,
     const std::int32_t cellX = floorDivWorld(worldX, BIOME_REGION_SIZE);
     const std::int32_t cellZ = floorDivWorld(worldZ, BIOME_REGION_SIZE);
     std::uint64_t bestDistance = std::numeric_limits<std::uint64_t>::max();
+    std::uint64_t secondDistance = std::numeric_limits<std::uint64_t>::max();
     BiomeType selected = BiomeType::PLAINS;
+    BiomeType second = BiomeType::PLAINS;
 
-    // Jittered biome sites create natural, irregular boundaries instead of a
-    // visible square grid. All sites are derived from world coordinates.
+    // Larger jittered regions create broad biome belts. Keep the nearest two
+    // sites so their material families can blend across a finite boundary band.
     for (std::int32_t dz = -1; dz <= 1; ++dz) {
         for (std::int32_t dx = -1; dx <= 1; ++dx) {
             const std::int32_t gx = cellX + dx;
             const std::int32_t gz = cellZ + dz;
             const std::uint32_t hash = worldHash(worldSeed ^ 0x9e3779b9u, gx, 0, gz);
             const std::int64_t siteX = static_cast<std::int64_t>(gx) * BIOME_REGION_SIZE +
-                16 + static_cast<std::int64_t>((hash >> 8u) % 64u);
+                40 + static_cast<std::int64_t>((hash >> 8u) % 176u);
             const std::int64_t siteZ = static_cast<std::int64_t>(gz) * BIOME_REGION_SIZE +
-                16 + static_cast<std::int64_t>((hash >> 16u) % 64u);
+                40 + static_cast<std::int64_t>((hash >> 16u) % 176u);
             const std::int64_t deltaX = static_cast<std::int64_t>(worldX) - siteX;
             const std::int64_t deltaZ = static_cast<std::int64_t>(worldZ) - siteZ;
             const std::uint64_t distance = static_cast<std::uint64_t>(
                 deltaX * deltaX + deltaZ * deltaZ);
             if (distance < bestDistance) {
+                secondDistance = bestDistance;
+                second = selected;
                 bestDistance = distance;
                 selected = biomeFromHash(hash >> 1u);
+            } else if (distance < secondDistance) {
+                secondDistance = distance;
+                second = biomeFromHash(hash >> 1u);
             }
         }
+    }
+
+    // A 16-block transition band uses coherent 4x4 patches as a spatial dither.
+    // This avoids a hard Voronoi border without per-frame randomness or chunk seams.
+    const std::uint64_t distanceGap = secondDistance - bestDistance;
+    const std::uint64_t transitionBand =
+        static_cast<std::uint64_t>(BIOME_REGION_SIZE) * 12u;
+    if (selected != second && distanceGap < transitionBand) {
+        const std::uint32_t blendPercent = static_cast<std::uint32_t>(
+            ((transitionBand - distanceGap) * 100u) / transitionBand);
+        const std::uint32_t patchHash = worldHash(
+            worldSeed ^ 0x27d4eb2fu,
+            floorDivWorld(worldX, 4), 0, floorDivWorld(worldZ, 4));
+        if ((patchHash % 100u) < blendPercent) selected = second;
     }
     return selected;
 }

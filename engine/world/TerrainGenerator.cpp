@@ -108,18 +108,60 @@ std::int32_t TerrainGenerator::heightAt(std::int32_t worldX,
          static_cast<std::uint64_t>(middle) * 4u +
          static_cast<std::uint64_t>(fine) * 2u + detail) / 15u);
 
-    // Broad continental variation creates quieter plains and rougher uplands.
+    // Continentalness chooses broad landform families rather than making
+    // every location behave like the same random hill field.
     const std::uint32_t continent = noiseAt(
-        warpedX, warpedZ, safeScale(scale, 16), 0x165667b1u);
-    const std::uint32_t distanceFromMid = continent > 32768u
-        ? continent - 32768u : 32768u - continent;
-    const std::uint32_t reliefQ16 = 45875u +
-        static_cast<std::uint32_t>((static_cast<std::uint64_t>(distanceFromMid) * 36045u) /
-                                   32768u);
+        warpedX, warpedZ, safeScale(scale, 28), 0x165667b1u);
+    const std::int64_t continentDelta = static_cast<std::int64_t>(continent) - 32768;
+    const std::uint32_t distanceFromMid = static_cast<std::uint32_t>(
+        continentDelta < 0 ? -continentDelta : continentDelta);
+
+    // Wide, low-relief plains sit around the middle continental band.
+    const std::uint32_t plainMask = 65535u - smoothQ16(
+        static_cast<std::uint32_t>((static_cast<std::uint64_t>(distanceFromMid) * 65535u) /
+                                   32768u));
+    const std::uint32_t reliefQ16 = 19000u +
+        static_cast<std::uint32_t>((static_cast<std::uint64_t>(65535u - plainMask) * 47000u) /
+                                   65535u);
+
     const std::int64_t signedNoise = static_cast<std::int64_t>(combined) * 2 - 65535;
     std::int64_t signedOffset =
         (signedNoise * heightAmplitude * reliefQ16) /
         (65535ll * 65536ll);
+
+    // Mountain belts use long, warped ridgelines instead of isolated radial peaks.
+    const std::uint32_t mountainMask = smoothQ16(
+        continent <= 45500u ? 0u :
+        (continent >= 62500u ? 65535u :
+         static_cast<std::uint32_t>((static_cast<std::uint64_t>(continent - 45500u) * 65535u) /
+                                    17000u)));
+    const std::uint32_t ridgeNoise = noiseAt(
+        warpedX, warpedZ, safeScale(scale, 9), 0x3c6ef372u);
+    const std::uint32_t ridgeDistance = ridgeNoise > 32768u
+        ? ridgeNoise - 32768u : 32768u - ridgeNoise;
+    const std::uint32_t ridgeStrength = 65535u -
+        static_cast<std::uint32_t>((static_cast<std::uint64_t>(ridgeDistance) * 2u));
+    const std::int64_t mountainLift =
+        (static_cast<std::int64_t>(ridgeStrength) * heightAmplitude * mountainMask * 36000ll) /
+        (65535ll * 65535ll * 65535ll);
+    signedOffset += mountainLift;
+
+    // Ravines follow warped noise contours, producing winding cuts rather than
+    // circular pits. The soft edge keeps neighbouring block columns connected.
+    const std::uint32_t ravineNoise = noiseAt(
+        warpedX, warpedZ, safeScale(scale, 8), 0xa54ff53au);
+    const std::uint32_t ravineDistance = ravineNoise > 32768u
+        ? ravineNoise - 32768u : 32768u - ravineNoise;
+    const std::uint32_t ravineMask = 65535u - smoothQ16(
+        ravineDistance <= 700u ? 0u :
+        (ravineDistance >= 2600u ? 65535u :
+         static_cast<std::uint32_t>((static_cast<std::uint64_t>(ravineDistance - 700u) * 65535u) /
+                                    1900u)));
+    const std::int64_t ravineDepth =
+        (static_cast<std::int64_t>(heightAmplitude) * ravineMask * 42000ll) /
+        (65535ll * 65535ll);
+    signedOffset -= ravineDepth;
+
     if (signedOffset > heightAmplitude) signedOffset = heightAmplitude;
     if (signedOffset < -static_cast<std::int64_t>(heightAmplitude))
         signedOffset = -static_cast<std::int64_t>(heightAmplitude);
