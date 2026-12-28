@@ -3,6 +3,23 @@
 #include <limits>
 
 namespace {
+const std::int32_t BIOME_REGION_SIZE = 96;
+
+struct BiomeSite {
+    std::int32_t x;
+    std::int32_t z;
+    BiomeType type;
+};
+
+BiomeType biomeFromHash(std::uint32_t hash) {
+    const std::uint32_t roll = hash % 100u;
+    if (roll < 38u) return BiomeType::PLAINS;
+    if (roll < 66u) return BiomeType::FOREST;
+    if (roll < 80u) return BiomeType::DESERT;
+    if (roll < 90u) return BiomeType::SNOWY;
+    return BiomeType::STONY;
+}
+
 std::int32_t clampWorldCoordinate(std::int64_t value) {
     if (value > std::numeric_limits<std::int32_t>::max())
         return std::numeric_limits<std::int32_t>::max();
@@ -88,6 +105,37 @@ std::int32_t ChunkGenerator::surfaceHeightAt(std::int32_t worldX,
     return terrain.heightAt(worldX, worldZ);
 }
 
+BiomeType ChunkGenerator::biomeAt(std::int32_t worldX,
+                                     std::int32_t worldZ) const {
+    const std::int32_t cellX = floorDivWorld(worldX, BIOME_REGION_SIZE);
+    const std::int32_t cellZ = floorDivWorld(worldZ, BIOME_REGION_SIZE);
+    std::uint64_t bestDistance = std::numeric_limits<std::uint64_t>::max();
+    BiomeType selected = BiomeType::PLAINS;
+
+    // Jittered biome sites create natural, irregular boundaries instead of a
+    // visible square grid. All sites are derived from world coordinates.
+    for (std::int32_t dz = -1; dz <= 1; ++dz) {
+        for (std::int32_t dx = -1; dx <= 1; ++dx) {
+            const std::int32_t gx = cellX + dx;
+            const std::int32_t gz = cellZ + dz;
+            const std::uint32_t hash = worldHash(worldSeed ^ 0x9e3779b9u, gx, 0, gz);
+            const std::int64_t siteX = static_cast<std::int64_t>(gx) * BIOME_REGION_SIZE +
+                16 + static_cast<std::int64_t>((hash >> 8u) % 64u);
+            const std::int64_t siteZ = static_cast<std::int64_t>(gz) * BIOME_REGION_SIZE +
+                16 + static_cast<std::int64_t>((hash >> 16u) % 64u);
+            const std::int64_t deltaX = static_cast<std::int64_t>(worldX) - siteX;
+            const std::int64_t deltaZ = static_cast<std::int64_t>(worldZ) - siteZ;
+            const std::uint64_t distance = static_cast<std::uint64_t>(
+                deltaX * deltaX + deltaZ * deltaZ);
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                selected = biomeFromHash(hash >> 1u);
+            }
+        }
+    }
+    return selected;
+}
+
 void ChunkGenerator::generate(ChunkData& chunk) const {
     const ChunkCoord& coord = chunk.position();
 
@@ -106,7 +154,29 @@ void ChunkGenerator::generate(ChunkData& chunk) const {
 
                 BlockType type = BlockType::AIR;
                 if (worldY == surfaceY) {
-                    type = BlockType::GRASS;
+                    const BiomeType biome = biomeAt(worldX, worldZ);
+                    switch (biome) {
+                        case BiomeType::DESERT:
+                            type = BlockType::SAND;
+                            break;
+                        case BiomeType::SNOWY:
+                            type = BlockType::SNOW;
+                            break;
+                        case BiomeType::STONY:
+                            type = BlockType::GRAVEL;
+                            break;
+                        case BiomeType::FOREST: {
+                            const std::uint32_t surfaceHash =
+                                worldHash(worldSeed ^ 0x85ebca6bu, worldX, surfaceY, worldZ);
+                            type = (surfaceHash % 100u) < 12u
+                                ? BlockType::MOSS_BLOCK : BlockType::GRASS;
+                            break;
+                        }
+                        case BiomeType::PLAINS:
+                        default:
+                            type = BlockType::GRASS;
+                            break;
+                    }
                 } else if (worldY < surfaceY) {
                     const std::int64_t depth =
                         static_cast<std::int64_t>(surfaceY) - worldY;
@@ -147,12 +217,18 @@ void ChunkGenerator::generate(ChunkData& chunk) const {
             const std::int32_t surface = terrain.heightAt(
                 static_cast<std::int32_t>(rootX), static_cast<std::int32_t>(rootZ));
 
-            // Keep species selection in world space so every chunk generates
-            // the same tree, including trees whose canopy crosses chunk edges.
-            // Guarantee a nearby birch grove around the default World Lab spawn
-            // (8, 8), then keep birch common throughout the wider generated world.
+            // Forests are dense, plains are sparse, and cold regions can host
+            // occasional conifers represented by the available birch model.
+            const BiomeType biome = biomeAt(static_cast<std::int32_t>(rootX),
+                                            static_cast<std::int32_t>(rootZ));
             const bool spawnGrove = (gridX == 0 && gridZ == 2);
-            const bool birch = spawnGrove || ((hash >> 22u) % 3u) == 0u;
+            const std::uint32_t densityRoll = (hash >> 6u) % 100u;
+            const std::uint32_t treeChance = biome == BiomeType::FOREST ? 62u
+                : (biome == BiomeType::PLAINS ? 12u
+                : (biome == BiomeType::SNOWY ? 9u : 0u));
+            if (!spawnGrove && densityRoll >= treeChance) continue;
+            const bool birch = spawnGrove ||
+                (biome == BiomeType::SNOWY) || ((hash >> 22u) % 3u) == 0u;
             const BlockType logType = birch ? BlockType::BIRCH_LOG : BlockType::OAK_LOG;
             const BlockType leavesType = birch ? BlockType::BIRCH_LEAVES : BlockType::OAK_LEAVES;
             const int trunkHeight = (birch ? 4 : 3) +
