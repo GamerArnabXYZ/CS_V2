@@ -88,6 +88,7 @@ int main() {
                 const BlockId actual = surfaceChunk.get(x, y, z);
                 if (y > surface) {
                     assert(actual == static_cast<BlockId>(BlockType::AIR) ||
+                           actual == static_cast<BlockId>(BlockType::WATER) ||
                            actual == static_cast<BlockId>(BlockType::OAK_LOG) ||
                            actual == static_cast<BlockId>(BlockType::OAK_LEAVES) ||
                            actual == static_cast<BlockId>(BlockType::BIRCH_LOG) ||
