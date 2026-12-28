@@ -121,10 +121,23 @@ add_executable(craftsprint_arnix_player_package_tests
     arnix_player_package_tests.cpp
     ../engine/assets/GltfAsset.cpp
     ../engine/assets/GltfAnimation.cpp
-    ../engine/assets/GltfNodeHierarchy.cpp)
+    ../engine/assets/GltfNodeHierarchy.cpp
+    ../engine/assets/GltfAnimationPlayer.cpp)
 target_include_directories(craftsprint_arnix_player_package_tests PRIVATE ${PROJECT_SOURCE_DIR})
 target_compile_definitions(craftsprint_arnix_player_package_tests PRIVATE CRAFTSPRINT_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(craftsprint_arnix_player_package_tests PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 add_test(NAME craftsprint_arnix_player_package_tests COMMAND craftsprint_arnix_player_package_tests)
+
+add_executable(craftsprint_animation_player_tests
+    gltf_animation_player_tests.cpp
+    ../engine/assets/GltfAsset.cpp
+    ../engine/assets/GltfAnimationPlayer.cpp
+    ../engine/assets/GltfAnimation.cpp
+    ../engine/assets/GltfNodeHierarchy.cpp)
+target_include_directories(craftsprint_animation_player_tests PRIVATE ${PROJECT_SOURCE_DIR})
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(craftsprint_animation_player_tests PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_test(NAME craftsprint_animation_player_tests COMMAND craftsprint_animation_player_tests)
