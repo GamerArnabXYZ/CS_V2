@@ -3891,6 +3891,7 @@ Module.FS_createDevice = FS.createDevice;
 Module.ccall = ccall;
 Module.cwrap = cwrap;
 Module.FS_createPreloadedFile = FS.createPreloadedFile;
+Module.FS = FS;
 Module.FS_createDataFile = FS.createDataFile;
 Module.FS_unlink = FS.unlink;
 var calledRun;
