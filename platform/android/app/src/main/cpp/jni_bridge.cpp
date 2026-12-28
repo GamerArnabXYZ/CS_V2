@@ -205,6 +205,27 @@ Java_io_craftsprint_GameActivity_jumpWorldDebugPlayer(JNIEnv*, jobject) {
     if (gEngine) gEngine->jumpWorldDebugPlayer();
 }
 
+JNIEXPORT void JNICALL
+Java_io_craftsprint_GameActivity_setDebugPlayerMode(JNIEnv*, jobject, jint mode) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    if (gEngine && mode >= 0 && mode <= 2) gEngine->setDebugPlayerMode(static_cast<std::uint8_t>(mode));
+}
+JNIEXPORT void JNICALL
+Java_io_craftsprint_GameActivity_setDebugPlayerSneak(JNIEnv*, jobject, jboolean enabled) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    if (gEngine) gEngine->setDebugPlayerSneak(enabled == JNI_TRUE);
+}
+JNIEXPORT void JNICALL
+Java_io_craftsprint_GameActivity_setDebugPlayerSlide(JNIEnv*, jobject, jboolean enabled) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    if (gEngine) gEngine->setDebugPlayerSlide(enabled == JNI_TRUE);
+}
+JNIEXPORT void JNICALL
+Java_io_craftsprint_GameActivity_jumpDebugPlayer(JNIEnv*, jobject) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    if (gEngine) gEngine->jumpDebugPlayer();
+}
+
 JNIEXPORT jboolean JNICALL
 Java_io_craftsprint_GameActivity_isVoxelDebugSceneReady(JNIEnv*, jobject) {
     std::lock_guard<std::mutex> lock(gEngineMutex);
@@ -638,6 +659,32 @@ EMSCRIPTEN_KEEPALIVE void debug_world_player_vertical(float axis) {
 EMSCRIPTEN_KEEPALIVE void debug_world_player_jump() {
 #if defined(CRAFTSPRINT_DEBUG_LAB)
     if (emEngine) emEngine->jumpWorldDebugPlayer();
+#endif
+}
+EMSCRIPTEN_KEEPALIVE void debug_player_mode(int mode) {
+#if defined(CRAFTSPRINT_DEBUG_LAB)
+    if (emEngine && mode >= 0 && mode <= 2) emEngine->setDebugPlayerMode(static_cast<std::uint8_t>(mode));
+#else
+    (void)mode;
+#endif
+}
+EMSCRIPTEN_KEEPALIVE void debug_player_sneak(int enabled) {
+#if defined(CRAFTSPRINT_DEBUG_LAB)
+    if (emEngine) emEngine->setDebugPlayerSneak(enabled != 0);
+#else
+    (void)enabled;
+#endif
+}
+EMSCRIPTEN_KEEPALIVE void debug_player_slide(int enabled) {
+#if defined(CRAFTSPRINT_DEBUG_LAB)
+    if (emEngine) emEngine->setDebugPlayerSlide(enabled != 0);
+#else
+    (void)enabled;
+#endif
+}
+EMSCRIPTEN_KEEPALIVE void debug_player_jump() {
+#if defined(CRAFTSPRINT_DEBUG_LAB)
+    if (emEngine) emEngine->jumpDebugPlayer();
 #endif
 }
 EMSCRIPTEN_KEEPALIVE float debug_get_fps() {
