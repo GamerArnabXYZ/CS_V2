@@ -1,25 +1,38 @@
 #ifndef CRAFTSPRINT_PLAYER_MODEL_RUNTIME_HPP
 #define CRAFTSPRINT_PLAYER_MODEL_RUNTIME_HPP
-
-#include "PlayerModelAsset.hpp"
+#include "GltfAnimationPlayer.hpp"
+#include "GltfAsset.hpp"
+#include "GltfNodeHierarchy.hpp"
 #include "TextureAsset.hpp"
 #include "../render/TexturedMeshRenderer.hpp"
-
+#include <memory>
+#include <vector>
 class PlayerModelRuntime {
 public:
-    PlayerModelRuntime();
-    bool load(const void* bytes, std::size_t byteCount, char* error, std::size_t errorCapacity);
-    bool setSkinTexturePng(const unsigned char* bytes, std::size_t byteCount,
-                           char* error, std::size_t errorCapacity);
-    void surfaceCreated();
-    void draw(const Mat4& viewProjection, const Vec3& position, float scale) const;
-    bool isReady() const { return renderer.isReady(); }
+ PlayerModelRuntime();
+ bool load(const void*,std::size_t,char*,std::size_t);
+ bool setSkinTexturePng(const unsigned char*,std::size_t,char*,std::size_t);
+ void surfaceCreated();
+ void update(float);
+ bool playAnimation(const std::string&,bool,char*,std::size_t);
+ void draw(const Mat4&,const Vec3&,float)const;
+ bool isReady()const;
+ bool hasClip(const std::string&)const;
+ bool isAnimationFinished()const{return animationPlayer.isFinished();}
+ const std::string& activeAnimation()const{return animationPlayer.activeClipName();}
+ std::size_t meshPartCount()const{return parts.size();}
 private:
-    PlayerModelAsset asset;
-    TexturedMeshRenderer renderer;
-    bool hasAsset;
-    bool hasExternalSkin;
-    DecodedImageRGBA externalSkin;
+ struct NodePart {std::size_t nodeIndex;GltfStaticMeshData mesh;TexturedMeshRenderer renderer;NodePart():nodeIndex(0){}};
+ GltfNodeHierarchy hierarchy;
+ GltfAnimationMetadata animations;
+ GltfAnimationPlayer animationPlayer;
+ std::vector<std::unique_ptr<NodePart> > parts;
+ std::vector<GltfNodePose> poses;
+ DecodedImageRGBA skin;
+ Mat4 normalization;
+ bool hasModel,gpuContextReady,alphaMasked;
+ float alphaCutoff;
+ bool buildWorldMatrices(const std::vector<GltfNodePose>&,std::vector<Mat4>*)const;
+ bool calculateNormalization(char*,std::size_t);
 };
-
 #endif
