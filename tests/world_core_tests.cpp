@@ -88,6 +88,7 @@ int main() {
                 const BlockId actual = surfaceChunk.get(x, y, z);
                 if (y > surface) {
                     assert(actual == static_cast<BlockId>(BlockType::AIR) ||
+                           actual == static_cast<BlockId>(BlockType::WATER) ||
                            actual == static_cast<BlockId>(BlockType::OAK_LOG) ||
                            actual == static_cast<BlockId>(BlockType::OAK_LEAVES) ||
                            actual == static_cast<BlockId>(BlockType::BIRCH_LOG) ||
@@ -98,9 +99,14 @@ int main() {
                         (biome == BiomeType::DESERT && actual == static_cast<BlockId>(BlockType::SAND)) ||
                         (biome == BiomeType::SNOWY && actual == static_cast<BlockId>(BlockType::SNOW)) ||
                         (biome == BiomeType::STONY && actual == static_cast<BlockId>(BlockType::GRAVEL)) ||
-                        (biome == BiomeType::FOREST &&
+                        ((biome == BiomeType::FOREST || biome == BiomeType::JUNGLE ||
+                          biome == BiomeType::SWAMP) &&
                             (actual == static_cast<BlockId>(BlockType::GRASS) ||
                              actual == static_cast<BlockId>(BlockType::MOSS_BLOCK))) ||
+                        (biome == BiomeType::TAIGA && actual == static_cast<BlockId>(BlockType::SNOW)) ||
+                        (biome == BiomeType::SAVANNA &&
+                            (actual == static_cast<BlockId>(BlockType::GRASS) ||
+                             actual == static_cast<BlockId>(BlockType::GRAVEL))) ||
                         (biome == BiomeType::PLAINS && actual == static_cast<BlockId>(BlockType::GRASS));
                     assert(validSurface);
                 } else if (depth <= 3) {
