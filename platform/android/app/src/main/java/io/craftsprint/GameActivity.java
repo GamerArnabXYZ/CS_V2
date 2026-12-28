@@ -584,11 +584,17 @@ public class GameActivity extends Activity {
                     if (selectedDebugLab == 4 && action == MotionEvent.ACTION_UP && !multiTouch) {
                         float dx = (event.getX() - touchStartX) / densityScale();
                         float dy = (event.getY() - touchStartY) / densityScale();
-                        if (Math.abs(dy) > 42f) {
+                        float tapX = touchStartX / densityScale();
+                        float tapY = touchStartY / densityScale();
+                        boolean onPlayer = tapX > debugPanel.getWidth() / densityScale() * 0.24f &&
+                            tapX < debugPanel.getWidth() / densityScale() * 0.76f &&
+                            tapY > debugPanel.getHeight() / densityScale() * 0.16f &&
+                            tapY < debugPanel.getHeight() / densityScale() * 0.86f;
+                        if (onPlayer && Math.abs(dy) > 42f) {
                             if (pendingPlayerTap != null) { playerGestureHandler.removeCallbacks(pendingPlayerTap); pendingPlayerTap = null; }
                             if (dy < 0f) jumpDebugPlayer();
                             else { setDebugPlayerSlide(true); playerGestureHandler.postDelayed(() -> setDebugPlayerSlide(false), 650L); }
-                        } else if (Math.abs(dx) < 24f) {
+                        } else if (onPlayer && Math.abs(dx) < 24f && Math.abs(dy) < 24f) {
                             long now = android.os.SystemClock.uptimeMillis();
                             if (pendingPlayerTap != null && now - lastPlayerTapMs < 320L) {
                                 playerGestureHandler.removeCallbacks(pendingPlayerTap);

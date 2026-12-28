@@ -839,7 +839,11 @@ void Engine::adjustDebugCamera(float yawDelta, float pitchDelta, float zoomDelta
 void Engine::setDebugPlayerMode(std::uint8_t mode) {
     if (!debug.isEnabled() || debug.selectedLab() != DebugLabId::PLAYER || mode > 2u) return;
     debugPlayerMode = mode;
-    if (debugPlayerAction != 0 || debugPlayerSneakEnabled) return;
+    if (debugPlayerAction != 0) return;
+    if (debugPlayerSneakEnabled) {
+        playerModel.playAnimation("player.sneak.walk", true, 0, 0);
+        return;
+    }
     const char* clips[] = {"player.idle.1", "player.walk.1", "player.run.1"};
     playerModel.playAnimation(clips[mode], true, 0, 0);
 }

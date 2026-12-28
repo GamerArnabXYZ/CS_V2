@@ -133,6 +133,7 @@
                 if (index !== 1) stopFlyVertical();
                 worldControls.style.display = index === 1 ? 'flex' : 'none';
                 playerControls.style.display = index === 4 ? 'block' : 'none';
+                panel.querySelector('#cs-debug-world-panel').style.display = index === 4 ? 'none' : 'block';
                 sceneName.textContent = 'SCENE: ' + name.toUpperCase();
                 sceneList.querySelectorAll('button').forEach(function (item, itemIndex) {
                     item.textContent = (itemIndex === index ? '✓ ' : '') +
@@ -373,12 +374,15 @@
         function onPointerEnd(event) {
             var point=pointers.get(event.pointerId);
             if(point&&selectedLab===4&&pointers.size===1&&!multiPointerGesture&&event.type==='pointerup'){
+                var rect=canvas.getBoundingClientRect();
+                var px=point.startX-rect.left,py=point.startY-rect.top;
+                var onPlayer=px>rect.width*.24&&px<rect.width*.76&&py>rect.height*.16&&py<rect.height*.86;
                 var dx=event.clientX-point.startX,dy=event.clientY-point.startY;
-                if(Math.abs(dy)>38){
+                if(onPlayer&&Math.abs(dy)>38){
                     if(pendingPlayerTapTimer){window.clearTimeout(pendingPlayerTapTimer);pendingPlayerTapTimer=0;}
                     if(dy<0)playerAction('jump');
                     else{playerAction('slide',1);window.setTimeout(function(){playerAction('slide',0);},650);}
-                }else if(Math.abs(dx)<28&&performance.now()-point.startAt<320){
+                }else if(onPlayer&&Math.abs(dx)<28&&Math.abs(dy)<28&&performance.now()-point.startAt<320){
                     var now=performance.now();
                     if(pendingPlayerTapTimer&&now-lastPlayerTapAt<330){
                         window.clearTimeout(pendingPlayerTapTimer);pendingPlayerTapTimer=0;
