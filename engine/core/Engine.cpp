@@ -18,6 +18,26 @@ static inline Vec3 lerpV(Vec3 a, Vec3 b, float t) {
 }
 
 #if defined(CRAFTSPRINT_DEBUG_LAB)
+// Find the highest terrain point in a horizontal chunk column and include
+// headroom for tree canopies. Only vertical layers intersecting this envelope
+// are streamed; this scales naturally as terrain gains taller mountain ranges.
+static int worldDebugMaxChunkY(std::uint32_t seed, std::int32_t chunkX,
+                               std::int32_t chunkZ) {
+    const ChunkGenerator generator(seed, 14, 10, 22, 3);
+    std::int32_t maxSurface = 0;
+    const std::int32_t originX = chunkX * ChunkData::WIDTH;
+    const std::int32_t originZ = chunkZ * ChunkData::DEPTH;
+    for (int z = 0; z < ChunkData::DEPTH; ++z) {
+        for (int x = 0; x < ChunkData::WIDTH; ++x) {
+            maxSurface = std::max(maxSurface,
+                generator.surfaceHeightAt(originX + x, originZ + z));
+        }
+    }
+    const std::int32_t topWithCanopy = maxSurface + 16;
+    const int maxChunkY = floorDivWorld(topWithCanopy, ChunkData::HEIGHT);
+    return std::max(0, std::min(15, maxChunkY));
+}
+
 static Mat4 debugLookAt(const Vec3& eye, const Vec3& target) {
     Vec3 forward(target.x - eye.x, target.y - eye.y, target.z - eye.z);
     const float forwardLength = std::sqrt(forward.x * forward.x +
@@ -848,8 +868,12 @@ void Engine::queueWorldDebugWindow() {
     for (std::map<std::tuple<std::int32_t, std::int32_t, std::int32_t>, WorldDebugChunkState>::iterator it = worldDebugChunks.begin();
          it != worldDebugChunks.end();) {
         const ChunkCoord& p = it->second.data.position();
-        if (std::abs(p.x - worldDebugCenterChunkX) > radius ||
-            std::abs(p.z - worldDebugCenterChunkZ) > radius || p.y < 0 || p.y > 1) {
+        const bool outsideHorizontalWindow =
+            std::abs(p.x - worldDebugCenterChunkX) > radius ||
+            std::abs(p.z - worldDebugCenterChunkZ) > radius;
+        const bool aboveColumnEnvelope = !outsideHorizontalWindow &&
+            p.y > worldDebugMaxChunkY(debug.getWorldSeed(), p.x, p.z);
+        if (outsideHorizontalWindow || p.y < 0 || aboveColumnEnvelope) {
             const ChunkCoord removed = p;
             const ChunkCoord adjacent[6] = {
                 ChunkCoord(removed.x - 1, removed.y, removed.z), ChunkCoord(removed.x + 1, removed.y, removed.z),
@@ -873,16 +897,23 @@ void Engine::queueWorldDebugWindow() {
         } else ++it;
     }
     std::vector<ChunkCoord> missing;
-    for (int y = 0; y <= 1; ++y)
-        for (int z = -radius; z <= radius; ++z)
-            for (int x = -radius; x <= radius; ++x) {
-                const ChunkCoord p(worldDebugCenterChunkX + x, y, worldDebugCenterChunkZ + z);
+    for (int z = -radius; z <= radius; ++z) {
+        for (int x = -radius; x <= radius; ++x) {
+            const std::int32_t chunkX = worldDebugCenterChunkX + x;
+            const std::int32_t chunkZ = worldDebugCenterChunkZ + z;
+            const int maxChunkY = worldDebugMaxChunkY(debug.getWorldSeed(), chunkX, chunkZ);
+            for (int y = 0; y <= maxChunkY; ++y) {
+                const ChunkCoord p(chunkX, y, chunkZ);
                 const std::tuple<std::int32_t, std::int32_t, std::int32_t> key(p.x, p.y, p.z);
                 if (worldDebugChunks.find(key) == worldDebugChunks.end()) missing.push_back(p);
             }
+        }
+    }
     std::sort(missing.begin(), missing.end(), [&](const ChunkCoord& a, const ChunkCoord& b) {
-        const int da = std::abs(a.x - worldDebugCenterChunkX) + std::abs(a.z - worldDebugCenterChunkZ) + a.y * 2;
-        const int db = std::abs(b.x - worldDebugCenterChunkX) + std::abs(b.z - worldDebugCenterChunkZ) + b.y * 2;
+        const int da = std::abs(a.x - worldDebugCenterChunkX) +
+            std::abs(a.z - worldDebugCenterChunkZ) + a.y * 2;
+        const int db = std::abs(b.x - worldDebugCenterChunkX) +
+            std::abs(b.z - worldDebugCenterChunkZ) + b.y * 2;
         return da < db;
     });
     for (std::size_t i = 0; i < missing.size(); ++i) {
