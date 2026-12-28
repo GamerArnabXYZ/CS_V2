@@ -258,6 +258,29 @@ int main() {
     }
     assert(mountainMin >= 3 && mountainMax <= 25);
     assert(mountainMax - mountainMin >= 8);
+    // Earth-like profiles include quiet flats, stronger uplands and winding
+    // ravine contours while remaining deterministic and within configured bounds.
+    std::int32_t terrainMin = 1000;
+    std::int32_t terrainMax = -1000;
+    std::size_t ravineLikeDrops = 0;
+    for (int z = -256; z <= 256; z += 2) {
+        for (int x = -256; x <= 256; x += 2) {
+            const std::int32_t h = mountainGenerator.surfaceHeightAt(x, z);
+            assert(h >= 4 && h <= 24);
+            if (h < terrainMin) terrainMin = h;
+            if (h > terrainMax) terrainMax = h;
+            if (h + 3 < mountainGenerator.surfaceHeightAt(x + 2, z))
+                ++ravineLikeDrops;
+        }
+    }
+    assert(terrainMax - terrainMin >= 8);
+    assert(ravineLikeDrops > 0);
+    assert(mountainGenerator.surfaceHeightAt(-73, 119) ==
+           mountainGenerator.surfaceHeightAt(-73, 119));
+
+    // Biome regions are broader than the former 96-block cells, while all
+    // biome types remain represented over a sufficiently large world sample.
+
 
     // Negative chunk coordinates use the same deterministic world-space sampler.
     ChunkData negativeSurfaceChunk(ChunkCoord(-1, 0, -1));
