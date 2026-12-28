@@ -12,6 +12,13 @@ std::int32_t clampToInt32(std::int64_t value) {
         return std::numeric_limits<std::int32_t>::min();
     return static_cast<std::int32_t>(value);
 }
+
+std::int32_t safeScale(std::int32_t value, std::int32_t multiplier) {
+    const std::int64_t result = static_cast<std::int64_t>(value) * multiplier;
+    if (result > std::numeric_limits<std::int32_t>::max())
+        return std::numeric_limits<std::int32_t>::max();
+    return result < 1 ? 1 : static_cast<std::int32_t>(result);
+}
 }
 
 TerrainGenerator::TerrainGenerator(std::uint32_t seed, std::int32_t baseHeight,
@@ -37,20 +44,24 @@ std::uint32_t TerrainGenerator::lerpQ16(std::uint32_t a, std::uint32_t b,
 }
 
 std::uint32_t TerrainGenerator::latticeValue(std::int32_t gridX,
-                                             std::int32_t gridZ) const {
-    return worldHash(worldSeed, gridX, 0, gridZ) & 0xffffu;
+                                             std::int32_t gridZ,
+                                             std::uint32_t salt) const {
+    return worldHash(worldSeed ^ salt, gridX, 0, gridZ) & 0xffffu;
 }
 
-std::int32_t TerrainGenerator::heightAt(std::int32_t worldX,
-                                        std::int32_t worldZ) const {
-    if (heightAmplitude == 0) return base;
-
-    const std::int32_t gridX = floorDivWorld(worldX, scale);
-    const std::int32_t gridZ = floorDivWorld(worldZ, scale);
+std::uint32_t TerrainGenerator::noiseAt(std::int32_t worldX,
+                                        std::int32_t worldZ,
+                                        std::int32_t cellScale,
+                                        std::uint32_t salt) const {
+    const std::int32_t safeCellScale = cellScale < 1 ? 1 : cellScale;
+    const std::int32_t gridX = floorDivWorld(worldX, safeCellScale);
+    const std::int32_t gridZ = floorDivWorld(worldZ, safeCellScale);
     const std::uint32_t fractionX = static_cast<std::uint32_t>(
-        (static_cast<std::int64_t>(floorModWorld(worldX, scale)) * Q16_ONE) / scale);
+        (static_cast<std::int64_t>(floorModWorld(worldX, safeCellScale)) * Q16_ONE) /
+        safeCellScale);
     const std::uint32_t fractionZ = static_cast<std::uint32_t>(
-        (static_cast<std::int64_t>(floorModWorld(worldZ, scale)) * Q16_ONE) / scale);
+        (static_cast<std::int64_t>(floorModWorld(worldZ, safeCellScale)) * Q16_ONE) /
+        safeCellScale);
 
     const std::uint32_t tx = smoothQ16(fractionX);
     const std::uint32_t tz = smoothQ16(fractionZ);
@@ -59,13 +70,58 @@ std::int32_t TerrainGenerator::heightAt(std::int32_t worldX,
     const std::int32_t nextZ = gridZ == std::numeric_limits<std::int32_t>::max()
         ? gridZ : gridZ + 1;
     const std::uint32_t north = lerpQ16(
-        latticeValue(gridX, gridZ), latticeValue(nextX, gridZ), tx);
+        latticeValue(gridX, gridZ, salt),
+        latticeValue(nextX, gridZ, salt), tx);
     const std::uint32_t south = lerpQ16(
-        latticeValue(gridX, nextZ), latticeValue(nextX, nextZ), tx);
-    const std::uint32_t noise = lerpQ16(north, south, tz);
+        latticeValue(gridX, nextZ, salt),
+        latticeValue(nextX, nextZ, salt), tx);
+    return lerpQ16(north, south, tz);
+}
 
-    const std::int64_t signedOffset =
-        (static_cast<std::int64_t>(noise) * 2 * heightAmplitude) / 65535 -
-        heightAmplitude;
+std::int32_t TerrainGenerator::heightAt(std::int32_t worldX,
+                                        std::int32_t worldZ) const {
+    if (heightAmplitude == 0) return base;
+
+    // Low-frequency domain warp breaks the rounded, repeated lattice-cell look.
+    const std::int32_t warpScale = safeScale(scale, 8);
+    const std::uint32_t warpX = noiseAt(worldX, worldZ, warpScale, 0x68bc21ebu);
+    const std::uint32_t warpZ = noiseAt(worldX, worldZ, warpScale, 0x02e5be93u);
+    const std::int64_t warpRange = static_cast<std::int64_t>(scale) * 2;
+    const std::int32_t warpedX = clampToInt32(
+        static_cast<std::int64_t>(worldX) +
+        ((static_cast<std::int64_t>(warpX) - 32768) * warpRange) / 32768);
+    const std::int32_t warpedZ = clampToInt32(
+        static_cast<std::int64_t>(worldZ) +
+        ((static_cast<std::int64_t>(warpZ) - 32768) * warpRange) / 32768);
+
+    // Four octaves combine broad terrain forms with progressively smaller detail.
+    const std::uint32_t broad = noiseAt(
+        warpedX, warpedZ, safeScale(scale, 2), 0x9e3779b9u);
+    const std::uint32_t middle = noiseAt(
+        warpedX, warpedZ, scale, 0x85ebca6bu);
+    const std::uint32_t fine = noiseAt(
+        warpedX, warpedZ, scale / 2 < 1 ? 1 : scale / 2, 0xc2b2ae35u);
+    const std::uint32_t detail = noiseAt(
+        warpedX, warpedZ, scale / 4 < 1 ? 1 : scale / 4, 0x27d4eb2fu);
+    const std::uint32_t combined = static_cast<std::uint32_t>(
+        (static_cast<std::uint64_t>(broad) * 8u +
+         static_cast<std::uint64_t>(middle) * 4u +
+         static_cast<std::uint64_t>(fine) * 2u + detail) / 15u);
+
+    // Broad continental variation creates quieter plains and rougher uplands.
+    const std::uint32_t continent = noiseAt(
+        warpedX, warpedZ, safeScale(scale, 16), 0x165667b1u);
+    const std::uint32_t distanceFromMid = continent > 32768u
+        ? continent - 32768u : 32768u - continent;
+    const std::uint32_t reliefQ16 = 45875u +
+        static_cast<std::uint32_t>((static_cast<std::uint64_t>(distanceFromMid) * 36045u) /
+                                   32768u);
+    const std::int64_t signedNoise = static_cast<std::int64_t>(combined) * 2 - 65535;
+    std::int64_t signedOffset =
+        (signedNoise * heightAmplitude * reliefQ16) /
+        (65535ll * 65536ll);
+    if (signedOffset > heightAmplitude) signedOffset = heightAmplitude;
+    if (signedOffset < -static_cast<std::int64_t>(heightAmplitude))
+        signedOffset = -static_cast<std::int64_t>(heightAmplitude);
     return clampToInt32(static_cast<std::int64_t>(base) + signedOffset);
 }

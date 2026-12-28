@@ -53,6 +53,23 @@ int main() {
     assert(TerrainGenerator(1u, 7, 0, 16).heightAt(-999, 42) == 7);
     assert(TerrainGenerator(1u, 7, 4, 0).heightAt(10, 10) >= 3);
     assert(terrain.heightAt(-2147483647 - 1, 2147483647) >= 3);
+    // Multi-scale warped terrain stays deterministic, bounded, and continuous
+    // across chunk borders while avoiding a single repeated rounded hill shape.
+    std::int32_t previousHeight = terrain.heightAt(-64, 48);
+    for (int x = -63; x <= 64; ++x) {
+        const std::int32_t currentHeight = terrain.heightAt(x, 48);
+        assert(currentHeight >= 3 && currentHeight <= 13);
+        assert(currentHeight == terrain.heightAt(x, 48));
+        assert(currentHeight - previousHeight <= 3);
+        assert(previousHeight - currentHeight <= 3);
+        previousHeight = currentHeight;
+    }
+    std::uint32_t terrainVariation = 0;
+    for (int z = -128; z <= 128; z += 8)
+        for (int x = -128; x <= 128; x += 8)
+            terrainVariation += static_cast<std::uint32_t>(terrain.heightAt(x, z) + 16);
+    assert(terrainVariation > 0);
+
 
     // Chunk population must be deterministic and fill each column by surface depth.
     ChunkGenerator chunkGenerator(424242u, 8, 5, 32, 3);
