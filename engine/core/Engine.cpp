@@ -18,12 +18,17 @@ static inline Vec3 lerpV(Vec3 a, Vec3 b, float t) {
 }
 
 #if defined(CRAFTSPRINT_DEBUG_LAB)
+// Shared World Lab profile: moderate vertical growth with bounded chunk residency.
+static const std::int32_t WORLD_DEBUG_BASE_HEIGHT = 28;
+static const std::int32_t WORLD_DEBUG_HEIGHT_AMPLITUDE = 24;
+static const std::int32_t WORLD_DEBUG_FEATURE_SCALE = 22;
+
 // Find the highest terrain point in a horizontal chunk column and include
 // headroom for tree canopies. Only vertical layers intersecting this envelope
 // are streamed; this scales naturally as terrain gains taller mountain ranges.
 static int worldDebugMaxChunkY(std::uint32_t seed, std::int32_t chunkX,
                                std::int32_t chunkZ) {
-    const ChunkGenerator generator(seed, 14, 10, 22, 3);
+    const ChunkGenerator generator(seed, WORLD_DEBUG_BASE_HEIGHT, WORLD_DEBUG_HEIGHT_AMPLITUDE, WORLD_DEBUG_FEATURE_SCALE, 3);
     std::int32_t maxSurface = 0;
     const std::int32_t originX = chunkX * ChunkData::WIDTH;
     const std::int32_t originZ = chunkZ * ChunkData::DEPTH;
@@ -306,7 +311,7 @@ void Engine::update(float dt) {
         InputManager::instance().popAction();
         if (debug.selectedLab() == DebugLabId::WORLD && worldDebugSceneReady) {
             const float stepDt = std::max(0.0f, std::min(0.05f, dt));
-            const ChunkGenerator terrain(debug.getWorldSeed(), 14, 10, 22, 3);
+            const ChunkGenerator terrain(debug.getWorldSeed(), WORLD_DEBUG_BASE_HEIGHT, WORLD_DEBUG_HEIGHT_AMPLITUDE, WORLD_DEBUG_FEATURE_SCALE, 3);
             const std::int32_t bx = static_cast<std::int32_t>(std::floor(worldDebugPlayerX));
             const std::int32_t bz = static_cast<std::int32_t>(std::floor(worldDebugPlayerZ));
             const float groundFeetY = static_cast<float>(terrain.surfaceHeightAt(bx, bz)) + 1.0f;
@@ -850,7 +855,7 @@ void Engine::jumpWorldDebugPlayer() {
 }
 
 void Engine::buildWorldDebugScene() {
-    const ChunkGenerator terrain(debug.getWorldSeed(), 14, 10, 22, 3);
+    const ChunkGenerator terrain(debug.getWorldSeed(), WORLD_DEBUG_BASE_HEIGHT, WORLD_DEBUG_HEIGHT_AMPLITUDE, WORLD_DEBUG_FEATURE_SCALE, 3);
     const std::int32_t bx = static_cast<std::int32_t>(std::floor(worldDebugPlayerX));
     const std::int32_t bz = static_cast<std::int32_t>(std::floor(worldDebugPlayerZ));
     worldDebugFeetY = static_cast<float>(terrain.surfaceHeightAt(bx, bz)) + 1.0f;
@@ -996,7 +1001,7 @@ void Engine::runWorldDebugWorker() {
         }
 
         WorldDebugGenerationResult result(coord);
-        const ChunkGenerator generator(worldDebugWorkerSeed, 14, 10, 22, 3);
+        const ChunkGenerator generator(worldDebugWorkerSeed, WORLD_DEBUG_BASE_HEIGHT, WORLD_DEBUG_HEIGHT_AMPLITUDE, WORLD_DEBUG_FEATURE_SCALE, 3);
         generator.generate(result.data);
 
         {
@@ -1072,7 +1077,7 @@ void Engine::processWorldDebugStreaming() {
     }
 #else
     // WebAssembly remains single-threaded without pthread/shared-memory deployment.
-    const ChunkGenerator generator(debug.getWorldSeed(), 14, 10, 22, 3);
+    const ChunkGenerator generator(debug.getWorldSeed(), WORLD_DEBUG_BASE_HEIGHT, WORLD_DEBUG_HEIGHT_AMPLITUDE, WORLD_DEBUG_FEATURE_SCALE, 3);
     if (!worldDebugGenerationQueue.empty()) {
         const ChunkCoord coord = worldDebugGenerationQueue.front();
         worldDebugGenerationQueue.pop_front();
