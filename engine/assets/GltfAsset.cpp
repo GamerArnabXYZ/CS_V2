@@ -324,6 +324,49 @@ static bool appendPrimitive(const cgltf_data* data, const cgltf_node* node,
     return true;
 }
 
+
+bool loadGlbNodeMeshes(const void* bytes, std::size_t byteCount,
+                       std::vector<GltfNodeMeshData>* nodeMeshes,
+                       char* error, std::size_t errorCapacity) {
+    if (nodeMeshes) nodeMeshes->clear();
+    setError(error, errorCapacity, "");
+    if (!nodeMeshes) {
+        setError(error, errorCapacity, "Node mesh output is required");
+        return false;
+    }
+    cgltf_data* data = parseValidatedGlb(bytes, byteCount, error, errorCapacity);
+    if (!data) return false;
+    for (cgltf_size i = 0; i < data->buffers_count; ++i) {
+        if (!data->buffers[i].data && data->buffers[i].size > 0) {
+            setError(error, errorCapacity, "GLB buffer data is unavailable or external");
+            cgltf_free(data);
+            return false;
+        }
+    }
+    for (cgltf_size n = 0; n < data->nodes_count; ++n) {
+        const cgltf_node* node = &data->nodes[n];
+        if (!node->mesh) continue;
+        GltfNodeMeshData entry;
+        entry.nodeIndex = static_cast<std::size_t>(n);
+        for (cgltf_size p = 0; p < node->mesh->primitives_count; ++p) {
+            if (!appendPrimitive(data, nullptr, node->mesh->primitives[p],
+                                 &entry.mesh, error, errorCapacity)) {
+                cgltf_free(data);
+                nodeMeshes->clear();
+                return false;
+            }
+        }
+        if (!entry.mesh.vertices.empty() && !entry.mesh.indices.empty())
+            nodeMeshes->push_back(entry);
+    }
+    cgltf_free(data);
+    if (nodeMeshes->empty()) {
+        setError(error, errorCapacity, "GLB contains no node-attached triangle meshes");
+        return false;
+    }
+    return true;
+}
+
 bool loadGlbStaticMesh(const void* bytes, std::size_t byteCount,
                        GltfStaticMeshData* mesh, char* error,
                        std::size_t errorCapacity) {
