@@ -132,6 +132,7 @@ add_test(NAME craftsprint_arnix_player_package_tests COMMAND craftsprint_arnix_p
 
 add_executable(craftsprint_animation_player_tests
     gltf_animation_player_tests.cpp
+    ../engine/assets/GltfAsset.cpp
     ../engine/assets/GltfAnimationPlayer.cpp
     ../engine/assets/GltfAnimation.cpp
     ../engine/assets/GltfNodeHierarchy.cpp)
