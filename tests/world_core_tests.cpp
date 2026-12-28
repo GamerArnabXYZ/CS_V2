@@ -289,6 +289,43 @@ int main() {
     assert(mountainGenerator.surfaceHeightAt(-73, 119) ==
            mountainGenerator.surfaceHeightAt(-73, 119));
 
+    // The World Lab's taller profile supports broad lowlands and mountain
+    // elevations while keeping a deterministic, bounded vertical envelope.
+    const ChunkGenerator tallTerrainGenerator(424242u, 28, 24, 22, 3);
+    std::int32_t tallMin = 1000;
+    std::int32_t tallMax = -1000;
+    std::int32_t tallMaxX = 0;
+    std::int32_t tallMaxZ = 0;
+    for (int z = -512; z <= 512; z += 4) {
+        for (int x = -512; x <= 512; x += 4) {
+            const std::int32_t height = tallTerrainGenerator.surfaceHeightAt(x, z);
+            assert(height == tallTerrainGenerator.surfaceHeightAt(x, z));
+            assert(height >= 4 && height <= 52);
+            if (height < tallMin) tallMin = height;
+            if (height > tallMax) {
+                tallMax = height;
+                tallMaxX = x;
+                tallMaxZ = z;
+            }
+        }
+    }
+    assert(tallMin >= 4 && tallMin <= 20);
+    assert(tallMax > 30 && tallMax <= 52);
+    assert(tallMax - tallMin >= 18);
+
+    // A tall surface must also populate correctly in its upper vertical chunk.
+    const ChunkCoord tallSurfaceCoord(
+        floorDivWorld(tallMaxX, ChunkData::WIDTH),
+        floorDivWorld(tallMax, ChunkData::HEIGHT),
+        floorDivWorld(tallMaxZ, ChunkData::DEPTH));
+    ChunkData tallSurfaceChunk(tallSurfaceCoord);
+    tallTerrainGenerator.generate(tallSurfaceChunk);
+    const LocalBlockCoord tallSurfaceLocal = worldToLocalCoord(
+        tallMaxX, tallMax, tallMaxZ);
+    assert(tallSurfaceChunk.get(tallSurfaceLocal.x, tallSurfaceLocal.y,
+                                tallSurfaceLocal.z) !=
+           static_cast<BlockId>(BlockType::AIR));
+
     // Biome regions are broader than the former 96-block cells, while all
     // biome types remain represented over a sufficiently large world sample.
 
