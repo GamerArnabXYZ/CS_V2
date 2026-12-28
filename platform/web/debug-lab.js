@@ -134,6 +134,9 @@
                 worldControls.style.display = index === 1 ? 'flex' : 'none';
                 playerControls.style.display = index === 4 ? 'block' : 'none';
                 panel.querySelector('#cs-debug-world-panel').style.display = index === 4 ? 'none' : 'block';
+                var cameraPanel = panel.querySelector('#cs-debug-camera-panel');
+                cameraPanel.style.top = index === 4 ? '72px' : 'auto';
+                cameraPanel.style.bottom = index === 4 ? 'auto' : '10px';
                 sceneName.textContent = 'SCENE: ' + name.toUpperCase();
                 sceneList.querySelectorAll('button').forEach(function (item, itemIndex) {
                     item.textContent = (itemIndex === index ? '✓ ' : '') +

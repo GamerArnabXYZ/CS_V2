@@ -90,6 +90,7 @@ public class GameActivity extends Activity {
     private DebugJoystick debugJoystick;
     private LinearLayout worldDebugControls;
     private LinearLayout playerDebugControls;
+    private Button playerSneakButton;
     private boolean playerDebugSneakEnabled = false;
     private long lastPlayerTapMs = 0L;
     private final Handler playerGestureHandler = new Handler();
@@ -405,6 +406,7 @@ public class GameActivity extends Activity {
         playerDebugControls.addView(playerModes);
         LinearLayout playerActions = new LinearLayout(this);
         Button sneakPlayer = makeDebugButton("SNEAK", 8);
+        playerSneakButton = sneakPlayer;
         Button jumpPlayer = makeDebugButton("JUMP", 8);
         Button slidePlayer = makeDebugButton("SLIDE", 8);
         playerActions.addView(sneakPlayer, new LinearLayout.LayoutParams(0, dp(32), 1f));
@@ -601,6 +603,8 @@ public class GameActivity extends Activity {
                                 pendingPlayerTap = null;
                                 playerDebugSneakEnabled = !playerDebugSneakEnabled;
                                 setDebugPlayerSneak(playerDebugSneakEnabled);
+                                if (playerSneakButton != null)
+                                    playerSneakButton.setText(playerDebugSneakEnabled ? "SNEAK: ON" : "SNEAK");
                             } else {
                                 lastPlayerTapMs = now;
                                 pendingPlayerTap = () -> { pendingPlayerTap = null; jumpDebugPlayer(); };
