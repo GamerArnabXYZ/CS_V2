@@ -159,18 +159,28 @@ std::int32_t TerrainGenerator::heightAt(std::int32_t worldX,
     signedOffset += mountainLift;
 
     // Ravines follow warped noise contours, producing winding cuts rather than
-    // circular pits. The soft edge keeps neighbouring block columns connected.
+    // circular pits. A broad shoulder blends into a narrower, deeper channel,
+    // giving the cut a valley floor and readable banks without another noise sample.
     const std::uint32_t ravineNoise = noiseAt(
         warpedX, warpedZ, safeScale(scale, 8), 0xa54ff53au);
     const std::uint32_t ravineDistance = ravineNoise > 32768u
         ? ravineNoise - 32768u : 32768u - ravineNoise;
-    const std::uint32_t ravineMask = 65535u - smoothQ16(
-        ravineDistance <= 700u ? 0u :
-        (ravineDistance >= 2600u ? 65535u :
-         static_cast<std::uint32_t>((static_cast<std::uint64_t>(ravineDistance - 700u) * 65535u) /
-                                    1900u)));
+    const std::uint32_t ravineShoulderMask = 65535u - smoothQ16(
+        ravineDistance <= 500u ? 0u :
+        (ravineDistance >= 6000u ? 65535u :
+         static_cast<std::uint32_t>((static_cast<std::uint64_t>(ravineDistance - 500u) * 65535u) /
+                                    5500u)));
+    const std::uint32_t ravineChannelMask = 65535u - smoothQ16(
+        ravineDistance <= 250u ? 0u :
+        (ravineDistance >= 1800u ? 65535u :
+         static_cast<std::uint32_t>((static_cast<std::uint64_t>(ravineDistance - 250u) * 65535u) /
+                                    1550u)));
+    const std::uint64_t ravineStrength =
+        static_cast<std::uint64_t>(ravineShoulderMask) * 16000u +
+        static_cast<std::uint64_t>(ravineChannelMask) * 26000u;
     const std::int64_t ravineDepth =
-        (static_cast<std::int64_t>(heightAmplitude) * ravineMask * 42000ll) /
+        (static_cast<std::int64_t>(heightAmplitude) *
+         static_cast<std::int64_t>(ravineStrength)) /
         (65535ll * 65535ll);
     signedOffset -= ravineDepth;
 
