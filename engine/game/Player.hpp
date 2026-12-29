@@ -15,6 +15,15 @@ public:
     bool  isSliding  = false;
     float slideTimer = 0.0f;
 
+    // Timed Sneak ability: active duration, then a separate cooldown.
+    bool  isSneaking = false;
+    float sneakTimer = 0.0f;
+    float sneakCooldownTimer = 0.0f;
+    bool  sneakAnimationStarted = false;
+    static constexpr float SNEAK_ACTIVE_DURATION = 5.0f;
+    static constexpr float SNEAK_COOLDOWN_DURATION = 25.0f;
+    static constexpr float SNEAK_SPEED_MULTIPLIER = 0.5f;
+
     // Visual lean for lane-switch feedback
     float leanAngle  = 0.0f;   // degrees, rendered via scale trick
     float tiltAngle  = 0.0f;   // forward/jump tilt
@@ -36,7 +45,35 @@ public:
     float bobPhase    = 0.0f;
     float bobY        = 0.0f;
 
+    bool canActivateSneak() const {
+        return !isSneaking && sneakCooldownTimer <= 0.0f;
+    }
+
+    float movementSpeed() const {
+        return speed * (isSneaking ? SNEAK_SPEED_MULTIPLIER : 1.0f);
+    }
+
     void update(float dt, Action action) {
+        // Start Sneak only while grounded and not sliding.
+        if (action == Action::SNEAK && canActivateSneak() && !isJumping && !isSliding) {
+            isSneaking = true;
+            sneakTimer = SNEAK_ACTIVE_DURATION;
+            sneakAnimationStarted = false;
+        }
+
+        // Ability duration and cooldown use real frame time.
+        if (isSneaking) {
+            sneakTimer -= dt;
+            if (sneakTimer <= 0.0f) {
+                sneakTimer = 0.0f;
+                isSneaking = false;
+                sneakCooldownTimer = SNEAK_COOLDOWN_DURATION;
+            }
+        } else if (sneakCooldownTimer > 0.0f) {
+            sneakCooldownTimer -= dt;
+            if (sneakCooldownTimer < 0.0f) sneakCooldownTimer = 0.0f;
+        }
+
         // Lane switch
         bool switched = false;
         if (action == Action::LEFT  && targetLane > 0) { targetLane--; switched = true; leanAngle = -15.0f; }
@@ -77,7 +114,7 @@ public:
 
         // Running head-bob (only when grounded)
         if (!isJumping && !isSliding) {
-            bobPhase += speed * dt * 1.2f;
+            bobPhase += movementSpeed() * dt * 1.2f;
             bobY = sinf(bobPhase) * 0.06f;
         } else {
             bobY = 0.0f;
@@ -95,7 +132,7 @@ public:
         // Speed ramp
         speed += ACCEL * dt;
         if (speed > MAX_SPEED) speed = MAX_SPEED;
-        pos.z -= speed * dt;
+        pos.z -= movementSpeed() * dt;
     }
 
     void addCombo() {

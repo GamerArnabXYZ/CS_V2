@@ -3,7 +3,7 @@
 
 #include <cmath> // FIX: required for std::abs
 
-enum class Action { NONE, LEFT, RIGHT, JUMP, SLIDE };
+enum class Action { NONE, LEFT, RIGHT, JUMP, SLIDE, SNEAK };
 
 class InputManager {
 public:
@@ -13,6 +13,7 @@ public:
     }
 
     void pushAction(Action a) { currentAction = a; }
+    void triggerSneak() { pushAction(Action::SNEAK); }
     Action popAction() {
         Action a = currentAction;
         currentAction = Action::NONE;

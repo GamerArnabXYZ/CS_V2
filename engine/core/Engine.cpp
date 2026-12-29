@@ -335,12 +335,32 @@ void Engine::updateGameplayPlayerAnimation(float dt) {
     if (active == "player.slide.end.1" &&
         !playerModel.isAnimationFinished()) return;
 
+    if (player.isSneaking) {
+        if (!player.sneakAnimationStarted) {
+            playerModel.playAnimation("player.sneak.start", false, 0, 0);
+            player.sneakAnimationStarted = true;
+        } else if (active == "player.sneak.start") {
+            if (playerModel.isAnimationFinished())
+                playerModel.playAnimation("player.sneak.walk", true, 0, 0);
+        } else if (active != "player.sneak.walk") {
+            // Jumping or sliding may interrupt the start clip; resume the loop.
+            playerModel.playAnimation("player.sneak.walk", true, 0, 0);
+        }
+        return;
+    }
+
+    if (active == "player.sneak.start" || active == "player.sneak.walk") {
+        playerModel.playAnimation("player.sneak.end", false, 0, 0);
+        return;
+    }
+    if (active == "player.sneak.end" &&
+        !playerModel.isAnimationFinished()) return;
+
     const char* locomotion = player.speed < 10.5f
         ? "player.walk.1" : "player.run.1";
     if (active != locomotion)
         playerModel.playAnimation(locomotion, true, 0, 0);
 }
-
 void Engine::update(float dt) {
     debug.beginFrame(dt);
 #if defined(CRAFTSPRINT_DEBUG_LAB)

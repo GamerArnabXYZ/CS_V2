@@ -52,6 +52,7 @@ public class GameActivity extends Activity {
     private native void    resize(int w, int h);
     private native void    step(float dt);
     private native void    handleSwipe(float dx, float dy);
+    private native void    triggerSneak();
     private native int[]   getUiState();
     private native void    setHighScore(int s);
     private native int     getHighScore();
@@ -956,7 +957,9 @@ public class GameActivity extends Activity {
                     activePointerId = MotionEvent.INVALID_POINTER_ID;
 
                     if (Math.abs(rawDx) < 20.0f && Math.abs(rawDy) < 20.0f) {
-                        handleSwipe(0.0f, 0.0f);
+                        long heldMs = e.getEventTime() - e.getDownTime();
+                        if (heldMs >= 450L) triggerSneak();
+                        else handleSwipe(0.0f, 0.0f);
                         break;
                     }
 
