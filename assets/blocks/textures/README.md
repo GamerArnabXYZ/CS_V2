@@ -57,3 +57,33 @@ Selected source-pack paths and output filenames are mapped by
 `tools/import_vanilla_block_textures.py`. Import from a local copy of the pack;
 the importer validates 16x16 PNGs and stages files for both Android and Web builds.
 Water animation strips remain on the separate frame-strip path.
+
+## Master texture acquisition plan (2026-12-29)
+
+The complete inventory is maintained in `assets/blocks/vanilla_texture_manifest.json`.
+It now covers 91 block/material entries and 10 separate entity-texture references.
+
+### Planned asset groups
+
+- **Terrain and biome surfaces:** coarse dirt, red sand, podzol top/side, mycelium top/side, snow grass, sandstone faces, stone variants, clay, gravel, mud and moss.
+- **Trees and foliage:** oak, birch, spruce, jungle, acacia and dark-oak log side/end textures; matching planks, foliage tint sources, saplings and vines.
+- **Runner track and railway:** normal/curved rail, powered/detector/activator rail states, cobblestone variants, stone bricks, iron/gold/redstone blocks, chains, lanterns and torches.
+- **Tunnels, bridges and structures:** ladder, glass, doors, trapdoors, wood planks and masonry blocks.
+- **Water and environmental sections:** still/flowing water and lava references. Animated liquid strips stay outside the opaque block atlas.
+- **Background NPCs:** cow, pig, chicken, wolf, fox, bee, creeper, zombie, skeleton and villager texture references. These require matching model geometry and UV layouts and must never be inserted into the block atlas.
+
+### Acquisition and licensing gate
+
+The upstream repository currently exposes no GitHub license metadata and no root LICENSE file was found during the inventory review. Therefore the manifest records exact source paths, but does **not** claim the new image files have been imported. Before copying or redistributing upstream image bytes, confirm permission or provide original/licensed replacements. Existing local PNGs in this folder remain unchanged.
+
+### Import order
+
+1. Verify permitted source files and 16×16 dimensions.
+2. Import terrain and biome textures first.
+3. Import tree/foliage textures and validate biome tint masks.
+4. Import track, rail, bridge and tunnel materials.
+5. Import structure decoration textures.
+6. Keep entity textures in a separate NPC asset group with model/UV validation.
+7. Run atlas validation and Android/Web/native CI.
+
+The atlas should include only registered block materials, with separate handling for opaque, cutout and animated water assets. Keep pages GLES2/WebGL1-compatible and avoid loading the full upstream catalog.
