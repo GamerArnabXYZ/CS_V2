@@ -95,6 +95,19 @@
         var sceneName = panel.querySelector('#cs-debug-scene-name');
         var sceneArrow = panel.querySelector('#cs-debug-scene-arrow');
         var worldControls = panel.querySelector('#cs-debug-world-controls');
+        var playerControls = document.createElement('div');
+        playerControls.id = 'cs-debug-player-controls';
+        playerControls.style.cssText = 'position:absolute;left:8px;right:8px;bottom:10px;display:none;box-sizing:border-box;padding:7px;background:rgba(12,18,14,.82);border:1px solid rgba(190,210,180,.55);border-radius:7px;pointer-events:auto;';
+        playerControls.innerHTML = '<div style="color:#ffff70;font-weight:bold;margin-bottom:5px">PLAYER INSPECTOR</div>' +
+          '<div style="display:flex;gap:5px;margin-bottom:5px"><button id="cs-player-idle">IDLE</button><button id="cs-player-walk">WALK</button><button id="cs-player-run">RUN</button></div>' +
+          '<div style="display:flex;gap:5px;margin-bottom:5px"><button id="cs-player-sneak">SNEAK</button><button id="cs-player-jump">JUMP</button><button id="cs-player-slide">SLIDE</button></div>' +
+          '<div style="display:flex;gap:5px"><button id="cs-player-custom">CUSTOM PNG</button><button id="cs-player-skin-a">ARNIX 90</button><button id="cs-player-skin-b">GAMER</button><input id="cs-player-file" type="file" accept="image/png" style="display:none"></div>' +
+          '<div id="cs-player-skin-status" style="font-size:9px;color:#dce8d6;margin-top:4px">Tap / Swipe Up: Jump · Swipe Down: Slide · Double Tap: Sneak</div>';
+        panel.appendChild(playerControls);
+        var playerButtonStyle = 'flex:1;min-width:0;min-height:31px;padding:4px;background:rgba(38,51,41,.96);color:#fff;border:1px solid #9bad92;border-radius:5px;font:10px monospace;';
+        playerControls.querySelectorAll('button').forEach(function (button) { button.style.cssText = playerButtonStyle; });
+        var playerFileInput = playerControls.querySelector('#cs-player-file');
+        var playerSneakEnabled = false;
         var flyEnabled = false;
         var sneakEnabled = false;
         var sprintEnabled = false;
@@ -119,6 +132,11 @@
                 selectedLab = index;
                 if (index !== 1) stopFlyVertical();
                 worldControls.style.display = index === 1 ? 'flex' : 'none';
+                playerControls.style.display = index === 4 ? 'block' : 'none';
+                panel.querySelector('#cs-debug-world-panel').style.display = index === 4 ? 'none' : 'block';
+                var cameraPanel = panel.querySelector('#cs-debug-camera-panel');
+                cameraPanel.style.top = index === 4 ? '72px' : 'auto';
+                cameraPanel.style.bottom = index === 4 ? 'auto' : '10px';
                 sceneName.textContent = 'SCENE: ' + name.toUpperCase();
                 sceneList.querySelectorAll('button').forEach(function (item, itemIndex) {
                     item.textContent = (itemIndex === index ? '✓ ' : '') +
@@ -129,7 +147,7 @@
                 joystick.style.display = index <= 1 ? 'block' : 'none';
                 panel.querySelector('#cs-debug-camera-hint').innerHTML = index === 1
                     ? 'Drag · Look<br>Pinch · FOV'
-                    : 'Drag · Rotate<br>Pinch · Zoom';
+                    : index === 4 ? 'Drag · Orbit<br>Pinch · Zoom' : 'Drag · Rotate<br>Pinch · Zoom';
                 sceneOptions.style.display = 'none';
                 sceneToggle.setAttribute('aria-expanded', 'false');
                 sceneArrow.textContent = '▾';
@@ -143,6 +161,52 @@
             sceneOptions.style.display = expanded ? 'none' : 'block';
             sceneArrow.textContent = expanded ? '▾' : '▴';
         });
+
+
+        function playerMode(mode) {
+            if (typeof Module._debug_player_mode === 'function') Module._debug_player_mode(mode);
+        }
+        function playerAction(name, value) {
+            var fn = Module['_debug_player_' + name];
+            if (typeof fn === 'function') fn(value === undefined ? 1 : value);
+        }
+        playerControls.querySelector('#cs-player-idle').addEventListener('click', function(){playerMode(0);});
+        playerControls.querySelector('#cs-player-walk').addEventListener('click', function(){playerMode(1);});
+        playerControls.querySelector('#cs-player-run').addEventListener('click', function(){playerMode(2);});
+        playerControls.querySelector('#cs-player-sneak').addEventListener('click', function(){
+            playerSneakEnabled = !playerSneakEnabled;
+            playerAction('sneak', playerSneakEnabled ? 1 : 0);
+            this.textContent = playerSneakEnabled ? 'SNEAK: ON' : 'SNEAK';
+        });
+        playerControls.querySelector('#cs-player-jump').addEventListener('click', function(){playerAction('jump');});
+        var slideButton = playerControls.querySelector('#cs-player-slide');
+        slideButton.addEventListener('pointerdown', function(event){event.preventDefault();playerAction('slide',1);});
+        ['pointerup','pointercancel','pointerleave'].forEach(function(type){
+            slideButton.addEventListener(type,function(){playerAction('slide',0);});
+        });
+        playerControls.querySelector('#cs-player-custom').addEventListener('click',function(){playerFileInput.click();});
+        playerFileInput.addEventListener('change',function(){
+            var file=playerFileInput.files&&playerFileInput.files[0];if(!file)return;
+            if(file.type!=='image/png'){panel.querySelector('#cs-player-skin-status').textContent='Please choose a PNG skin.';return;}
+            var reader=new FileReader();
+            reader.onload=function(){
+                var bytes=new Uint8Array(reader.result);
+                var ok=typeof setPlayerSkinPng==='function'&&setPlayerSkinPng(bytes);
+                panel.querySelector('#cs-player-skin-status').textContent=ok?'Custom skin applied.':'Skin rejected: dimensions must match the GLB skin.';
+            };
+            reader.onerror=function(){panel.querySelector('#cs-player-skin-status').textContent='Could not read selected PNG.';};
+            reader.readAsArrayBuffer(file);
+        });
+        function applyBundledSkin(fileName){
+            try{
+                if(!Module.FS||typeof Module.FS.readFile!=='function')throw new Error('Embedded asset filesystem unavailable');
+                var bytes=Module.FS.readFile('/assets/player/arnix/'+fileName);
+                var ok=typeof setPlayerSkinPng==='function'&&setPlayerSkinPng(bytes);
+                panel.querySelector('#cs-player-skin-status').textContent=ok?'Skin applied: '+fileName:'Skin rejected: check PNG dimensions.';
+            }catch(error){panel.querySelector('#cs-player-skin-status').textContent='Preset unavailable in this build.';}
+        }
+        playerControls.querySelector('#cs-player-skin-a').addEventListener('click',function(){applyBundledSkin('arnix90.png');});
+        playerControls.querySelector('#cs-player-skin-b').addEventListener('click',function(){applyBundledSkin('gamerarnabxyz.png');});
 
         function adjustCamera(yaw, pitch, zoom) {
             if (typeof Module._debug_camera_adjust === 'function')
@@ -213,10 +277,10 @@
         joystick.addEventListener('pointerup', endJoystick);
         joystick.addEventListener('pointercancel', endJoystick);
         panel.querySelector('#cs-debug-zoom-out').addEventListener('click', function () {
-            if (selectedLab <= 1) adjustCamera(0, 0, 0.12);
+            if (selectedLab <= 1 || selectedLab === 4) adjustCamera(0, 0, 0.12);
         });
         panel.querySelector('#cs-debug-zoom-in').addEventListener('click', function () {
-            if (selectedLab <= 1) adjustCamera(0, 0, -0.12);
+            if (selectedLab <= 1 || selectedLab === 4) adjustCamera(0, 0, -0.12);
         });
         panel.querySelector('#cs-debug-jump').addEventListener('click', function () {
             if (selectedLab === 1 && typeof Module._debug_world_player_jump === 'function')
@@ -279,39 +343,64 @@
 
         var pointers = new Map();
         var previousDistance = 0;
+        var multiPointerGesture = false;
+        var lastPlayerTapAt = 0;
+        var pendingPlayerTapTimer = 0;
         function pointerDistance() {
             var points = Array.from(pointers.values());
             if (points.length < 2) return 0;
             return Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
         }
         function onPointerDown(event) {
-            pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+            pointers.set(event.pointerId, { x:event.clientX,y:event.clientY,startX:event.clientX,startY:event.clientY,startAt:performance.now() });
             if (canvas && canvas.setPointerCapture) canvas.setPointerCapture(event.pointerId);
-            if (pointers.size === 2) previousDistance = pointerDistance();
+            if (pointers.size >= 2) { multiPointerGesture = true; previousDistance = pointerDistance(); }
         }
         function onPointerMove(event) {
             if (!pointers.has(event.pointerId)) return;
             var previous = pointers.get(event.pointerId);
-            pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+            pointers.set(event.pointerId, { x:event.clientX,y:event.clientY,startX:previous.startX,startY:previous.startY,startAt:previous.startAt });
             if (pointers.size >= 2) {
                 var distance = pointerDistance();
-                if (previousDistance > 0 && distance > 0 &&
-                    selectedLab <= 1) {
+                if (previousDistance > 0 && distance > 0 && (selectedLab <= 1 || selectedLab === 4))
                     adjustCamera(0, 0, (previousDistance - distance) * 0.002);
-                }
                 previousDistance = distance;
             } else if (selectedLab === 1) {
-                adjustCamera((event.clientX - previous.x) * 0.008,
-                    -(event.clientY - previous.y) * 0.006, 0);
+                adjustCamera((event.clientX - previous.x) * 0.008,-(event.clientY - previous.y) * 0.006,0);
             } else if (selectedLab === 0) {
-                adjustCamera(-(event.clientX - previous.x) * 0.008,
-                    (event.clientY - previous.y) * 0.006, 0);
+                adjustCamera(-(event.clientX - previous.x) * 0.008,(event.clientY - previous.y) * 0.006,0);
+            } else if (selectedLab === 4) {
+                adjustCamera((event.clientX - previous.x) * 0.008,-(event.clientY - previous.y) * 0.006,0);
             }
             event.preventDefault();
         }
         function onPointerEnd(event) {
+            var point=pointers.get(event.pointerId);
+            if(point&&selectedLab===4&&pointers.size===1&&!multiPointerGesture&&event.type==='pointerup'){
+                var rect=canvas.getBoundingClientRect();
+                var px=point.startX-rect.left,py=point.startY-rect.top;
+                var onPlayer=px>rect.width*.24&&px<rect.width*.76&&py>rect.height*.16&&py<rect.height*.86;
+                var dx=event.clientX-point.startX,dy=event.clientY-point.startY;
+                if(onPlayer&&Math.abs(dy)>38){
+                    if(pendingPlayerTapTimer){window.clearTimeout(pendingPlayerTapTimer);pendingPlayerTapTimer=0;}
+                    if(dy<0)playerAction('jump');
+                    else{playerAction('slide',1);window.setTimeout(function(){playerAction('slide',0);},650);}
+                }else if(onPlayer&&Math.abs(dx)<28&&Math.abs(dy)<28&&performance.now()-point.startAt<320){
+                    var now=performance.now();
+                    if(pendingPlayerTapTimer&&now-lastPlayerTapAt<330){
+                        window.clearTimeout(pendingPlayerTapTimer);pendingPlayerTapTimer=0;
+                        playerSneakEnabled=!playerSneakEnabled;playerAction('sneak',playerSneakEnabled?1:0);
+                        var sneakButton=playerControls.querySelector('#cs-player-sneak');
+                        sneakButton.textContent=playerSneakEnabled?'SNEAK: ON':'SNEAK';
+                    }else{
+                        lastPlayerTapAt=now;
+                        pendingPlayerTapTimer=window.setTimeout(function(){pendingPlayerTapTimer=0;playerAction('jump');},330);
+                    }
+                }
+            }
             pointers.delete(event.pointerId);
-            previousDistance = pointers.size === 2 ? pointerDistance() : 0;
+            previousDistance=pointers.size===2?pointerDistance():0;
+            if(pointers.size===0)multiPointerGesture=false;
         }
         if (canvas) {
             canvas.addEventListener('pointerdown', onPointerDown);
@@ -323,6 +412,7 @@
         var statsTimer = window.setInterval(function () {
             if (!panel.isConnected) {
                 window.clearInterval(statsTimer);
+            if(pendingPlayerTapTimer)window.clearTimeout(pendingPlayerTapTimer);
                 return;
             }
             var fps = typeof Module._debug_get_fps === 'function' ? Module._debug_get_fps() : 0;

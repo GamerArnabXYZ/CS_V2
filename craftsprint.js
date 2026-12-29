@@ -762,20 +762,20 @@ function createWasm() {
   });
   return {};
 }
-var tempDouble, tempI64, ASM_CONSTS = {78568:function() {
+var tempDouble, tempI64, ASM_CONSTS = {123400:function() {
   return document.hidden ? 1 : 0;
-}, 78604:function() {
+}, 123436:function() {
   return Math.max(1, window.innerWidth | 0);
-}, 78651:function() {
+}, 123483:function() {
   return Math.max(1, window.innerHeight | 0);
-}, 78699:function() {
+}, 123531:function() {
   return Math.min(Math.max(window.devicePixelRatio || 1, 1), 1.5);
-}, 78772:function(a, b) {
+}, 123604:function(a, b) {
   var c = document.getElementById("canvas");
   c && (c.style.position = "fixed", c.style.top = "0", c.style.left = "0", c.style.display = "block", c.style.width = a + "px", c.style.height = b + "px");
-}, 78984:function() {
+}, 123816:function() {
   return document.hidden ? 1 : 0;
-}, 79020:function(a, b, c, d, e) {
+}, 123852:function(a, b, c, d, e) {
   "function" === typeof updateUI && updateUI(a, b, c, d, e);
 }};
 function ExitStatus(a) {
@@ -3755,29 +3755,37 @@ n:_glGenBuffers, T:_glGenTextures, e:_glGetAttribLocation, o:_glGetError, u:_glG
   return (_debug_world_player_vertical = Module._debug_world_player_vertical = wasmExports.Ja)(a);
 }, _debug_world_player_jump = Module._debug_world_player_jump = function() {
   return (_debug_world_player_jump = Module._debug_world_player_jump = wasmExports.Ka)();
+}, _debug_player_mode = Module._debug_player_mode = function(a) {
+  return (_debug_player_mode = Module._debug_player_mode = wasmExports.La)(a);
+}, _debug_player_sneak = Module._debug_player_sneak = function(a) {
+  return (_debug_player_sneak = Module._debug_player_sneak = wasmExports.Ma)(a);
+}, _debug_player_slide = Module._debug_player_slide = function(a) {
+  return (_debug_player_slide = Module._debug_player_slide = wasmExports.Na)(a);
+}, _debug_player_jump = Module._debug_player_jump = function() {
+  return (_debug_player_jump = Module._debug_player_jump = wasmExports.Oa)();
 }, _debug_get_fps = Module._debug_get_fps = function() {
-  return (_debug_get_fps = Module._debug_get_fps = wasmExports.La)();
+  return (_debug_get_fps = Module._debug_get_fps = wasmExports.Pa)();
 }, _debug_get_frame_time_ms = Module._debug_get_frame_time_ms = function() {
-  return (_debug_get_frame_time_ms = Module._debug_get_frame_time_ms = wasmExports.Ma)();
+  return (_debug_get_frame_time_ms = Module._debug_get_frame_time_ms = wasmExports.Qa)();
 }, _debug_get_active_chunks = Module._debug_get_active_chunks = function() {
-  return (_debug_get_active_chunks = Module._debug_get_active_chunks = wasmExports.Na)();
+  return (_debug_get_active_chunks = Module._debug_get_active_chunks = wasmExports.Ra)();
 }, _debug_get_visible_faces = Module._debug_get_visible_faces = function() {
-  return (_debug_get_visible_faces = Module._debug_get_visible_faces = wasmExports.Oa)();
+  return (_debug_get_visible_faces = Module._debug_get_visible_faces = wasmExports.Sa)();
 }, _debug_get_draw_calls = Module._debug_get_draw_calls = function() {
-  return (_debug_get_draw_calls = Module._debug_get_draw_calls = wasmExports.Pa)();
+  return (_debug_get_draw_calls = Module._debug_get_draw_calls = wasmExports.Ta)();
 }, _debug_get_memory_kb = Module._debug_get_memory_kb = function() {
-  return (_debug_get_memory_kb = Module._debug_get_memory_kb = wasmExports.Qa)();
+  return (_debug_get_memory_kb = Module._debug_get_memory_kb = wasmExports.Ua)();
 }, _handle_swipe = Module._handle_swipe = function(a, b) {
-  return (_handle_swipe = Module._handle_swipe = wasmExports.Ra)(a, b);
+  return (_handle_swipe = Module._handle_swipe = wasmExports.Va)(a, b);
 }, ___errno_location = function() {
-  return (___errno_location = wasmExports.Sa)();
+  return (___errno_location = wasmExports.Wa)();
 }, stackSave = function() {
-  return (stackSave = wasmExports.Ta)();
+  return (stackSave = wasmExports.Xa)();
 }, stackRestore = function(a) {
-  return (stackRestore = wasmExports.Ua)(a);
+  return (stackRestore = wasmExports.Ya)(a);
 }, stackAlloc = function(a) {
-  return (stackAlloc = wasmExports.Va)(a);
-}, ___emscripten_embedded_file_data = Module.___emscripten_embedded_file_data = 74400;
+  return (stackAlloc = wasmExports.Za)(a);
+}, ___emscripten_embedded_file_data = Module.___emscripten_embedded_file_data = 119196;
 Module.addRunDependency = addRunDependency;
 Module.removeRunDependency = removeRunDependency;
 Module.FS_createPath = FS.createPath;
@@ -3786,6 +3794,7 @@ Module.FS_createDevice = FS.createDevice;
 Module.ccall = ccall;
 Module.cwrap = cwrap;
 Module.FS_createPreloadedFile = FS.createPreloadedFile;
+Module.FS = FS;
 Module.FS_createDataFile = FS.createDataFile;
 Module.FS_unlink = FS.unlink;
 var calledRun;
