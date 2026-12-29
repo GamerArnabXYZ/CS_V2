@@ -327,6 +327,14 @@ void Engine::updateGameplayPlayerAnimation(float dt) {
         return;
     }
 
+    if (active == "player.slide.start.1" ||
+        active == "player.slide.loop.1") {
+        playerModel.playAnimation("player.slide.end.1", false, 0, 0);
+        return;
+    }
+    if (active == "player.slide.end.1" &&
+        !playerModel.isAnimationFinished()) return;
+
     if (player.isSneaking) {
         if (!player.sneakAnimationStarted) {
             playerModel.playAnimation("player.sneak.start", false, 0, 0);
@@ -346,14 +354,6 @@ void Engine::updateGameplayPlayerAnimation(float dt) {
         return;
     }
     if (active == "player.sneak.end" &&
-        !playerModel.isAnimationFinished()) return;
-
-    if (active == "player.slide.start.1" ||
-        active == "player.slide.loop.1") {
-        playerModel.playAnimation("player.slide.end.1", false, 0, 0);
-        return;
-    }
-    if (active == "player.slide.end.1" &&
         !playerModel.isAnimationFinished()) return;
 
     const char* locomotion = player.speed < 10.5f
