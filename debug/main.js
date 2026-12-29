@@ -93,6 +93,7 @@ window.addEventListener('resize', function() {
 
 // ── Touch input ─────────────────────────────────────────────────
 var activeTouchId = null;
+var touchStartAt = 0;
 
 document.addEventListener('touchstart', function(e) {
     // Swipe gestures belong to the game page; menu pages must keep native touch scrolling.
@@ -105,6 +106,7 @@ document.addEventListener('touchstart', function(e) {
 
     var t = e.changedTouches[0];
     activeTouchId = t.identifier;
+    touchStartAt = Date.now();
     startX = t.clientX;
     startY = t.clientY;
     e.preventDefault();
@@ -130,9 +132,13 @@ document.addEventListener('touchend', function(e) {
 
     var dx = t.clientX - startX;
     var dy = startY - t.clientY;
+    var heldMs = Date.now() - touchStartAt;
 
     if (Math.abs(dx) < 20 && Math.abs(dy) < 20) {
-        if (typeof Module._handle_swipe === 'function') Module._handle_swipe(0, 0);
+        if (heldMs >= 450 && typeof Module._trigger_sneak === 'function')
+            Module._trigger_sneak();
+        else if (typeof Module._handle_swipe === 'function')
+            Module._handle_swipe(0, 0);
         e.preventDefault();
         return;
     }
@@ -161,6 +167,13 @@ document.addEventListener('touchcancel', function(e) {
 // ── Keyboard ───────────────────────────────────────────────────
 document.addEventListener('keydown', function(e) {
     if (isGameOver) return;
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+        if (typeof Module._trigger_sneak === 'function') {
+            e.preventDefault();
+            Module._trigger_sneak();
+        }
+        return;
+    }
     var map = { ArrowLeft:[-200,0], ArrowRight:[200,0], ArrowUp:[0,200], ArrowDown:[0,-200],
                 KeyA:[-200,0], KeyD:[200,0], KeyW:[0,200], KeyS:[0,-200] };
     var v = map[e.code];

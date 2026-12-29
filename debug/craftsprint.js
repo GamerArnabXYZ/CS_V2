@@ -3874,14 +3874,16 @@ n:_glGenBuffers, D:_glGenTextures, g:_glGetAttribLocation, j:_glGetError, R:_glG
   return (_debug_get_memory_kb = Module._debug_get_memory_kb = wasmExports.Va)();
 }, _handle_swipe = Module._handle_swipe = function(a, b) {
   return (_handle_swipe = Module._handle_swipe = wasmExports.Wa)(a, b);
+}, _trigger_sneak = Module._trigger_sneak = function() {
+  return (_trigger_sneak = Module._trigger_sneak = wasmExports.Xa)();
 }, ___errno_location = function() {
-  return (___errno_location = wasmExports.Xa)();
+  return (___errno_location = wasmExports.Ya)();
 }, stackSave = function() {
-  return (stackSave = wasmExports.Ya)();
+  return (stackSave = wasmExports.Za)();
 }, stackRestore = function(a) {
-  return (stackRestore = wasmExports.Za)(a);
+  return (stackRestore = wasmExports._a)(a);
 }, stackAlloc = function(a) {
-  return (stackAlloc = wasmExports._a)(a);
+  return (stackAlloc = wasmExports.$a)(a);
 }, ___emscripten_embedded_file_data = Module.___emscripten_embedded_file_data = 121552;
 Module.addRunDependency = addRunDependency;
 Module.removeRunDependency = removeRunDependency;
