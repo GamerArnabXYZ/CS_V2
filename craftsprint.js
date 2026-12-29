@@ -762,20 +762,20 @@ function createWasm() {
   });
   return {};
 }
-var tempDouble, tempI64, ASM_CONSTS = {123480:function() {
+var tempDouble, tempI64, ASM_CONSTS = {123528:function() {
   return document.hidden ? 1 : 0;
-}, 123516:function() {
+}, 123564:function() {
   return Math.max(1, window.innerWidth | 0);
-}, 123563:function() {
-  return Math.max(1, window.innerHeight | 0);
 }, 123611:function() {
+  return Math.max(1, window.innerHeight | 0);
+}, 123659:function() {
   return Math.min(Math.max(window.devicePixelRatio || 1, 1), 1.5);
-}, 123684:function(a, b) {
+}, 123732:function(a, b) {
   var c = document.getElementById("canvas");
   c && (c.style.position = "fixed", c.style.top = "0", c.style.left = "0", c.style.display = "block", c.style.width = a + "px", c.style.height = b + "px");
-}, 123896:function() {
+}, 123944:function() {
   return document.hidden ? 1 : 0;
-}, 123932:function(a, b, c, d, e) {
+}, 123980:function(a, b, c, d, e) {
   "function" === typeof updateUI && updateUI(a, b, c, d, e);
 }};
 function ExitStatus(a) {
@@ -3777,15 +3777,17 @@ n:_glGenBuffers, T:_glGenTextures, e:_glGetAttribLocation, o:_glGetError, u:_glG
   return (_debug_get_memory_kb = Module._debug_get_memory_kb = wasmExports.Ua)();
 }, _handle_swipe = Module._handle_swipe = function(a, b) {
   return (_handle_swipe = Module._handle_swipe = wasmExports.Va)(a, b);
+}, _trigger_sneak = Module._trigger_sneak = function() {
+  return (_trigger_sneak = Module._trigger_sneak = wasmExports.Wa)();
 }, ___errno_location = function() {
-  return (___errno_location = wasmExports.Wa)();
+  return (___errno_location = wasmExports.Xa)();
 }, stackSave = function() {
-  return (stackSave = wasmExports.Xa)();
+  return (stackSave = wasmExports.Ya)();
 }, stackRestore = function(a) {
-  return (stackRestore = wasmExports.Ya)(a);
+  return (stackRestore = wasmExports.Za)(a);
 }, stackAlloc = function(a) {
-  return (stackAlloc = wasmExports.Za)(a);
-}, ___emscripten_embedded_file_data = Module.___emscripten_embedded_file_data = 119276;
+  return (stackAlloc = wasmExports._a)(a);
+}, ___emscripten_embedded_file_data = Module.___emscripten_embedded_file_data = 119324;
 Module.addRunDependency = addRunDependency;
 Module.removeRunDependency = removeRunDependency;
 Module.FS_createPath = FS.createPath;
