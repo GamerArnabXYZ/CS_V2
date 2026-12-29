@@ -3,6 +3,7 @@
 #include "../engine/world/ChunkCoordinates.hpp"
 #include "../engine/world/TerrainGenerator.hpp"
 #include "../engine/world/ChunkGenerator.hpp"
+#include "../engine/world/RoutePlanner.hpp"
 #include <cassert>
 #include <cstdint>
 #include <iostream>
@@ -377,6 +378,44 @@ int main() {
     grass.textureByFace[static_cast<unsigned>(BlockFace::NORTH)] = 2;
     assert(grass.textureFor(BlockFace::TOP) == 1);
     assert(grass.textureFor(BlockFace::NORTH) == 2);
+
+    // Route planning is seed-stable, continuous at segment boundaries,
+    // and samples the same deterministic terrain height function.
+    const RoutePlanner routeA(987654u, 28, 24, 22);
+    const RoutePlanner routeB(987654u, 28, 24, 22);
+    const RoutePlanner routeOther(987655u, 28, 24, 22);
+    RouteSegment routeFirst;
+    RouteSegment routeNext;
+    RouteSegment routeRepeat;
+    assert(routeA.segmentAt(0u, &routeFirst));
+    assert(routeA.segmentAt(1u, &routeNext));
+    assert(routeB.segmentAt(0u, &routeRepeat));
+    assert(routeFirst.startX == 0 && routeFirst.startZ == 0);
+    assert(routeFirst.endX == routeNext.startX);
+    assert(routeFirst.endZ == routeNext.startZ);
+    assert(routeFirst.startX == routeRepeat.startX);
+    assert(routeFirst.startZ == routeRepeat.startZ);
+    assert(routeFirst.endX == routeRepeat.endX);
+    assert(routeFirst.endZ == routeRepeat.endZ);
+    assert(routeFirst.endSurfaceY == routeA.surfaceHeightAt(
+        routeFirst.endX, routeFirst.endZ));
+    assert(routeA.surfaceHeightAt(12, -9) == routeB.surfaceHeightAt(12, -9));
+    RouteSegment otherFirst;
+    assert(routeOther.segmentAt(0u, &otherFirst));
+    bool foundTurn = false;
+    for (std::uint32_t i = 0; i < 128u; ++i) {
+        RouteSegment segment;
+        assert(routeA.segmentAt(i, &segment));
+        assert(segment.endX - segment.startX == 0 ||
+               segment.endZ - segment.startZ == 0);
+        assert((segment.endX - segment.startX == RoutePlanner::SEGMENT_LENGTH) ||
+               (segment.endX - segment.startX == -RoutePlanner::SEGMENT_LENGTH) ||
+               (segment.endZ - segment.startZ == RoutePlanner::SEGMENT_LENGTH) ||
+               (segment.endZ - segment.startZ == -RoutePlanner::SEGMENT_LENGTH));
+        if (segment.kind != RouteSegmentKind::STRAIGHT) foundTurn = true;
+    }
+    assert(foundTurn);
+    assert(!routeA.segmentAt(0u, 0));
 
     std::cout << "World core tests passed.\n";
     return 0;
