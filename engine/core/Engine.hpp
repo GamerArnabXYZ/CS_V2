@@ -172,6 +172,7 @@ private:
     void addCloudRow(float baseZ);
     void renderBiomeGround(float playerZ);
     void buildGameplayVoxelScene();
+    void updateGameplayPlayerAnimation(float dt);
 #if defined(CRAFTSPRINT_DEBUG_LAB)
     void buildVoxelDebugScene();
     void renderVoxelDebugScene();
