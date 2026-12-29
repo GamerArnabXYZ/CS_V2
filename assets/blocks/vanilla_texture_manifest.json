@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "purpose": "CraftSprint block material planning and future custom-texture replacement mapping.",
   "sourceReference": {
     "repository": "https://github.com/YozakuraStudios/MCBVanillaResourcePack",
@@ -494,6 +494,627 @@
         "all"
       ],
       "priority": 3
+    },
+    {
+      "materialId": "coarse_dirt",
+      "category": "terrain",
+      "source": "textures/blocks/coarse_dirt.png",
+      "localFile": null,
+      "plannedLocalFile": "coarse_dirt.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 1,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "red_sand",
+      "category": "terrain",
+      "source": "textures/blocks/red_sand.png",
+      "localFile": null,
+      "plannedLocalFile": "red_sand.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 2,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "podzol_top",
+      "category": "biome_surface",
+      "source": "textures/blocks/dirt_podzol_top.png",
+      "localFile": null,
+      "plannedLocalFile": "podzol_top.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 2,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "podzol_side",
+      "category": "biome_surface",
+      "source": "textures/blocks/dirt_podzol_side.png",
+      "localFile": null,
+      "plannedLocalFile": "podzol_side.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 2,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "mycelium_top",
+      "category": "biome_surface",
+      "source": "textures/blocks/mycelium_top.png",
+      "localFile": null,
+      "plannedLocalFile": "mycelium_top.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 3,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "mycelium_side",
+      "category": "biome_surface",
+      "source": "textures/blocks/mycelium_side.png",
+      "localFile": null,
+      "plannedLocalFile": "mycelium_side.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 3,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "snow_grass_side",
+      "category": "snow_biome",
+      "source": "textures/blocks/grass_block_snow.png",
+      "localFile": null,
+      "plannedLocalFile": "grass_snow.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 2,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "dripstone",
+      "category": "underground",
+      "source": "textures/blocks/dripstone_block.png",
+      "localFile": null,
+      "plannedLocalFile": "dripstone.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 3,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "mud",
+      "category": "wetland",
+      "source": "textures/blocks/mud.png",
+      "localFile": null,
+      "plannedLocalFile": "mud.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 3,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "spruce_planks",
+      "category": "track_structure",
+      "source": "textures/blocks/planks_spruce.png",
+      "localFile": null,
+      "plannedLocalFile": "planks_spruce.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 2,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "jungle_planks",
+      "category": "track_structure",
+      "source": "textures/blocks/planks_jungle.png",
+      "localFile": null,
+      "plannedLocalFile": "planks_jungle.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 3,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "acacia_planks",
+      "category": "track_structure",
+      "source": "textures/blocks/planks_acacia.png",
+      "localFile": null,
+      "plannedLocalFile": "planks_acacia.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 3,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "dark_oak_planks",
+      "category": "track_structure",
+      "source": "textures/blocks/planks_big_oak.png",
+      "localFile": null,
+      "plannedLocalFile": "planks_dark_oak.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 2,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "spruce_log_side",
+      "category": "vegetation",
+      "source": "textures/blocks/log_spruce.png",
+      "localFile": null,
+      "plannedLocalFile": "log_spruce.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 2,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "spruce_log_end",
+      "category": "vegetation",
+      "source": "textures/blocks/log_spruce_top.png",
+      "localFile": null,
+      "plannedLocalFile": "log_spruce_top.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 2,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "jungle_log_side",
+      "category": "vegetation",
+      "source": "textures/blocks/log_jungle.png",
+      "localFile": null,
+      "plannedLocalFile": "log_jungle.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 3,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "jungle_log_end",
+      "category": "vegetation",
+      "source": "textures/blocks/log_jungle_top.png",
+      "localFile": null,
+      "plannedLocalFile": "log_jungle_top.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 3,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "acacia_log_side",
+      "category": "vegetation",
+      "source": "textures/blocks/log_acacia.png",
+      "localFile": null,
+      "plannedLocalFile": "log_acacia.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 3,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "acacia_log_end",
+      "category": "vegetation",
+      "source": "textures/blocks/log_acacia_top.png",
+      "localFile": null,
+      "plannedLocalFile": "log_acacia_top.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 3,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "dark_oak_log_side",
+      "category": "vegetation",
+      "source": "textures/blocks/log_big_oak.png",
+      "localFile": null,
+      "plannedLocalFile": "log_dark_oak.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 3,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "dark_oak_log_end",
+      "category": "vegetation",
+      "source": "textures/blocks/log_big_oak_top.png",
+      "localFile": null,
+      "plannedLocalFile": "log_dark_oak_top.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 3,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "spruce_leaves",
+      "category": "vegetation_tint",
+      "source": "textures/blocks/leaves_spruce_opaque.png",
+      "localFile": null,
+      "plannedLocalFile": "leaves_spruce_opaque.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 2,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "jungle_leaves",
+      "category": "vegetation_tint",
+      "source": "textures/blocks/leaves_jungle_opaque.png",
+      "localFile": null,
+      "plannedLocalFile": "leaves_jungle_opaque.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 2,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "acacia_leaves",
+      "category": "vegetation_tint",
+      "source": "textures/blocks/leaves_acacia_opaque.png",
+      "localFile": null,
+      "plannedLocalFile": "leaves_acacia_opaque.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 3,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "dark_oak_leaves",
+      "category": "vegetation_tint",
+      "source": "textures/blocks/leaves_big_oak_opaque.png",
+      "localFile": null,
+      "plannedLocalFile": "leaves_dark_oak_opaque.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 2,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "oak_sapling",
+      "category": "vegetation",
+      "source": "textures/blocks/sapling_oak.png",
+      "localFile": null,
+      "plannedLocalFile": "sapling_oak.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 3,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "birch_sapling",
+      "category": "vegetation",
+      "source": "textures/blocks/sapling_birch.png",
+      "localFile": null,
+      "plannedLocalFile": "sapling_birch.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 3,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "vine",
+      "category": "vegetation",
+      "source": "textures/blocks/vine.png",
+      "localFile": null,
+      "plannedLocalFile": "vine.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 3,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "powered_rail_active",
+      "category": "railway",
+      "source": "textures/blocks/rail_golden_powered.png",
+      "localFile": null,
+      "plannedLocalFile": "rail_golden_powered.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 2,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "detector_rail_active",
+      "category": "railway",
+      "source": "textures/blocks/rail_detector_powered.png",
+      "localFile": null,
+      "plannedLocalFile": "rail_detector_powered.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 3,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "activator_rail",
+      "category": "railway",
+      "source": "textures/blocks/rail_activator.png",
+      "localFile": null,
+      "plannedLocalFile": "rail_activator.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 3,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "activator_rail_active",
+      "category": "railway",
+      "source": "textures/blocks/rail_activator_powered.png",
+      "localFile": null,
+      "plannedLocalFile": "rail_activator_powered.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 3,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "mossy_cobblestone",
+      "category": "track_structure",
+      "source": "textures/blocks/cobblestone_mossy.png",
+      "localFile": null,
+      "plannedLocalFile": "cobblestone_mossy.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 2,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "iron_block",
+      "category": "railway_structure",
+      "source": "textures/blocks/iron_block.png",
+      "localFile": null,
+      "plannedLocalFile": "iron_block.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 2,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "gold_block",
+      "category": "railway_structure",
+      "source": "textures/blocks/gold_block.png",
+      "localFile": null,
+      "plannedLocalFile": "gold_block.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 3,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "redstone_block",
+      "category": "railway_structure",
+      "source": "textures/blocks/redstone_block.png",
+      "localFile": null,
+      "plannedLocalFile": "redstone_block.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 3,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "chain",
+      "category": "railway_structure",
+      "source": "textures/blocks/chain1.png",
+      "localFile": null,
+      "plannedLocalFile": "chain.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 3,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "lantern",
+      "category": "railway_structure",
+      "source": "textures/blocks/lantern.png",
+      "localFile": null,
+      "plannedLocalFile": "lantern.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 2,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "torch",
+      "category": "railway_structure",
+      "source": "textures/blocks/torch_on.png",
+      "localFile": null,
+      "plannedLocalFile": "torch.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 2,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "ladder",
+      "category": "tunnel_structure",
+      "source": "textures/blocks/ladder.png",
+      "localFile": null,
+      "plannedLocalFile": "ladder.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 3,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "wood_door_lower",
+      "category": "structure",
+      "source": "textures/blocks/door_wood_lower.png",
+      "localFile": null,
+      "plannedLocalFile": "door_wood_lower.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 3,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "wood_door_upper",
+      "category": "structure",
+      "source": "textures/blocks/door_wood_upper.png",
+      "localFile": null,
+      "plannedLocalFile": "door_wood_upper.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 3,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "wood_trapdoor",
+      "category": "structure",
+      "source": "textures/blocks/trapdoor.png",
+      "localFile": null,
+      "plannedLocalFile": "trapdoor.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 3,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "lava_still",
+      "category": "environment_fx",
+      "source": "textures/blocks/lava_still.png",
+      "localFile": null,
+      "plannedLocalFile": "lava_still.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 3,
+      "acquisitionStatus": "reference_only_license_review"
+    },
+    {
+      "materialId": "lava_flow",
+      "category": "environment_fx",
+      "source": "textures/blocks/lava_flow.png",
+      "localFile": null,
+      "plannedLocalFile": "lava_flow.png",
+      "faces": [
+        "all"
+      ],
+      "priority": 3,
+      "acquisitionStatus": "reference_only_license_review"
+    }
+  ],
+  "assetPlanning": {
+    "lastReviewed": "2026-12-29",
+    "upstreamTree": "https://github.com/YozakuraStudios/MCBVanillaResourcePack/tree/master",
+    "upstreamTreeSha": "d3107c994d7acb0a26d32f09d163356ae7fe3a45",
+    "upstreamLicenseStatus": "No repository license metadata or LICENSE file was found during this review. Do not copy upstream image bytes into CS_V2 until the user confirms they have redistribution permission or supplies licensed/original replacements.",
+    "acquisitionRule": "Keep exact upstream paths as references. Existing local assets remain usable. New source images are not marked imported until actual files are present and verified.",
+    "atlasPolicy": "Block textures only; split pages by opaque, cutout, and animated/water classes. Never add entity skins or every source-pack file to the block atlas.",
+    "mobileBudget": "Target 16x16 pixel textures, nearest sampling, GLES2/WebGL1-compatible atlas pages, and load only registered materials."
+  },
+  "entityTextureReferences": [
+    {
+      "role": "passive_background_npc",
+      "source": "textures/entity/cow/cow.png",
+      "modelDependency": "cow model + UV layout",
+      "priority": 2,
+      "status": "reference_only_license_review"
+    },
+    {
+      "role": "passive_background_npc",
+      "source": "textures/entity/pig/pig.png",
+      "modelDependency": "pig model + UV layout",
+      "priority": 2,
+      "status": "reference_only_license_review"
+    },
+    {
+      "role": "passive_background_npc",
+      "source": "textures/entity/chicken/chicken.png",
+      "modelDependency": "chicken model + UV layout",
+      "priority": 3,
+      "status": "reference_only_license_review"
+    },
+    {
+      "role": "passive_background_npc",
+      "source": "textures/entity/wolf/wolf.png",
+      "modelDependency": "wolf model + UV layout",
+      "priority": 3,
+      "status": "reference_only_license_review"
+    },
+    {
+      "role": "passive_background_npc",
+      "source": "textures/entity/fox/fox.png",
+      "modelDependency": "fox model + UV layout",
+      "priority": 3,
+      "status": "reference_only_license_review"
+    },
+    {
+      "role": "passive_background_npc",
+      "source": "textures/entity/bee/bee.png",
+      "modelDependency": "bee model + UV layout",
+      "priority": 3,
+      "status": "reference_only_license_review"
+    },
+    {
+      "role": "hostile_background_npc",
+      "source": "textures/entity/creeper/creeper.png",
+      "modelDependency": "creeper model + UV layout",
+      "priority": 3,
+      "status": "reference_only_license_review"
+    },
+    {
+      "role": "hostile_background_npc",
+      "source": "textures/entity/zombie/zombie.png",
+      "modelDependency": "zombie model + UV layout",
+      "priority": 3,
+      "status": "reference_only_license_review"
+    },
+    {
+      "role": "hostile_background_npc",
+      "source": "textures/entity/skeleton/skeleton.png",
+      "modelDependency": "skeleton model + UV layout",
+      "priority": 3,
+      "status": "reference_only_license_review"
+    },
+    {
+      "role": "village_background_npc",
+      "source": "textures/entity/villager/villager.png",
+      "modelDependency": "villager model + UV layout",
+      "priority": 3,
+      "status": "reference_only_license_review"
     }
   ]
 }
