@@ -28,6 +28,10 @@ private:
  GltfAnimationPlayer animationPlayer;
  std::vector<std::unique_ptr<NodePart> > parts;
  std::vector<GltfNodePose> poses;
+ // Reused render-thread scratch buffers avoid per-frame heap allocations.
+ mutable std::vector<GltfNodePose> drawPoseScratch;
+ mutable std::vector<Mat4> drawWorldScratch;
+ mutable std::vector<unsigned char> hierarchyStateScratch;
  DecodedImageRGBA skin;
  Mat4 normalization;
  bool hasModel,gpuContextReady,alphaMasked;

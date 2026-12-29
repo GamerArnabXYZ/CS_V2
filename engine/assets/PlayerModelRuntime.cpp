@@ -2,7 +2,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
-#include <functional>
 #include <utility>
 namespace {
 const std::size_t INVALID_NODE=static_cast<std::size_t>(-1);
@@ -19,6 +18,23 @@ void transformPoint(const Mat4&m,const float*in,float*out){
  out[0]=m.m[0]*in[0]+m.m[4]*in[1]+m.m[8]*in[2]+m.m[12];
  out[1]=m.m[1]*in[0]+m.m[5]*in[1]+m.m[9]*in[2]+m.m[13];
  out[2]=m.m[2]*in[0]+m.m[6]*in[1]+m.m[10]*in[2]+m.m[14];
+}
+bool resolveWorldNode(std::size_t index,const GltfNodeHierarchy&hierarchy,
+ const std::vector<GltfNodePose>&localPoses,std::vector<Mat4>*worldMatrices,
+ std::vector<unsigned char>*state){
+ if(index>=hierarchy.nodes.size()||index>=localPoses.size()||!worldMatrices||!state)return false;
+ if((*state)[index]==2)return true;
+ if((*state)[index]==1)return false;
+ (*state)[index]=1;
+ Mat4 local=poseMatrix(localPoses[index]);
+ const std::size_t parent=hierarchy.nodes[index].parentIndex;
+ if(parent!=INVALID_NODE){
+  if(parent>=hierarchy.nodes.size()||!resolveWorldNode(parent,hierarchy,localPoses,worldMatrices,state))return false;
+  (*worldMatrices)[index]=(*worldMatrices)[parent];
+  (*worldMatrices)[index].multiply(local);
+ }else (*worldMatrices)[index]=local;
+ (*state)[index]=2;
+ return true;
 }
 }
 PlayerModelRuntime::PlayerModelRuntime():hasModel(false),gpuContextReady(false),alphaMasked(true),alphaCutoff(.5f){}
@@ -55,14 +71,11 @@ bool PlayerModelRuntime::load(const void*bytes,std::size_t byteCount,char*error,
 }
 bool PlayerModelRuntime::buildWorldMatrices(const std::vector<GltfNodePose>&localPoses,std::vector<Mat4>*worldMatrices)const{
  if(!worldMatrices||localPoses.size()!=hierarchy.nodes.size())return false;
- worldMatrices->resize(hierarchy.nodes.size());std::vector<unsigned char>state(hierarchy.nodes.size(),0);
- std::function<bool(std::size_t)>resolve=[&](std::size_t index)->bool{
-  if(index>=hierarchy.nodes.size())return false;if(state[index]==2)return true;if(state[index]==1)return false;state[index]=1;
-  Mat4 local=poseMatrix(localPoses[index]);const std::size_t parent=hierarchy.nodes[index].parentIndex;
-  if(parent!=INVALID_NODE){if(parent>=hierarchy.nodes.size()||!resolve(parent))return false;(*worldMatrices)[index]=(*worldMatrices)[parent];(*worldMatrices)[index].multiply(local);}
-  else (*worldMatrices)[index]=local;state[index]=2;return true;
- };
- for(std::size_t i=0;i<hierarchy.nodes.size();++i)if(!resolve(i))return false;return true;
+ worldMatrices->resize(hierarchy.nodes.size());
+ hierarchyStateScratch.assign(hierarchy.nodes.size(),0);
+ for(std::size_t i=0;i<hierarchy.nodes.size();++i)
+  if(!resolveWorldNode(i,hierarchy,localPoses,worldMatrices,&hierarchyStateScratch))return false;
+ return true;
 }
 bool PlayerModelRuntime::calculateNormalization(char*error,std::size_t errorCapacity){
  if(!animationPlayer.sample(&poses,error,errorCapacity))return false;std::vector<Mat4>world;
@@ -94,8 +107,16 @@ bool PlayerModelRuntime::playAnimation(const std::string&name,bool loop,char*err
 bool PlayerModelRuntime::hasClip(const std::string&name)const{for(std::size_t i=0;i<animations.clips.size();++i)if(animations.clips[i].name==name)return true;return false;}
 bool PlayerModelRuntime::isReady()const{if(!hasModel||parts.empty())return false;for(std::size_t i=0;i<parts.size();++i)if(!parts[i]->renderer.isReady())return false;return true;}
 void PlayerModelRuntime::draw(const Mat4&vp,const Vec3&position,float scale)const{
- if(!isReady())return;std::vector<GltfNodePose>current;char e[128]={};if(!animationPlayer.sample(&current,e,sizeof(e)))return;
- std::vector<Mat4>world;if(!buildWorldMatrices(current,&world))return;
- Mat4 root=Mat4::translate(position.x,position.y,position.z);root.multiply(Mat4::scale(scale,scale,scale));root.multiply(normalization);
- for(std::size_t i=0;i<parts.size();++i){Mat4 model=root;model.multiply(world[parts[i]->nodeIndex]);parts[i]->renderer.draw(vp,model);}
+ if(!isReady())return;
+ char e[128]={};
+ if(!animationPlayer.sample(&drawPoseScratch,e,sizeof(e)))return;
+ if(!buildWorldMatrices(drawPoseScratch,&drawWorldScratch))return;
+ Mat4 root=Mat4::translate(position.x,position.y,position.z);
+ root.multiply(Mat4::scale(scale,scale,scale));
+ root.multiply(normalization);
+ for(std::size_t i=0;i<parts.size();++i){
+  Mat4 model=root;
+  model.multiply(drawWorldScratch[parts[i]->nodeIndex]);
+  parts[i]->renderer.draw(vp,model);
+ }
 }
