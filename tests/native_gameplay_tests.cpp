@@ -70,6 +70,37 @@ void testJumpAndSlide() {
     check(!player.isSliding, "Slide ends after its duration");
 }
 
+void testSneakAbility() {
+    Player player;
+    const float initialSpeed = player.speed;
+    player.update(0.1f, Action::SNEAK);
+
+    check(player.isSneaking, "Sneak action activates the ability");
+    check(near(player.sneakTimer, Player::SNEAK_ACTIVE_DURATION - 0.1f),
+          "Sneak active timer starts at five seconds");
+    check(near(player.movementSpeed(), player.speed * 0.5f),
+          "Sneak halves effective world movement speed");
+    check(near(-player.pos.z, player.movementSpeed() * 0.1f),
+          "Sneak movement uses the reduced speed");
+
+    for (int i = 0; i < 60 && player.isSneaking; ++i)
+        player.update(0.1f, Action::NONE);
+    check(!player.isSneaking, "Sneak automatically ends after its active duration");
+    check(near(player.sneakCooldownTimer, Player::SNEAK_COOLDOWN_DURATION),
+          "Sneak starts a 25-second cooldown after ending");
+
+    player.update(1.0f, Action::SNEAK);
+    check(!player.isSneaking, "Sneak cannot reactivate during cooldown");
+    check(near(player.sneakCooldownTimer, 24.0f),
+          "Cooldown counts down in real time");
+
+    player.update(24.0f, Action::NONE);
+    check(player.canActivateSneak(), "Sneak becomes available after cooldown");
+    player.update(0.01f, Action::SNEAK);
+    check(player.isSneaking, "Sneak can activate again after cooldown");
+    check(player.speed > initialSpeed, "Normal speed progression remains intact");
+}
+
 void testComboAndSpeed() {
     Player player;
     player.addCombo();
@@ -150,6 +181,7 @@ void testWorldProgressionAndParticles() {
 int main() {
     testPlayerMovement();
     testJumpAndSlide();
+    testSneakAbility();
     testComboAndSpeed();
     testInputManager();
     testWorldProgressionAndParticles();

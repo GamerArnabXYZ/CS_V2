@@ -70,6 +70,12 @@ Java_io_craftsprint_GameActivity_handleSwipe(JNIEnv*, jobject, jfloat dx, jfloat
     if (gEngine) InputManager::instance().handleSwipe(dx, dy);
 }
 
+JNIEXPORT void JNICALL
+Java_io_craftsprint_GameActivity_triggerSneak(JNIEnv*, jobject) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    if (gEngine) InputManager::instance().triggerSneak();
+}
+
 JNIEXPORT jintArray JNICALL
 Java_io_craftsprint_GameActivity_getUiState(JNIEnv* env, jobject) {
     jint values[4] = {0, 0, 1, 0};
@@ -708,6 +714,10 @@ EMSCRIPTEN_KEEPALIVE int debug_get_memory_kb() {
 
 EMSCRIPTEN_KEEPALIVE void handle_swipe(float dx, float dy) {
     InputManager::instance().handleSwipe(dx, dy);
+}
+
+EMSCRIPTEN_KEEPALIVE void trigger_sneak() {
+    InputManager::instance().triggerSneak();
 }
 
 } // extern "C"
