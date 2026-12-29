@@ -58,12 +58,21 @@ struct GltfStaticMeshData {
     void clear();
 };
 
+struct GltfNodeMeshData {
+    std::size_t nodeIndex;
+    GltfStaticMeshData mesh;
+};
+
 bool loadGlbEmbeddedImage(const void* bytes, std::size_t byteCount,
                           std::size_t imageIndex, GltfEmbeddedImageData* image,
                           char* error, std::size_t errorCapacity);
 
 bool inspectGlb(const void* bytes, std::size_t byteCount,
                 GltfAssetSummary* summary, char* error, std::size_t errorCapacity);
+
+bool loadGlbNodeMeshes(const void* bytes, std::size_t byteCount,
+                       std::vector<GltfNodeMeshData>* nodeMeshes,
+                       char* error, std::size_t errorCapacity);
 
 bool loadGlbStaticMesh(const void* bytes, std::size_t byteCount,
                        GltfStaticMeshData* mesh, char* error,

@@ -309,6 +309,31 @@ void Engine::update(float dt) {
     // Debug Lab is a separate test mode: discard gameplay input and freeze the run.
     if (debug.isEnabled()) {
         InputManager::instance().popAction();
+        if (debug.selectedLab() == DebugLabId::PLAYER) {
+            const float stepDt = std::max(0.0f, std::min(0.05f, dt));
+            playerModel.update(stepDt);
+            if (debugPlayerAction == 1 && playerModel.isAnimationFinished()) {
+                debugPlayerAction = 0;
+                setDebugPlayerMode(debugPlayerMode);
+            } else if (debugPlayerAction == 2 && playerModel.isAnimationFinished()) {
+                if (debugPlayerSlideHeld) playerModel.playAnimation("player.slide.loop.1", true, 0, 0);
+                else { debugPlayerAction = 3; playerModel.playAnimation("player.slide.end.1", false, 0, 0); }
+            } else if (debugPlayerAction == 3 && playerModel.isAnimationFinished()) {
+                debugPlayerAction = 0;
+                setDebugPlayerMode(debugPlayerMode);
+            } else if (debugPlayerAction == 4 && playerModel.isAnimationFinished()) {
+                debugPlayerAction = 0;
+                setDebugPlayerMode(debugPlayerMode);
+            } else if (debugPlayerAction == 5 && playerModel.isAnimationFinished()) {
+                debugPlayerAction = 0;
+                debugPlayerSneakEnabled = true;
+                playerModel.playAnimation("player.sneak.walk", true, 0, 0);
+            } else if (debugPlayerAction == 6 && playerModel.isAnimationFinished()) {
+                debugPlayerAction = 0;
+                debugPlayerSneakEnabled = false;
+                setDebugPlayerMode(debugPlayerMode);
+            }
+        }
         if (debug.selectedLab() == DebugLabId::WORLD && worldDebugSceneReady) {
             const float stepDt = std::max(0.0f, std::min(0.05f, dt));
             const ChunkGenerator terrain(debug.getWorldSeed(), WORLD_DEBUG_BASE_HEIGHT, WORLD_DEBUG_HEIGHT_AMPLITUDE, WORLD_DEBUG_FEATURE_SCALE, 3);
@@ -593,6 +618,10 @@ void Engine::render() {
         renderWorldDebugScene();
         return;
     }
+    if (debug.isEnabled() && debug.selectedLab() == DebugLabId::PLAYER) {
+        renderPlayerDebugScene();
+        return;
+    }
 #endif
 #if defined(CRAFTSPRINT_DEBUG_LAB)
     // Non-voxel labs must never fall through to the live runner scene.
@@ -783,23 +812,82 @@ void Engine::adjustDebugCamera(float yawDelta, float pitchDelta, float zoomDelta
         yaw = &worldDebugCameraYaw;
         pitch = &worldDebugCameraPitch;
         zoom = &worldDebugCameraZoom;
+    } else if (debug.selectedLab() == DebugLabId::PLAYER) {
+        yaw = &playerDebugCameraYaw;
+        pitch = &playerDebugCameraPitch;
+        zoom = &playerDebugCameraZoom;
     } else return;
     if (std::isfinite(yawDelta)) {
         *yaw += std::max(-0.5f, std::min(0.5f, yawDelta));
         if (firstPerson) *yaw = std::remainder(*yaw, 2.0f * PI);
     }
     if (std::isfinite(pitchDelta)) {
-        const float minimum = firstPerson ? -1.35f : 0.18f;
-        const float maximum = firstPerson ? 1.35f : 1.25f;
+        const float minimum = firstPerson ? -1.35f : 0.08f;
+        const float maximum = firstPerson ? 1.35f : 1.35f;
         *pitch = std::max(minimum, std::min(maximum,
             *pitch + std::max(-0.5f, std::min(0.5f, pitchDelta))));
     }
     if (std::isfinite(zoomDelta)) {
         *zoom *= 1.0f + std::max(-0.35f, std::min(0.35f, zoomDelta));
-        const float minZoom = firstPerson ? 0.88f : 0.65f;
-        const float maxZoom = firstPerson ? 1.12f : 2.2f;
+        const float minZoom = firstPerson ? 0.88f : 0.55f;
+        const float maxZoom = firstPerson ? 1.12f : 2.8f;
         *zoom = std::max(minZoom, std::min(maxZoom, *zoom));
     }
+}
+
+
+void Engine::setDebugPlayerMode(std::uint8_t mode) {
+    if (!debug.isEnabled() || debug.selectedLab() != DebugLabId::PLAYER || mode > 2u) return;
+    debugPlayerMode = mode;
+    if (debugPlayerAction != 0) return;
+    if (debugPlayerSneakEnabled) {
+        playerModel.playAnimation("player.sneak.walk", true, 0, 0);
+        return;
+    }
+    const char* clips[] = {"player.idle.1", "player.walk.1", "player.run.1"};
+    playerModel.playAnimation(clips[mode], true, 0, 0);
+}
+
+void Engine::setDebugPlayerSneak(bool enabled) {
+    if (!debug.isEnabled() || debug.selectedLab() != DebugLabId::PLAYER) return;
+    if (enabled == debugPlayerSneakEnabled && debugPlayerAction == 0) return;
+    debugPlayerAction = enabled ? 5u : 6u;
+    playerModel.playAnimation(enabled ? "player.sneak.start" : "player.sneak.end",
+                              false, 0, 0);
+}
+
+void Engine::setDebugPlayerSlide(bool enabled) {
+    if (!debug.isEnabled() || debug.selectedLab() != DebugLabId::PLAYER) return;
+    debugPlayerSlideHeld = enabled;
+    if (enabled) {
+        debugPlayerAction = 2;
+        playerModel.playAnimation("player.slide.start.1", false, 0, 0);
+    } else if (debugPlayerAction == 2 || debugPlayerAction == 0) {
+        debugPlayerAction = 3;
+        playerModel.playAnimation("player.slide.end.1", false, 0, 0);
+    }
+}
+
+void Engine::jumpDebugPlayer() {
+    if (!debug.isEnabled() || debug.selectedLab() != DebugLabId::PLAYER) return;
+    debugPlayerAction = 1;
+    playerModel.playAnimation("player.jump.1", false, 0, 0);
+}
+
+void Engine::renderPlayerDebugScene() {
+    if (screenW <= 0 || screenH <= 0) return;
+    renderer.clear(Vec3(0.12f, 0.17f, 0.22f));
+    const float aspect = static_cast<float>(screenW) / static_cast<float>(screenH);
+    const Mat4 projection = Mat4::perspective(42.0f * PI / 180.0f, aspect, 0.05f, 80.0f);
+    const Vec3 target(0.0f, 0.78f, 0.0f);
+    const float distance = 4.4f * playerDebugCameraZoom;
+    const float pitchCos = std::cos(playerDebugCameraPitch);
+    const Vec3 eye(target.x + std::sin(playerDebugCameraYaw) * pitchCos * distance,
+                   target.y + std::sin(playerDebugCameraPitch) * distance,
+                   target.z + std::cos(playerDebugCameraYaw) * pitchCos * distance);
+    Mat4 viewProjection = projection;
+    viewProjection.multiply(debugLookAt(eye, target));
+    if (playerModel.isReady()) playerModel.draw(viewProjection, Vec3(0.0f, 0.0f, 0.0f), 1.0f);
 }
 
 void Engine::moveDebugCamera(float rightDelta, float forwardDelta) {

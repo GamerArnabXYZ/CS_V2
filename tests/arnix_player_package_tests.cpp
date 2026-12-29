@@ -61,6 +61,14 @@ int main() {
     check(hasWaist && hasHead && hasArms && hasLegs,
           "Waist, head, both arms and both legs are present in the rig");
 
+
+    std::vector<GltfNodeMeshData> nodeMeshes;
+    const bool nodeMeshesLoaded = loadGlbNodeMeshes(
+        bytes.data(), bytes.size(), &nodeMeshes, error, sizeof(error));
+    if (!nodeMeshesLoaded) std::cerr << "[INFO] node meshes: " << error << "\n";
+    check(nodeMeshesLoaded && nodeMeshes.size() == 12,
+          "All twelve mesh parts are extracted separately in node-local coordinates");
+
     GltfAnimationMetadata animations;
     const bool animationsLoaded = inspectGlbAnimations(
         bytes.data(), bytes.size(), &animations, error, sizeof(error));
