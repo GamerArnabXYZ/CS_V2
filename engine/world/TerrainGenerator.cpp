@@ -145,9 +145,17 @@ std::int32_t TerrainGenerator::heightAt(std::int32_t worldX,
         ? 0u
         : 65535u - static_cast<std::uint32_t>(
             static_cast<std::uint64_t>(ridgeDistance) * 2u);
+    // Keep a modest foothill envelope, but concentrate most elevation near
+    // the ridge crest. Squaring the normalized ridge signal narrows the high
+    // spine and leaves lower shoulders/valleys between neighbouring crests.
+    const std::uint32_t ridgeStrengthSquared = static_cast<std::uint32_t>(
+        (static_cast<std::uint64_t>(ridgeStrength) * ridgeStrength) / 65535u);
+    const std::uint32_t mountainRelief = 9000u +
+        static_cast<std::uint32_t>((static_cast<std::uint64_t>(ridgeStrength) * 14000u) / 65535u) +
+        static_cast<std::uint32_t>((static_cast<std::uint64_t>(ridgeStrengthSquared) * 44000u) / 65535u);
     const std::int64_t mountainLift =
-        (static_cast<std::int64_t>(12000u + (static_cast<std::uint64_t>(ridgeStrength) * 53000u) / 65535u) *
-         heightAmplitude * mountainMask) / (65535ll * 65535ll);
+        (static_cast<std::int64_t>(mountainRelief) * heightAmplitude * mountainMask) /
+        (65535ll * 65535ll);
     signedOffset += mountainLift;
 
     // Ravines follow warped noise contours, producing winding cuts rather than
