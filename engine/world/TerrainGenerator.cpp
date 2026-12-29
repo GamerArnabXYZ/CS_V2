@@ -82,11 +82,12 @@ std::int32_t TerrainGenerator::heightAt(std::int32_t worldX,
                                         std::int32_t worldZ) const {
     if (heightAmplitude == 0) return base;
 
-    // Low-frequency domain warp breaks the rounded, repeated lattice-cell look.
-    const std::int32_t warpScale = safeScale(scale, 8);
+    // Gentle domain warp keeps landforms irregular without making the terrain
+    // look like a field of twisted craters.
+    const std::int32_t warpScale = safeScale(scale, 12);
     const std::uint32_t warpX = noiseAt(worldX, worldZ, warpScale, 0x68bc21ebu);
     const std::uint32_t warpZ = noiseAt(worldX, worldZ, warpScale, 0x02e5be93u);
-    const std::int64_t warpRange = static_cast<std::int64_t>(scale) * 2;
+    const std::int64_t warpRange = static_cast<std::int64_t>(scale);
     const std::int32_t warpedX = clampToInt32(
         static_cast<std::int64_t>(worldX) +
         ((static_cast<std::int64_t>(warpX) - 32768) * warpRange) / 32768);
@@ -94,15 +95,16 @@ std::int32_t TerrainGenerator::heightAt(std::int32_t worldX,
         static_cast<std::int64_t>(worldZ) +
         ((static_cast<std::int64_t>(warpZ) - 32768) * warpRange) / 32768);
 
-    // Four octaves combine broad terrain forms with progressively smaller detail.
+    // Broad rolling landforms dominate; smaller octaves add block-scale
+    // variation without turning every region into dense, alien-looking bumps.
     const std::uint32_t broad = noiseAt(
-        warpedX, warpedZ, safeScale(scale, 2), 0x9e3779b9u);
+        warpedX, warpedZ, safeScale(scale, 6), 0x9e3779b9u);
     const std::uint32_t middle = noiseAt(
-        warpedX, warpedZ, scale, 0x85ebca6bu);
+        warpedX, warpedZ, safeScale(scale, 3), 0x85ebca6bu);
     const std::uint32_t fine = noiseAt(
-        warpedX, warpedZ, scale / 2 < 1 ? 1 : scale / 2, 0xc2b2ae35u);
+        warpedX, warpedZ, safeScale(scale, 3) / 2, 0xc2b2ae35u);
     const std::uint32_t detail = noiseAt(
-        warpedX, warpedZ, scale / 4 < 1 ? 1 : scale / 4, 0x27d4eb2fu);
+        warpedX, warpedZ, safeScale(scale, 3) / 4, 0x27d4eb2fu);
     const std::uint32_t combined = static_cast<std::uint32_t>(
         (static_cast<std::uint64_t>(broad) * 8u +
          static_cast<std::uint64_t>(middle) * 4u +
@@ -120,8 +122,8 @@ std::int32_t TerrainGenerator::heightAt(std::int32_t worldX,
     const std::uint32_t plainMask = 65535u - smoothQ16(
         static_cast<std::uint32_t>((static_cast<std::uint64_t>(distanceFromMid) * 65535u) /
                                    32768u));
-    const std::uint32_t reliefQ16 = 26000u +
-        static_cast<std::uint32_t>((static_cast<std::uint64_t>(65535u - plainMask) * 64000u) /
+    const std::uint32_t reliefQ16 = 18000u +
+        static_cast<std::uint32_t>((static_cast<std::uint64_t>(65535u - plainMask) * 48000u) /
                                    65535u);
 
     const std::int64_t signedNoise = static_cast<std::int64_t>(combined) * 2 - 65535;
@@ -131,10 +133,10 @@ std::int32_t TerrainGenerator::heightAt(std::int32_t worldX,
 
     // Mountain belts use long, warped ridgelines instead of isolated radial peaks.
     const std::uint32_t mountainMask = smoothQ16(
-        continent <= 45500u ? 0u :
-        (continent >= 62500u ? 65535u :
-         static_cast<std::uint32_t>((static_cast<std::uint64_t>(continent - 45500u) * 65535u) /
-                                    17000u)));
+        continent <= 42000u ? 0u :
+        (continent >= 60000u ? 65535u :
+         static_cast<std::uint32_t>((static_cast<std::uint64_t>(continent - 42000u) * 65535u) /
+                                    18000u)));
     const std::uint32_t ridgeNoise = noiseAt(
         warpedX, warpedZ, safeScale(scale, 9), 0x3c6ef372u);
     const std::uint32_t ridgeDistance = ridgeNoise > 32768u

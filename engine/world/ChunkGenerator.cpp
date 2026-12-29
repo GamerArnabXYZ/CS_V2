@@ -145,17 +145,19 @@ BiomeType ChunkGenerator::biomeAt(std::int32_t worldX,
         }
     }
 
-    // A 16-block transition band uses coherent 4x4 patches as a spatial dither.
-    // This avoids a hard Voronoi border without per-frame randomness or chunk seams.
+    // Blend biome edges with deterministic 8x8 material patches. At the exact
+    // boundary both biomes have equal weight; that weight fades to zero into
+    // either region. The old reversed 0..100% ramp swapped the entire biome
+    // right at the border, creating a visible hard transition.
     const std::uint64_t distanceGap = secondDistance - bestDistance;
     const std::uint64_t transitionBand =
-        static_cast<std::uint64_t>(BIOME_REGION_SIZE) * 12u;
+        static_cast<std::uint64_t>(BIOME_REGION_SIZE) * 24u;
     if (selected != second && distanceGap < transitionBand) {
         const std::uint32_t blendPercent = static_cast<std::uint32_t>(
-            ((transitionBand - distanceGap) * 100u) / transitionBand);
+            ((transitionBand - distanceGap) * 50u) / transitionBand);
         const std::uint32_t patchHash = worldHash(
             worldSeed ^ 0x27d4eb2fu,
-            floorDivWorld(worldX, 4), 0, floorDivWorld(worldZ, 4));
+            floorDivWorld(worldX, 8), 0, floorDivWorld(worldZ, 8));
         if ((patchHash % 100u) < blendPercent) selected = second;
     }
     return selected;
