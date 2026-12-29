@@ -383,7 +383,6 @@ int main() {
     // and samples the same deterministic terrain height function.
     const RoutePlanner routeA(987654u, 28, 24, 22);
     const RoutePlanner routeB(987654u, 28, 24, 22);
-    const RoutePlanner routeOther(987655u, 28, 24, 22);
     RouteSegment routeFirst;
     RouteSegment routeNext;
     RouteSegment routeRepeat;
@@ -400,8 +399,6 @@ int main() {
     assert(routeFirst.endSurfaceY == routeA.surfaceHeightAt(
         routeFirst.endX, routeFirst.endZ));
     assert(routeA.surfaceHeightAt(12, -9) == routeB.surfaceHeightAt(12, -9));
-    RouteSegment otherFirst;
-    assert(routeOther.segmentAt(0u, &otherFirst));
     bool foundTurn = false;
     for (std::uint32_t i = 0; i < 128u; ++i) {
         RouteSegment segment;

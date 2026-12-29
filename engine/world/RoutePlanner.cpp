@@ -41,7 +41,9 @@ bool RoutePlanner::segmentAt(std::uint32_t index, RouteSegment* output) const {
     // displacement could overflow signed world coordinates.
     const std::uint64_t distance =
         static_cast<std::uint64_t>(index) * SEGMENT_LENGTH;
-    if (distance > static_cast<std::uint64_t>(
+    // Keep random-access queries bounded; one million segments already spans
+    // 24 million world blocks while avoiding pathological generation loops.
+    if (index > 1000000u || distance > static_cast<std::uint64_t>(
             std::numeric_limits<std::int32_t>::max() / 2)) return false;
 
     std::int32_t x = 0;
