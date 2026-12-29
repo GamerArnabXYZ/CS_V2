@@ -77,6 +77,7 @@ bool RoutePlanner::segmentAt(std::uint32_t index, RouteSegment* output) const {
             }
         }
         result.startSurfaceY = result.surfaceSamples[0];
+        advance(direction, SEGMENT_LENGTH, &x, &z);
         result.endX = x;
         result.endZ = z;
         result.endSurfaceY = result.surfaceSamples[SEGMENT_LENGTH];
