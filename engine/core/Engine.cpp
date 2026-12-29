@@ -537,7 +537,7 @@ void Engine::buildGameplayVoxelScene() {
     const int lastChunkZ = centerChunkZ + 1;
 
     std::vector<ChunkData> chunks;
-    chunks.reserve(static_cast<std::size_t>(2 * 2 * (lastChunkZ - firstChunkZ + 1)));
+    chunks.reserve(static_cast<std::size_t>(2 * 3 * (lastChunkZ - firstChunkZ + 1)));
     // Keep a third vertical layer resident so the tallest generated jungle
     // trunks and leaf crowns are not clipped at the top of the gameplay scenery.
     // Terrain itself remains bounded by the same deterministic height generator.
