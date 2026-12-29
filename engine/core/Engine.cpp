@@ -303,6 +303,44 @@ bool Engine::checkCollision(const Vec3& a, const Vec3& sa,
            (fabsf(a.z - b.z) * 2.0f < (sa.z + sb.z));
 }
 
+void Engine::updateGameplayPlayerAnimation(float dt) {
+    if (!playerModel.isReady()) return;
+
+    const float stepDt = std::max(0.0f, std::min(0.05f, dt));
+    playerModel.update(stepDt);
+
+    const std::string& active = playerModel.activeAnimation();
+    if (player.isJumping) {
+        if (active != "player.jump.1")
+            playerModel.playAnimation("player.jump.1", false, 0, 0);
+        return;
+    }
+
+    if (player.isSliding) {
+        if (active != "player.slide.start.1" &&
+            active != "player.slide.loop.1") {
+            playerModel.playAnimation("player.slide.start.1", false, 0, 0);
+        } else if (active == "player.slide.start.1" &&
+                   playerModel.isAnimationFinished()) {
+            playerModel.playAnimation("player.slide.loop.1", true, 0, 0);
+        }
+        return;
+    }
+
+    if (active == "player.slide.start.1" ||
+        active == "player.slide.loop.1") {
+        playerModel.playAnimation("player.slide.end.1", false, 0, 0);
+        return;
+    }
+    if (active == "player.slide.end.1" &&
+        !playerModel.isAnimationFinished()) return;
+
+    const char* locomotion = player.speed < 10.5f
+        ? "player.walk.1" : "player.run.1";
+    if (active != locomotion)
+        playerModel.playAnimation(locomotion, true, 0, 0);
+}
+
 void Engine::update(float dt) {
     debug.beginFrame(dt);
 #if defined(CRAFTSPRINT_DEBUG_LAB)
@@ -399,6 +437,7 @@ void Engine::update(float dt) {
 
     float oldZ = player.pos.z;
     player.update(dt, action);
+    updateGameplayPlayerAnimation(dt);
     world.update(player.pos.z, dt);
 
     // Stream decorative voxel terrain in signed chunk coordinates. The center
