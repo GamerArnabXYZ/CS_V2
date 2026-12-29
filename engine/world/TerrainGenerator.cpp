@@ -133,10 +133,10 @@ std::int32_t TerrainGenerator::heightAt(std::int32_t worldX,
 
     // Mountain belts use long, warped ridgelines instead of isolated radial peaks.
     const std::uint32_t mountainMask = smoothQ16(
-        continent <= 42000u ? 0u :
-        (continent >= 60000u ? 65535u :
-         static_cast<std::uint32_t>((static_cast<std::uint64_t>(continent - 42000u) * 65535u) /
-                                    18000u)));
+        continent <= 34000u ? 0u :
+        (continent >= 41000u ? 65535u :
+         static_cast<std::uint32_t>((static_cast<std::uint64_t>(continent - 34000u) * 65535u) /
+                                    7000u)));
     const std::uint32_t ridgeNoise = noiseAt(
         warpedX, warpedZ, safeScale(scale, 9), 0x3c6ef372u);
     const std::uint32_t ridgeDistance = ridgeNoise > 32768u
@@ -146,8 +146,8 @@ std::int32_t TerrainGenerator::heightAt(std::int32_t worldX,
         : 65535u - static_cast<std::uint32_t>(
             static_cast<std::uint64_t>(ridgeDistance) * 2u);
     const std::int64_t mountainLift =
-        (static_cast<std::int64_t>(ridgeStrength) * heightAmplitude * mountainMask * 52000ll) /
-        (65535ll * 65535ll * 65535ll);
+        (static_cast<std::int64_t>(12000u + (static_cast<std::uint64_t>(ridgeStrength) * 53000u) / 65535u) *
+         heightAmplitude * mountainMask) / (65535ll * 65535ll);
     signedOffset += mountainLift;
 
     // Ravines follow warped noise contours, producing winding cuts rather than
