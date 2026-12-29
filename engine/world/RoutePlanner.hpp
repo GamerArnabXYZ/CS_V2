@@ -29,11 +29,19 @@ struct RouteSegment {
     std::int32_t endZ;
     std::int32_t startSurfaceY;
     std::int32_t endSurfaceY;
+    std::int32_t surfaceSamples[SEGMENT_LENGTH + 1];
+    std::int32_t minSurfaceY;
+    std::int32_t maxSurfaceY;
+    std::uint32_t maximumSurfaceStep;
 
     RouteSegment()
         : index(0), kind(RouteSegmentKind::STRAIGHT),
           direction(RouteDirection::NORTH), startX(0), startZ(0),
-          endX(0), endZ(0), startSurfaceY(0), endSurfaceY(0) {}
+          endX(0), endZ(0), startSurfaceY(0), endSurfaceY(0),
+          minSurfaceY(0), maxSurfaceY(0), maximumSurfaceStep(0) {
+        for (std::int32_t i = 0; i <= SEGMENT_LENGTH; ++i)
+            surfaceSamples[i] = 0;
+    }
 };
 
 class RoutePlanner {
