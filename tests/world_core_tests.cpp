@@ -398,6 +398,17 @@ int main() {
     assert(routeFirst.endZ == routeRepeat.endZ);
     assert(routeFirst.endSurfaceY == routeA.surfaceHeightAt(
         routeFirst.endX, routeFirst.endZ));
+    assert(routeFirst.surfaceSamples[0] == routeFirst.startSurfaceY);
+    assert(routeFirst.surfaceSamples[RoutePlanner::SEGMENT_LENGTH] ==
+           routeFirst.endSurfaceY);
+    assert(routeFirst.minSurfaceY <= routeFirst.startSurfaceY);
+    assert(routeFirst.maxSurfaceY >= routeFirst.endSurfaceY);
+    for (std::int32_t sample = 0; sample <= RoutePlanner::SEGMENT_LENGTH; ++sample)
+        assert(routeFirst.surfaceSamples[sample] == routeA.surfaceHeightAt(
+            routeFirst.startX + (routeFirst.endX - routeFirst.startX) * sample /
+                RoutePlanner::SEGMENT_LENGTH,
+            routeFirst.startZ + (routeFirst.endZ - routeFirst.startZ) * sample /
+                RoutePlanner::SEGMENT_LENGTH));
     assert(routeA.surfaceHeightAt(12, -9) == routeB.surfaceHeightAt(12, -9));
     bool foundTurn = false;
     for (std::uint32_t i = 0; i < 128u; ++i) {

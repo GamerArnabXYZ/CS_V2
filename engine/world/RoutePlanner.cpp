@@ -56,11 +56,31 @@ bool RoutePlanner::segmentAt(std::uint32_t index, RouteSegment* output) const {
         result.direction = direction;
         result.startX = x;
         result.startZ = z;
-        result.startSurfaceY = terrain.heightAt(x, z);
+        result.minSurfaceY = std::numeric_limits<std::int32_t>::max();
+        result.maxSurfaceY = std::numeric_limits<std::int32_t>::min();
+        result.maximumSurfaceStep = 0;
+        for (std::int32_t sample = 0; sample <= SEGMENT_LENGTH; ++sample) {
+            std::int32_t sampleX = result.startX;
+            std::int32_t sampleZ = result.startZ;
+            advance(direction, sample, &sampleX, &sampleZ);
+            const std::int32_t height = terrain.heightAt(sampleX, sampleZ);
+            result.surfaceSamples[sample] = height;
+            if (height < result.minSurfaceY) result.minSurfaceY = height;
+            if (height > result.maxSurfaceY) result.maxSurfaceY = height;
+            if (sample > 0) {
+                const std::int64_t delta = static_cast<std::int64_t>(height) -
+                    result.surfaceSamples[sample - 1];
+                const std::uint32_t step = static_cast<std::uint32_t>(
+                    delta < 0 ? -delta : delta);
+                if (step > result.maximumSurfaceStep)
+                    result.maximumSurfaceStep = step;
+            }
+        }
+        result.startSurfaceY = result.surfaceSamples[0];
         advance(direction, SEGMENT_LENGTH, &x, &z);
         result.endX = x;
         result.endZ = z;
-        result.endSurfaceY = terrain.heightAt(x, z);
+        result.endSurfaceY = result.surfaceSamples[SEGMENT_LENGTH];
 
         // A seeded turn decision at the segment boundary keeps the route
         // continuous and makes every segment independently reproducible.
