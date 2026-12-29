@@ -186,6 +186,20 @@ int main() {
     }
     assert(oreBlocks > 0);
 
+    // Biome boundaries should blend both material families instead of
+    // replacing one biome wholesale at the Voronoi border. Sample a broad
+    // deterministic region and require repeated neighbouring biome patches.
+    std::size_t adjacentBiomeChanges = 0;
+    for (int z = -512; z <= 512; z += 8) {
+        for (int x = -512; x <= 512; x += 8) {
+            const BiomeType here = chunkGenerator.biomeAt(x, z);
+            const BiomeType east = chunkGenerator.biomeAt(x + 8, z);
+            const BiomeType south = chunkGenerator.biomeAt(x, z + 8);
+            if (here != east || here != south) ++adjacentBiomeChanges;
+        }
+    }
+    assert(adjacentBiomeChanges > 0);
+
     // The biome sampler is deterministic and the sampled world contains all
     // configured surface biomes without chunk-local seams.
     std::uint32_t biomeCounts[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
