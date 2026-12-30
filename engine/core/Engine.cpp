@@ -73,7 +73,7 @@ static void generateWorldDebugChunk(ChunkData& chunk, std::uint32_t seed) {
             segmentMaxZ < minZ || segmentMinZ > maxZ) continue;
         track.generateSegment(chunk, segment);
     }
-
+}
 
 static Mat4 debugLookAt(const Vec3& eye, const Vec3& target) {
     Vec3 forward(target.x - eye.x, target.y - eye.y, target.z - eye.z);
