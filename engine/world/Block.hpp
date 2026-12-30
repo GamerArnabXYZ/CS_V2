@@ -21,7 +21,7 @@ enum class BlockType : BlockId {
     COBBLESTONE = 11, GRANITE = 12, ANDESITE = 13, DIORITE = 14,
     DEEPSLATE = 15, TUFF = 16, CALCITE = 17, SANDSTONE = 18,
     SNOW = 19, ICE = 20, COAL_ORE = 21, IRON_ORE = 22,
-    GOLD_ORE = 23, DIAMOND_ORE = 24, MOSS_BLOCK = 25, CLAY = 26, WATER = 27
+    GOLD_ORE = 23, DIAMOND_ORE = 24, MOSS_BLOCK = 25, CLAY = 26, WATER = 27, TRACK_DECK = 28
 };
 
 enum class BlockFace : std::uint8_t {
