@@ -429,7 +429,16 @@ void Engine::update(float dt) {
             const ChunkGenerator terrain(debug.getWorldSeed(), WORLD_DEBUG_BASE_HEIGHT, WORLD_DEBUG_HEIGHT_AMPLITUDE, WORLD_DEBUG_FEATURE_SCALE, 3);
             const std::int32_t bx = static_cast<std::int32_t>(std::floor(worldDebugPlayerX));
             const std::int32_t bz = static_cast<std::int32_t>(std::floor(worldDebugPlayerZ));
-            const float groundFeetY = static_cast<float>(terrain.surfaceHeightAt(bx, bz)) + 1.0f;
+            float groundFeetY = static_cast<float>(terrain.surfaceHeightAt(bx, bz)) + 1.0f;
+            // Non-fly World Lab movement must stand on the generated voxel deck,
+            // not pass through it using the lower natural-terrain height.
+            const RouteTrackGenerator routeDeck(debug.getWorldSeed(),
+                WORLD_DEBUG_BASE_HEIGHT, WORLD_DEBUG_HEIGHT_AMPLITUDE,
+                WORLD_DEBUG_FEATURE_SCALE);
+            std::int32_t routeDeckY = 0;
+            if (routeDeck.deckHeightAt(bx, bz, &routeDeckY))
+                groundFeetY = std::max(groundFeetY,
+                    static_cast<float>(routeDeckY) + 1.0f);
             if (worldDebugFlyMode) {
                 worldDebugGrounded = false;
                 worldDebugVerticalVelocity = 0.0f;
