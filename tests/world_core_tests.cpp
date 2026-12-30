@@ -425,6 +425,65 @@ int main() {
     assert(foundTurn);
     assert(!routeA.segmentAt(0u, 0));
 
+
+    // A planned segment becomes a five-block-wide terrain-following deck.
+    // Generation is deterministic even when the segment crosses chunk borders.
+    const RoutePlanner trackRoute(424242u, 8, 5, 32);
+    const RouteTrackGenerator trackGenerator(424242u, 8, 5, 32);
+    RouteSegment trackSegment;
+    assert(trackRoute.segmentAt(0u, &trackSegment));
+    std::vector<ChunkData> trackChunks;
+    std::vector<ChunkData> repeatedTrackChunks;
+    for (int chunkY = 0; chunkY <= 1; ++chunkY) {
+        for (int chunkZ = 0; chunkZ <= 1; ++chunkZ) {
+            for (int chunkX = -1; chunkX <= 0; ++chunkX) {
+                trackChunks.push_back(ChunkData(ChunkCoord(chunkX, chunkY, chunkZ)));
+                repeatedTrackChunks.push_back(ChunkData(ChunkCoord(chunkX, chunkY, chunkZ)));
+            }
+        }
+    }
+    for (std::size_t i = 0; i < trackChunks.size(); ++i) {
+        assert(trackGenerator.generateSegment(trackChunks[i], trackSegment));
+        assert(trackGenerator.generateSegment(repeatedTrackChunks[i], trackSegment));
+        assert(trackChunks[i].rawCells() == repeatedTrackChunks[i].rawCells());
+    }
+    std::size_t generatedTrackBlocks = 0;
+    for (std::size_t i = 0; i < trackChunks.size(); ++i) {
+        const ChunkCoord coord = trackChunks[i].position();
+        for (int y = 0; y < ChunkData::HEIGHT; ++y) {
+            for (int z = 0; z < ChunkData::DEPTH; ++z) {
+                for (int x = 0; x < ChunkData::WIDTH; ++x) {
+                    if (trackChunks[i].get(x, y, z) !=
+                        static_cast<BlockId>(BlockType::TRACK_DECK)) continue;
+                    ++generatedTrackBlocks;
+                    const std::int32_t worldX = coord.x * ChunkData::WIDTH + x;
+                    const std::int32_t worldY = coord.y * ChunkData::HEIGHT + y;
+                    const std::int32_t worldZ = coord.z * ChunkData::DEPTH + z;
+                    assert(worldY == trackRoute.surfaceHeightAt(worldX, worldZ) + 1);
+                    const std::int32_t headY = worldY + 1;
+                    const ChunkCoord headChunk = worldToChunkCoord(worldX, headY, worldZ);
+                    const LocalBlockCoord headLocal = worldToLocalCoord(worldX, headY, worldZ);
+                    const std::int32_t secondHeadY = worldY + 2;
+                    const ChunkCoord secondHeadChunk =
+                        worldToChunkCoord(worldX, secondHeadY, worldZ);
+                    const LocalBlockCoord secondHeadLocal =
+                        worldToLocalCoord(worldX, secondHeadY, worldZ);
+                    for (std::size_t j = 0; j < trackChunks.size(); ++j) {
+                        if (trackChunks[j].position() == headChunk)
+                            assert(trackChunks[j].get(headLocal.x, headLocal.y, headLocal.z) ==
+                                   static_cast<BlockId>(BlockType::AIR));
+                        if (trackChunks[j].position() == secondHeadChunk)
+                            assert(trackChunks[j].get(secondHeadLocal.x, secondHeadLocal.y,
+                                                       secondHeadLocal.z) ==
+                                   static_cast<BlockId>(BlockType::AIR));
+                    }
+                }
+            }
+        }
+    }
+    assert(generatedTrackBlocks == 125u);
+    assert(!trackGenerator.generateSegment(trackChunks[0], RouteSegment()));
+
     std::cout << "World core tests passed.\n";
     return 0;
 }
