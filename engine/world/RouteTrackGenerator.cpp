@@ -29,7 +29,7 @@ void clearTreeColumn(ChunkData& chunk, std::int32_t x, std::int32_t z,
     const std::int64_t firstY = std::max<std::int64_t>(
         static_cast<std::int64_t>(deckY) + 1,
         static_cast<std::int64_t>(surfaceY) + 1);
-    const std::int64_t lastY = static_cast<std::int64_t>(deckY) + 16;
+    const std::int64_t lastY = static_cast<std::int64_t>(deckY) + 32;
     for (std::int64_t y = firstY; y <= lastY &&
          y <= std::numeric_limits<std::int32_t>::max(); ++y) {
         const ChunkCoord target = worldToChunkCoord(
@@ -41,6 +41,37 @@ void clearTreeColumn(ChunkData& chunk, std::int32_t x, std::int32_t z,
             chunk.set(local.x, local.y, local.z,
                       static_cast<BlockId>(BlockType::AIR));
     }
+}
+
+std::int32_t neighborhoodSurfaceHeight(const RoutePlanner& route,
+        const RouteSegment& segment, std::int32_t distance) {
+    std::int32_t stepX = 0, stepZ = 0, sideX = 0, sideZ = 0;
+    switch (segment.direction) {
+        case RouteDirection::NORTH: stepZ = 1; sideX = 1; break;
+        case RouteDirection::EAST: stepX = 1; sideZ = 1; break;
+        case RouteDirection::SOUTH: stepZ = -1; sideX = 1; break;
+        case RouteDirection::WEST: stepX = -1; sideZ = 1; break;
+    }
+    const std::int64_t cx = static_cast<std::int64_t>(segment.startX) +
+        static_cast<std::int64_t>(stepX) * distance;
+    const std::int64_t cz = static_cast<std::int64_t>(segment.startZ) +
+        static_cast<std::int64_t>(stepZ) * distance;
+    std::int32_t highest = std::numeric_limits<std::int32_t>::min();
+    for (std::int32_t along = -3; along <= 3; ++along) {
+        for (std::int32_t side = -5; side <= 5; ++side) {
+            const std::int64_t x = cx + static_cast<std::int64_t>(stepX) * along +
+                static_cast<std::int64_t>(sideX) * side;
+            const std::int64_t z = cz + static_cast<std::int64_t>(stepZ) * along +
+                static_cast<std::int64_t>(sideZ) * side;
+            if (x < std::numeric_limits<std::int32_t>::min() ||
+                x > std::numeric_limits<std::int32_t>::max() ||
+                z < std::numeric_limits<std::int32_t>::min() ||
+                z > std::numeric_limits<std::int32_t>::max()) continue;
+            highest = std::max(highest, route.surfaceHeightAt(
+                static_cast<std::int32_t>(x), static_cast<std::int32_t>(z)));
+        }
+    }
+    return highest;
 }
 
 void placeDeckCell(ChunkData& chunk, const RoutePlanner& route,
@@ -133,8 +164,6 @@ bool RouteTrackGenerator::generateSegment(ChunkData& chunk,
             const std::int32_t slot = lane + TRACK_WIDTH / 2;
             laneX[slot] = static_cast<std::int32_t>(worldX);
             laneZ[slot] = static_cast<std::int32_t>(worldZ);
-            laneSurface[slot] = route.surfaceHeightAt(laneX[slot], laneZ[slot]);
-            if (laneSurface[slot] > deckY) deckY = laneSurface[slot];
         }
         if (deckY == std::numeric_limits<std::int32_t>::max()) return false;
         ++deckY;
@@ -147,8 +176,8 @@ bool RouteTrackGenerator::generateSegment(ChunkData& chunk,
 
         // Clear a one-block foliage halo around the road as well; tree crowns
         // can extend beyond their trunk and otherwise overhang the track.
-        for (std::int32_t lane = -TRACK_WIDTH / 2 - 1;
-             lane <= TRACK_WIDTH / 2 + 1; ++lane) {
+        for (std::int32_t lane = -TRACK_WIDTH / 2 - TREE_CLEARANCE_RADIUS;
+             lane <= TRACK_WIDTH / 2 + TREE_CLEARANCE_RADIUS; ++lane) {
             const std::int64_t x = centerX +
                 static_cast<std::int64_t>(sideX) * lane;
             const std::int64_t z = centerZ +
@@ -162,4 +191,40 @@ bool RouteTrackGenerator::generateSegment(ChunkData& chunk,
         }
     }
     return true;
+}
+
+bool RouteTrackGenerator::deckHeightAt(std::int32_t worldX, std::int32_t worldZ,
+                                      std::int32_t* deckY) const {
+    if (!deckY) return false;
+    for (std::uint32_t index = 0; index < 8u; ++index) {
+        RouteSegment segment;
+        if (!route.segmentAt(index, &segment)) break;
+        std::int32_t distance = 0;
+        std::int32_t lateral = 0;
+        switch (segment.direction) {
+            case RouteDirection::NORTH:
+                distance = worldZ - segment.startZ;
+                lateral = worldX - segment.startX;
+                break;
+            case RouteDirection::EAST:
+                distance = worldX - segment.startX;
+                lateral = worldZ - segment.startZ;
+                break;
+            case RouteDirection::SOUTH:
+                distance = segment.startZ - worldZ;
+                lateral = worldX - segment.startX;
+                break;
+            case RouteDirection::WEST:
+                distance = segment.startX - worldX;
+                lateral = worldZ - segment.startZ;
+                break;
+        }
+        if (distance < 0 || distance > RoutePlanner::SEGMENT_LENGTH ||
+            lateral < -TRACK_WIDTH / 2 || lateral > TRACK_WIDTH / 2) continue;
+        const std::int32_t surface = neighborhoodSurfaceHeight(route, segment, distance);
+        if (surface == std::numeric_limits<std::int32_t>::max()) return false;
+        *deckY = surface + 1;
+        return true;
+    }
+    return false;
 }
