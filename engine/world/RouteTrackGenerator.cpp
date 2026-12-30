@@ -26,9 +26,10 @@ bool isTreeBlock(BlockId block) {
 
 void clearTreeColumn(ChunkData& chunk, std::int32_t x, std::int32_t z,
                      std::int32_t deckY, std::int32_t surfaceY) {
-    const std::int64_t firstY = std::max<std::int64_t>(
-        static_cast<std::int64_t>(deckY) + 1,
-        static_cast<std::int64_t>(surfaceY) + 1);
+    // Remove the complete tree column from the natural ground surface upward.
+    // Starting at deckY left trunk sections embedded in the road foundation,
+    // which appeared as floating stumps in the World Lab screenshots.
+    const std::int64_t firstY = static_cast<std::int64_t>(surfaceY) + 1;
     const std::int64_t lastY = static_cast<std::int64_t>(deckY) + 32;
     for (std::int64_t y = firstY; y <= lastY &&
          y <= std::numeric_limits<std::int32_t>::max(); ++y) {
