@@ -1,5 +1,6 @@
 #include "RouteTrackGenerator.hpp"
 #include "ChunkCoordinates.hpp"
+#include <algorithm>
 #include <limits>
 
 namespace {
@@ -14,6 +15,52 @@ bool setWorldCell(ChunkData& chunk, std::int32_t worldX, std::int32_t worldY,
 bool validDirection(RouteDirection direction) {
     return static_cast<unsigned>(direction) <=
         static_cast<unsigned>(RouteDirection::WEST);
+}
+
+bool isTreeBlock(BlockId block) {
+    return block == static_cast<BlockId>(BlockType::OAK_LOG) ||
+        block == static_cast<BlockId>(BlockType::OAK_LEAVES) ||
+        block == static_cast<BlockId>(BlockType::BIRCH_LOG) ||
+        block == static_cast<BlockId>(BlockType::BIRCH_LEAVES);
+}
+
+void clearTreeColumn(ChunkData& chunk, std::int32_t x, std::int32_t z,
+                     std::int32_t deckY, std::int32_t surfaceY) {
+    const std::int64_t firstY = std::max<std::int64_t>(
+        static_cast<std::int64_t>(deckY) + 1,
+        static_cast<std::int64_t>(surfaceY) + 1);
+    const std::int64_t lastY = static_cast<std::int64_t>(deckY) + 16;
+    for (std::int64_t y = firstY; y <= lastY &&
+         y <= std::numeric_limits<std::int32_t>::max(); ++y) {
+        const ChunkCoord target = worldToChunkCoord(
+            x, static_cast<std::int32_t>(y), z);
+        if (target != chunk.position()) continue;
+        const LocalBlockCoord local = worldToLocalCoord(
+            x, static_cast<std::int32_t>(y), z);
+        if (isTreeBlock(chunk.get(local.x, local.y, local.z)))
+            chunk.set(local.x, local.y, local.z,
+                      static_cast<BlockId>(BlockType::AIR));
+    }
+}
+
+void placeDeckCell(ChunkData& chunk, const RoutePlanner& route,
+                   std::int32_t x, std::int32_t z, std::int32_t deckY) {
+    const std::int32_t surfaceY = route.surfaceHeightAt(x, z);
+    // Fill the space below elevated lanes so the road is a supported voxel
+    // structure rather than a one-block-thick floating ribbon.
+    for (std::int64_t y = static_cast<std::int64_t>(surfaceY) + 1;
+         y < deckY; ++y) {
+        if (y > std::numeric_limits<std::int32_t>::max()) break;
+        setWorldCell(chunk, x, static_cast<std::int32_t>(y), z,
+                     BlockType::COBBLESTONE);
+    }
+    setWorldCell(chunk, x, deckY, z, BlockType::TRACK_DECK);
+    for (std::int32_t head = 1; head <= 2; ++head) {
+        if (static_cast<std::int64_t>(deckY) + head >
+            std::numeric_limits<std::int32_t>::max()) break;
+        setWorldCell(chunk, x, deckY + head, z, BlockType::AIR);
+    }
+    clearTreeColumn(chunk, x, z, deckY, surfaceY);
 }
 }
 
@@ -70,6 +117,10 @@ bool RouteTrackGenerator::generateSegment(ChunkData& chunk,
             static_cast<std::int64_t>(segment.startZ) +
             static_cast<std::int64_t>(stepZ) * distance;
 
+        std::int32_t laneX[TRACK_WIDTH];
+        std::int32_t laneZ[TRACK_WIDTH];
+        std::int32_t laneSurface[TRACK_WIDTH];
+        std::int32_t deckY = std::numeric_limits<std::int32_t>::min();
         for (std::int32_t lane = -TRACK_WIDTH / 2;
              lane <= TRACK_WIDTH / 2; ++lane) {
             const std::int64_t worldX = centerX +
@@ -79,16 +130,35 @@ bool RouteTrackGenerator::generateSegment(ChunkData& chunk,
             if (worldX < minCoordinate || worldX > maxCoordinate ||
                 worldZ < minCoordinate || worldZ > maxCoordinate)
                 return false;
+            const std::int32_t slot = lane + TRACK_WIDTH / 2;
+            laneX[slot] = static_cast<std::int32_t>(worldX);
+            laneZ[slot] = static_cast<std::int32_t>(worldZ);
+            laneSurface[slot] = route.surfaceHeightAt(laneX[slot], laneZ[slot]);
+            if (laneSurface[slot] > deckY) deckY = laneSurface[slot];
+        }
+        if (deckY == std::numeric_limits<std::int32_t>::max()) return false;
+        ++deckY;
 
-            const std::int32_t x = static_cast<std::int32_t>(worldX);
-            const std::int32_t z = static_cast<std::int32_t>(worldZ);
-            const std::int32_t deckY = route.surfaceHeightAt(x, z) + 1;
-            setWorldCell(chunk, x, deckY, z, BlockType::TRACK_DECK);
-            for (std::int32_t head = 1; head <= RUNNER_HEADROOM; ++head) {
-                if (static_cast<std::int64_t>(deckY) + head > maxCoordinate)
-                    return false;
-                setWorldCell(chunk, x, deckY + head, z, BlockType::AIR);
-            }
+        // One shared height across the road width removes the staircase-like
+        // cross-slope that made each lane look like a separate strip.
+        for (std::int32_t lane = 0; lane < TRACK_WIDTH; ++lane) {
+            placeDeckCell(chunk, route, laneX[lane], laneZ[lane], deckY);
+        }
+
+        // Clear a one-block foliage halo around the road as well; tree crowns
+        // can extend beyond their trunk and otherwise overhang the track.
+        for (std::int32_t lane = -TRACK_WIDTH / 2 - 1;
+             lane <= TRACK_WIDTH / 2 + 1; ++lane) {
+            const std::int64_t x = centerX +
+                static_cast<std::int64_t>(sideX) * lane;
+            const std::int64_t z = centerZ +
+                static_cast<std::int64_t>(sideZ) * lane;
+            if (x < minCoordinate || x > maxCoordinate ||
+                z < minCoordinate || z > maxCoordinate) continue;
+            const std::int32_t wx = static_cast<std::int32_t>(x);
+            const std::int32_t wz = static_cast<std::int32_t>(z);
+            clearTreeColumn(chunk, wx, wz, deckY,
+                            route.surfaceHeightAt(wx, wz));
         }
     }
     return true;
