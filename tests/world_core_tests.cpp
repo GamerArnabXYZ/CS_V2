@@ -427,12 +427,14 @@ int main() {
     assert(!routeA.segmentAt(0u, 0));
 
 
-    // A planned segment becomes a five-block-wide terrain-following deck.
-    // Generation is deterministic even when the segment crosses chunk borders.
+    // A planned segment becomes a supported, level-across-width voxel deck.
+    // Trees are generated first to verify that the route owns its clearance corridor.
     const RoutePlanner trackRoute(424242u, 8, 5, 32);
     const RouteTrackGenerator trackGenerator(424242u, 8, 5, 32);
+    const ChunkGenerator trackTerrain(424242u, 8, 5, 32, 3);
     RouteSegment trackSegment;
     assert(trackRoute.segmentAt(0u, &trackSegment));
+    assert(trackSegment.direction == RouteDirection::NORTH);
     std::vector<ChunkData> trackChunks;
     std::vector<ChunkData> repeatedTrackChunks;
     for (int chunkY = 0; chunkY <= 1; ++chunkY) {
@@ -444,10 +446,15 @@ int main() {
         }
     }
     for (std::size_t i = 0; i < trackChunks.size(); ++i) {
+        trackTerrain.generate(trackChunks[i]);
+        trackTerrain.generate(repeatedTrackChunks[i]);
         assert(trackGenerator.generateSegment(trackChunks[i], trackSegment));
         assert(trackGenerator.generateSegment(repeatedTrackChunks[i], trackSegment));
         assert(trackChunks[i].rawCells() == repeatedTrackChunks[i].rawCells());
     }
+    std::int32_t deckHeightByDistance[RoutePlanner::SEGMENT_LENGTH + 1];
+    for (std::int32_t i = 0; i <= RoutePlanner::SEGMENT_LENGTH; ++i)
+        deckHeightByDistance[i] = std::numeric_limits<std::int32_t>::min();
     std::size_t generatedTrackBlocks = 0;
     for (std::size_t i = 0; i < trackChunks.size(); ++i) {
         const ChunkCoord coord = trackChunks[i].position();
@@ -460,29 +467,83 @@ int main() {
                     const std::int32_t worldX = coord.x * ChunkData::WIDTH + x;
                     const std::int32_t worldY = coord.y * ChunkData::HEIGHT + y;
                     const std::int32_t worldZ = coord.z * ChunkData::DEPTH + z;
-                    assert(worldY == trackRoute.surfaceHeightAt(worldX, worldZ) + 1);
-                    const std::int32_t headY = worldY + 1;
-                    const ChunkCoord headChunk = worldToChunkCoord(worldX, headY, worldZ);
-                    const LocalBlockCoord headLocal = worldToLocalCoord(worldX, headY, worldZ);
-                    const std::int32_t secondHeadY = worldY + 2;
-                    const ChunkCoord secondHeadChunk =
-                        worldToChunkCoord(worldX, secondHeadY, worldZ);
-                    const LocalBlockCoord secondHeadLocal =
-                        worldToLocalCoord(worldX, secondHeadY, worldZ);
-                    for (std::size_t j = 0; j < trackChunks.size(); ++j) {
-                        if (trackChunks[j].position() == headChunk)
-                            assert(trackChunks[j].get(headLocal.x, headLocal.y, headLocal.z) ==
-                                   static_cast<BlockId>(BlockType::AIR));
-                        if (trackChunks[j].position() == secondHeadChunk)
-                            assert(trackChunks[j].get(secondHeadLocal.x, secondHeadLocal.y,
-                                                       secondHeadLocal.z) ==
-                                   static_cast<BlockId>(BlockType::AIR));
+                    const std::int32_t distance = worldZ - trackSegment.startZ;
+                    assert(distance >= 0 && distance <= RoutePlanner::SEGMENT_LENGTH);
+                    assert(worldX >= -RouteTrackGenerator::TRACK_WIDTH / 2 &&
+                           worldX <= RouteTrackGenerator::TRACK_WIDTH / 2);
+                    assert(worldY >= trackRoute.surfaceHeightAt(worldX, worldZ) + 1);
+                    if (deckHeightByDistance[distance] ==
+                        std::numeric_limits<std::int32_t>::min())
+                        deckHeightByDistance[distance] = worldY;
+                    assert(deckHeightByDistance[distance] == worldY);
+
+                    // Every raised lane has a solid cobblestone foundation.
+                    for (std::int32_t supportY =
+                             trackRoute.surfaceHeightAt(worldX, worldZ) + 1;
+                         supportY < worldY; ++supportY) {
+                        const ChunkCoord supportChunk =
+                            worldToChunkCoord(worldX, supportY, worldZ);
+                        const LocalBlockCoord supportLocal =
+                            worldToLocalCoord(worldX, supportY, worldZ);
+                        for (std::size_t j = 0; j < trackChunks.size(); ++j) {
+                            if (trackChunks[j].position() == supportChunk)
+                                assert(trackChunks[j].get(supportLocal.x,
+                                    supportLocal.y, supportLocal.z) ==
+                                    static_cast<BlockId>(BlockType::COBBLESTONE));
+                        }
+                    }
+
+                    // Two clear movement cells remain above every deck block.
+                    for (std::int32_t head = 1; head <=
+                         RouteTrackGenerator::RUNNER_HEADROOM; ++head) {
+                        const ChunkCoord headChunk =
+                            worldToChunkCoord(worldX, worldY + head, worldZ);
+                        const LocalBlockCoord headLocal =
+                            worldToLocalCoord(worldX, worldY + head, worldZ);
+                        for (std::size_t j = 0; j < trackChunks.size(); ++j) {
+                            if (trackChunks[j].position() == headChunk)
+                                assert(trackChunks[j].get(headLocal.x,
+                                    headLocal.y, headLocal.z) ==
+                                    static_cast<BlockId>(BlockType::AIR));
+                        }
                     }
                 }
             }
         }
     }
     assert(generatedTrackBlocks == 125u);
+    for (std::int32_t i = 0; i <= RoutePlanner::SEGMENT_LENGTH; ++i)
+        assert(deckHeightByDistance[i] !=
+               std::numeric_limits<std::int32_t>::min());
+
+    // The track's seven-block clearance corridor contains no tree trunks or
+    // canopy blocks above the terrain/deck envelope.
+    for (std::size_t i = 0; i < trackChunks.size(); ++i) {
+        const ChunkCoord coord = trackChunks[i].position();
+        for (int y = 0; y < ChunkData::HEIGHT; ++y) {
+            for (int z = 0; z < ChunkData::DEPTH; ++z) {
+                for (int x = 0; x < ChunkData::WIDTH; ++x) {
+                    const BlockId block = trackChunks[i].get(x, y, z);
+                    const bool treeBlock =
+                        block == static_cast<BlockId>(BlockType::OAK_LOG) ||
+                        block == static_cast<BlockId>(BlockType::OAK_LEAVES) ||
+                        block == static_cast<BlockId>(BlockType::BIRCH_LOG) ||
+                        block == static_cast<BlockId>(BlockType::BIRCH_LEAVES);
+                    if (!treeBlock) continue;
+                    const std::int32_t worldX = coord.x * ChunkData::WIDTH + x;
+                    const std::int32_t worldY = coord.y * ChunkData::HEIGHT + y;
+                    const std::int32_t worldZ = coord.z * ChunkData::DEPTH + z;
+                    if (worldX < -3 || worldX > 3 ||
+                        worldZ < 0 || worldZ > RoutePlanner::SEGMENT_LENGTH) continue;
+                    const std::int32_t distance = worldZ;
+                    const std::int32_t localSurface =
+                        trackRoute.surfaceHeightAt(worldX, worldZ);
+                    assert(worldY <= std::max(localSurface,
+                                               deckHeightByDistance[distance]));
+                }
+            }
+        }
+    }
     assert(!trackGenerator.generateSegment(trackChunks[0], RouteSegment()));
 
     std::cout << "World core tests passed.\n";
