@@ -150,8 +150,7 @@ bool RouteTrackGenerator::generateSegment(ChunkData& chunk,
 
         std::int32_t laneX[TRACK_WIDTH];
         std::int32_t laneZ[TRACK_WIDTH];
-        std::int32_t laneSurface[TRACK_WIDTH];
-        std::int32_t deckY = std::numeric_limits<std::int32_t>::min();
+        std::int32_t deckY = neighborhoodSurfaceHeight(route, segment, distance);
         for (std::int32_t lane = -TRACK_WIDTH / 2;
              lane <= TRACK_WIDTH / 2; ++lane) {
             const std::int64_t worldX = centerX +
