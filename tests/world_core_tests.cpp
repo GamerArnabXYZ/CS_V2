@@ -3,7 +3,7 @@
 #include "../engine/world/ChunkCoordinates.hpp"
 #include "../engine/world/TerrainGenerator.hpp"
 #include "../engine/world/ChunkGenerator.hpp"
-#include "../engine/world/RoutePlanner.hpp"
+#include "../engine/world/RoutePlanner.hpp"\n#include "../engine/world/RouteTrackGenerator.hpp"
 #include <cassert>
 #include <cstdint>
 #include <iostream>
