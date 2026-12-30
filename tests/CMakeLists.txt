@@ -61,7 +61,8 @@ add_executable(craftsprint_world_core_tests
     ../engine/world/WorldSeed.cpp
     ../engine/world/TerrainGenerator.cpp
     ../engine/world/ChunkGenerator.cpp
-    ../engine/world/RoutePlanner.cpp\n    ../engine/world/RouteTrackGenerator.cpp)
+    ../engine/world/RoutePlanner.cpp
+    ../engine/world/RouteTrackGenerator.cpp)
 target_include_directories(craftsprint_world_core_tests PRIVATE ${PROJECT_SOURCE_DIR})
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(craftsprint_world_core_tests PRIVATE -Wall -Wextra -Wpedantic)
