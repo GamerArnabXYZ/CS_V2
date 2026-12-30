@@ -535,13 +535,13 @@ int main() {
                     const std::int32_t worldX = coord.x * ChunkData::WIDTH + x;
                     const std::int32_t worldY = coord.y * ChunkData::HEIGHT + y;
                     const std::int32_t worldZ = coord.z * ChunkData::DEPTH + z;
-                    if (worldX < -3 || worldX > 3 ||
+                    if (worldX < -5 || worldX > 5 ||
                         worldZ < 0 || worldZ > RoutePlanner::SEGMENT_LENGTH) continue;
-                    const std::int32_t distance = worldZ;
                     const std::int32_t localSurface =
                         trackRoute.surfaceHeightAt(worldX, worldZ);
-                    assert(worldY <= std::max(localSurface,
-                                               deckHeightByDistance[distance]));
+                    // No trunk or canopy block may remain above natural ground
+                    // anywhere inside the road plus its three-block side buffer.
+                    assert(worldY <= localSurface);
                 }
             }
         }
