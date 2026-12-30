@@ -14,9 +14,11 @@ public:
                         std::int32_t featureScale = 22);
 
     bool generateSegment(ChunkData& chunk, const RouteSegment& segment) const;
+    bool deckHeightAt(std::int32_t worldX, std::int32_t worldZ, std::int32_t* deckY) const;
 
     static const std::int32_t TRACK_WIDTH = 5;
     static const std::int32_t RUNNER_HEADROOM = 2;
+    static const std::int32_t TREE_CLEARANCE_RADIUS = 3;
 
 private:
     RoutePlanner route;
