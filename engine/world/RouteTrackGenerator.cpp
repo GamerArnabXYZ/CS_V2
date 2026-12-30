@@ -1,5 +1,6 @@
 #include "RouteTrackGenerator.hpp"
 #include "ChunkCoordinates.hpp"
+#include <algorithm>
 #include <limits>
 
 namespace {
