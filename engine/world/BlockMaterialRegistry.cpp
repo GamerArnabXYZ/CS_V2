@@ -103,7 +103,12 @@ const BlockDefinition SANDSTONE = makeDefinition(
     BlockTextureId::SANDSTONE_TOP, BlockTextureId::SANDSTONE_BOTTOM,
     BlockTextureId::SANDSTONE_SIDE, BlockTextureId::SANDSTONE_SIDE,
     BlockTextureId::SANDSTONE_SIDE, BlockTextureId::SANDSTONE_SIDE);
-const BlockDefinition TRACK_DECK = makeDefinition(\n    ID_TRACK_DECK, BlockRenderClass::OPAQUE, true,\n    BlockTextureId::COBBLESTONE, BlockTextureId::COBBLESTONE,\n    BlockTextureId::COBBLESTONE, BlockTextureId::COBBLESTONE,\n    BlockTextureId::COBBLESTONE, BlockTextureId::COBBLESTONE);\nconst BlockDefinition WATER = makeDefinition(
+const BlockDefinition TRACK_DECK = makeDefinition(
+    ID_TRACK_DECK, BlockRenderClass::OPAQUE, true,
+    BlockTextureId::COBBLESTONE, BlockTextureId::COBBLESTONE,
+    BlockTextureId::COBBLESTONE, BlockTextureId::COBBLESTONE,
+    BlockTextureId::COBBLESTONE, BlockTextureId::COBBLESTONE);
+const BlockDefinition WATER = makeDefinition(
     ID_WATER, BlockRenderClass::OPAQUE, false,
     BlockTextureId::WATER_STILL, BlockTextureId::WATER_STILL,
     BlockTextureId::WATER_FLOW, BlockTextureId::WATER_FLOW,
