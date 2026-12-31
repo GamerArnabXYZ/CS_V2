@@ -80,11 +80,33 @@ std::int32_t neighborhoodSurfaceHeight(const RoutePlanner& route,
 // deck height, so narrow ravines cannot pull individual road samples down.
 std::int32_t segmentDeckHeight(const RoutePlanner& route,
                                const RouteSegment& segment) {
+    std::int32_t stepX = 0, stepZ = 0, sideX = 0, sideZ = 0;
+    switch (segment.direction) {
+        case RouteDirection::NORTH: stepZ = 1; sideX = 1; break;
+        case RouteDirection::EAST: stepX = 1; sideZ = 1; break;
+        case RouteDirection::SOUTH: stepZ = -1; sideX = 1; break;
+        case RouteDirection::WEST: stepX = -1; sideZ = 1; break;
+    }
     std::int32_t highest = std::numeric_limits<std::int32_t>::min();
-    for (std::int32_t distance = 0;
-         distance <= RoutePlanner::SEGMENT_LENGTH; ++distance) {
-        highest = std::max(highest,
-            neighborhoodSurfaceHeight(route, segment, distance));
+    // Sample the complete segment plus a three-block end buffer in one pass.
+    // This is equivalent to the 7x11 local envelope, without repeating the
+    // same overlapping neighborhood 25 times.
+    for (std::int32_t along = -3;
+         along <= RoutePlanner::SEGMENT_LENGTH + 3; ++along) {
+        for (std::int32_t side = -5; side <= 5; ++side) {
+            const std::int64_t x = static_cast<std::int64_t>(segment.startX) +
+                static_cast<std::int64_t>(stepX) * along +
+                static_cast<std::int64_t>(sideX) * side;
+            const std::int64_t z = static_cast<std::int64_t>(segment.startZ) +
+                static_cast<std::int64_t>(stepZ) * along +
+                static_cast<std::int64_t>(sideZ) * side;
+            if (x < std::numeric_limits<std::int32_t>::min() ||
+                x > std::numeric_limits<std::int32_t>::max() ||
+                z < std::numeric_limits<std::int32_t>::min() ||
+                z > std::numeric_limits<std::int32_t>::max()) continue;
+            highest = std::max(highest, route.surfaceHeightAt(
+                static_cast<std::int32_t>(x), static_cast<std::int32_t>(z)));
+        }
     }
     return highest == std::numeric_limits<std::int32_t>::max()
         ? highest : highest + 1;
