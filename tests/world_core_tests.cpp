@@ -514,9 +514,15 @@ int main() {
         }
     }
     assert(generatedTrackBlocks == 125u);
-    for (std::int32_t i = 0; i <= RoutePlanner::SEGMENT_LENGTH; ++i)
+    for (std::int32_t i = 0; i <= RoutePlanner::SEGMENT_LENGTH; ++i) {
         assert(deckHeightByDistance[i] !=
                std::numeric_limits<std::int32_t>::min());
+        // A segment must remain level from its first to its final sample.
+        assert(deckHeightByDistance[i] == deckHeightByDistance[0]);
+        std::int32_t queriedDeckY = 0;
+        assert(trackGenerator.deckHeightAt(0, i, &queriedDeckY));
+        assert(queriedDeckY == deckHeightByDistance[0]);
+    }
 
     // The track's seven-block clearance corridor contains no tree trunks or
     // canopy blocks above the terrain/deck envelope.
