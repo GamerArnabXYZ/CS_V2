@@ -75,6 +75,21 @@ std::int32_t neighborhoodSurfaceHeight(const RoutePlanner& route,
     return highest;
 }
 
+// A route segment uses one constant elevation. The highest nearby terrain
+// point across the complete segment and its safety envelope determines the
+// deck height, so narrow ravines cannot pull individual road samples down.
+std::int32_t segmentDeckHeight(const RoutePlanner& route,
+                               const RouteSegment& segment) {
+    std::int32_t highest = std::numeric_limits<std::int32_t>::min();
+    for (std::int32_t distance = 0;
+         distance <= RoutePlanner::SEGMENT_LENGTH; ++distance) {
+        highest = std::max(highest,
+            neighborhoodSurfaceHeight(route, segment, distance));
+    }
+    return highest == std::numeric_limits<std::int32_t>::max()
+        ? highest : highest + 1;
+}
+
 void placeDeckCell(ChunkData& chunk, const RoutePlanner& route,
                    std::int32_t x, std::int32_t z, std::int32_t deckY) {
     const std::int32_t surfaceY = route.surfaceHeightAt(x, z);
@@ -151,7 +166,7 @@ bool RouteTrackGenerator::generateSegment(ChunkData& chunk,
 
         std::int32_t laneX[TRACK_WIDTH];
         std::int32_t laneZ[TRACK_WIDTH];
-        std::int32_t deckY = neighborhoodSurfaceHeight(route, segment, distance);
+        const std::int32_t deckY = segmentDeckHeight(route, segment);
         for (std::int32_t lane = -TRACK_WIDTH / 2;
              lane <= TRACK_WIDTH / 2; ++lane) {
             const std::int64_t worldX = centerX +
@@ -166,10 +181,9 @@ bool RouteTrackGenerator::generateSegment(ChunkData& chunk,
             laneZ[slot] = static_cast<std::int32_t>(worldZ);
         }
         if (deckY == std::numeric_limits<std::int32_t>::max()) return false;
-        ++deckY;
 
-        // One shared height across the road width removes the staircase-like
-        // cross-slope that made each lane look like a separate strip.
+        // One constant segment height removes the repeated up/down road steps.
+        // All five lanes and all 25 samples share this elevation.
         for (std::int32_t lane = 0; lane < TRACK_WIDTH; ++lane) {
             placeDeckCell(chunk, route, laneX[lane], laneZ[lane], deckY);
         }
@@ -221,9 +235,9 @@ bool RouteTrackGenerator::deckHeightAt(std::int32_t worldX, std::int32_t worldZ,
         }
         if (distance < 0 || distance > RoutePlanner::SEGMENT_LENGTH ||
             lateral < -TRACK_WIDTH / 2 || lateral > TRACK_WIDTH / 2) continue;
-        const std::int32_t surface = neighborhoodSurfaceHeight(route, segment, distance);
+        const std::int32_t surface = segmentDeckHeight(route, segment);
         if (surface == std::numeric_limits<std::int32_t>::max()) return false;
-        *deckY = surface + 1;
+        *deckY = surface;
         return true;
     }
     return false;
