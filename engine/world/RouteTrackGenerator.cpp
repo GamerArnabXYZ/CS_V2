@@ -254,13 +254,12 @@ bool RouteTrackGenerator::generateSegment(ChunkData& chunk,
                 const std::int64_t z = static_cast<std::int64_t>(segment.endZ) + sideZ;
                 if (x < minCoordinate || x > maxCoordinate ||
                     z < minCoordinate || z > maxCoordinate) continue;
-                const bool edge = sideX == -TRACK_WIDTH / 2 ||
-                    sideX == TRACK_WIDTH / 2 || sideZ == -TRACK_WIDTH / 2 ||
-                    sideZ == TRACK_WIDTH / 2;
-                const bool pierSpacing = (segment.index % 1u) == 0u;
+                const bool corner = (sideX == -TRACK_WIDTH / 2 ||
+                    sideX == TRACK_WIDTH / 2) &&
+                    (sideZ == -TRACK_WIDTH / 2 ||
+                     sideZ == TRACK_WIDTH / 2);
                 placeDeckCell(chunk, route, static_cast<std::int32_t>(x),
-                    static_cast<std::int32_t>(z), segmentDeckY,
-                    edge && pierSpacing);
+                    static_cast<std::int32_t>(z), segmentDeckY, corner);
             }
         }
     }
