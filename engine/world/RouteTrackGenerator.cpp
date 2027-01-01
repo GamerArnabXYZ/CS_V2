@@ -63,8 +63,8 @@ std::int32_t segmentDeckHeight(const RoutePlanner& route,
     std::size_t count = 0;
     for (std::int32_t along = -3;
          along <= RoutePlanner::SEGMENT_LENGTH + 3; ++along) {
-        for (std::int32_t side = -TRACK_WIDTH / 2;
-             side <= TRACK_WIDTH / 2; ++side) {
+        for (std::int32_t side = -RouteTrackGenerator::TRACK_WIDTH / 2;
+             side <= RouteTrackGenerator::TRACK_WIDTH / 2; ++side) {
             const std::int64_t x = static_cast<std::int64_t>(segment.startX) +
                 static_cast<std::int64_t>(stepX) * along +
                 static_cast<std::int64_t>(sideX) * side;
