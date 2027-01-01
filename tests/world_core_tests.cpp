@@ -600,8 +600,15 @@ int main() {
     assert(foundCornerSegment);
     assert(trackRoute.segmentAt(firstTurnIndex, &turningSegment));
     std::int32_t cornerDeckY = 0;
+    const std::int32_t cornerMidX = turningSegment.startX +
+        (turningSegment.endX - turningSegment.startX) / 2;
+    const std::int32_t cornerMidZ = turningSegment.startZ +
+        (turningSegment.endZ - turningSegment.startZ) / 2;
+    assert(trackGenerator.deckHeightAt(cornerMidX, cornerMidZ, &cornerDeckY));
+    std::int32_t outgoingCornerHeight = 0;
     assert(trackGenerator.deckHeightAt(turningSegment.endX,
-        turningSegment.endZ, &cornerDeckY));
+        turningSegment.endZ, &outgoingCornerHeight));
+    assert(outgoingCornerHeight == cornerDeckY);
     const ChunkCoord cornerCenter = worldToChunkCoord(
         turningSegment.endX, cornerDeckY, turningSegment.endZ);
     std::vector<ChunkData> cornerChunks;
