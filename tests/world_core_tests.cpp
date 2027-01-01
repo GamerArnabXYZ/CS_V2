@@ -585,6 +585,56 @@ int main() {
     }
     assert(!trackGenerator.generateSegment(trackChunks[0], RouteSegment()));
 
+    // Every planned 90-degree turn receives a complete 5x5 corner apron.
+    std::uint32_t firstTurnIndex = 0u;
+    RouteSegment turningSegment;
+    bool foundCornerSegment = false;
+    for (std::uint32_t index = 0; index < 8u; ++index) {
+        assert(trackRoute.segmentAt(index, &turningSegment));
+        if (turningSegment.kind != RouteSegmentKind::STRAIGHT) {
+            firstTurnIndex = index;
+            foundCornerSegment = true;
+            break;
+        }
+    }
+    assert(foundCornerSegment);
+    assert(trackRoute.segmentAt(firstTurnIndex, &turningSegment));
+    std::int32_t cornerDeckY = 0;
+    assert(trackGenerator.deckHeightAt(turningSegment.endX,
+        turningSegment.endZ, &cornerDeckY));
+    const ChunkCoord cornerCenter = worldToChunkCoord(
+        turningSegment.endX, cornerDeckY, turningSegment.endZ);
+    std::vector<ChunkData> cornerChunks;
+    for (std::int32_t cy = cornerCenter.y; cy <= cornerCenter.y + 1; ++cy) {
+        for (std::int32_t cz = cornerCenter.z - 1; cz <= cornerCenter.z + 1; ++cz) {
+            for (std::int32_t cx = cornerCenter.x - 1; cx <= cornerCenter.x + 1; ++cx) {
+                ChunkData cornerChunk(ChunkCoord(cx, cy, cz));
+                trackTerrain.generate(cornerChunk);
+                assert(trackGenerator.generateSegment(cornerChunk, turningSegment));
+                cornerChunks.push_back(cornerChunk);
+            }
+        }
+    }
+    for (std::int32_t dz = -RouteTrackGenerator::TRACK_WIDTH / 2;
+         dz <= RouteTrackGenerator::TRACK_WIDTH / 2; ++dz) {
+        for (std::int32_t dx = -RouteTrackGenerator::TRACK_WIDTH / 2;
+             dx <= RouteTrackGenerator::TRACK_WIDTH / 2; ++dx) {
+            const std::int32_t wx = turningSegment.endX + dx;
+            const std::int32_t wz = turningSegment.endZ + dz;
+            const ChunkCoord target = worldToChunkCoord(wx, cornerDeckY, wz);
+            const LocalBlockCoord local = worldToLocalCoord(wx, cornerDeckY, wz);
+            bool foundDeck = false;
+            for (std::size_t i = 0; i < cornerChunks.size(); ++i) {
+                if (cornerChunks[i].position() == target) {
+                    foundDeck = cornerChunks[i].get(local.x, local.y, local.z) ==
+                        static_cast<BlockId>(BlockType::TRACK_DECK);
+                    break;
+                }
+            }
+            assert(foundDeck);
+        }
+    }
+
     std::cout << "World core tests passed.\n";
     return 0;
 }
