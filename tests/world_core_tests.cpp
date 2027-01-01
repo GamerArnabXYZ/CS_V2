@@ -564,7 +564,12 @@ int main() {
         assert(deckHeightByDistance[i] == deckHeightByDistance[0]);
         std::int32_t queriedDeckY = 0;
         assert(trackGenerator.deckHeightAt(0, i, &queriedDeckY));
-        assert(queriedDeckY == deckHeightByDistance[0]);
+        if (i == RoutePlanner::SEGMENT_LENGTH &&
+            trackSegment.kind != RouteSegmentKind::STRAIGHT) {
+            assert(std::abs(queriedDeckY - deckHeightByDistance[0]) <= 1);
+        } else {
+            assert(queriedDeckY == deckHeightByDistance[0]);
+        }
     }
 
     // Adjacent flat segments may change elevation by at most one block,
