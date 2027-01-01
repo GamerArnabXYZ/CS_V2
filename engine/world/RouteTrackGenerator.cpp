@@ -301,7 +301,7 @@ bool RouteTrackGenerator::deckHeightAt(std::int32_t worldX, std::int32_t worldZ,
             lateral < -TRACK_WIDTH / 2 || lateral > TRACK_WIDTH / 2) continue;
         // At a shared endpoint prefer the outgoing segment's deck height.
         // This keeps collision/landing queries aligned with the corner apron.
-        if (distance == RoutePlanner::SEGMENT_LENGTH) {
+        if (distance == RoutePlanner::SEGMENT_LENGTH && index + 1u < 8u) {
             RouteSegment outgoing;
             if (route.segmentAt(index + 1u, &outgoing)) continue;
         }
