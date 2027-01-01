@@ -9,6 +9,8 @@
 #include "../world/ChunkGenerator.hpp"
 #include "../world/ChunkMesher.hpp"
 #include "../world/ChunkCoordinates.hpp"
+#include "../world/RoutePlanner.hpp"
+#include "../world/RouteTrackGenerator.hpp"
 
 static const float PI = 3.14159265f;
 
@@ -41,6 +43,45 @@ static int worldDebugMaxChunkY(std::uint32_t seed, std::int32_t chunkX,
     const std::int32_t topWithCanopy = maxSurface + 16;
     const int maxChunkY = floorDivWorld(topWithCanopy, ChunkData::HEIGHT);
     return std::max(0, std::min(15, maxChunkY));
+}
+
+// World Lab uses the same chunk terrain plus a deterministic voxel route preview.
+// Only the first eight segments are sampled, keeping this diagnostic layer bounded.
+static void generateWorldDebugChunk(ChunkData& chunk, std::uint32_t seed) {
+    const ChunkGenerator terrain(seed, WORLD_DEBUG_BASE_HEIGHT,
+        WORLD_DEBUG_HEIGHT_AMPLITUDE, WORLD_DEBUG_FEATURE_SCALE, 3);
+    terrain.generate(chunk);
+
+    const RoutePlanner planner(seed, WORLD_DEBUG_BASE_HEIGHT,
+        WORLD_DEBUG_HEIGHT_AMPLITUDE, WORLD_DEBUG_FEATURE_SCALE);
+    const RouteTrackGenerator track(seed, WORLD_DEBUG_BASE_HEIGHT,
+        WORLD_DEBUG_HEIGHT_AMPLITUDE, WORLD_DEBUG_FEATURE_SCALE);
+    const ChunkCoord& coord = chunk.position();
+    const std::int64_t minX = static_cast<std::int64_t>(coord.x) * ChunkData::WIDTH;
+    const std::int64_t minZ = static_cast<std::int64_t>(coord.z) * ChunkData::DEPTH;
+    const std::int64_t maxX = minX + ChunkData::WIDTH - 1;
+    const std::int64_t maxZ = minZ + ChunkData::DEPTH - 1;
+
+    for (std::uint32_t index = 0; index < 8u; ++index) {
+        RouteSegment segment;
+        if (!planner.segmentAt(index, &segment)) break;
+        // Include the full tree-clearance halo, not only the five-block deck.
+        // Adjacent chunks may contain canopy blocks whose roots are outside the
+        // deck chunk; they still need the same deterministic route cleanup.
+        const std::int64_t routeHalo = RouteTrackGenerator::TRACK_WIDTH / 2 +
+            RouteTrackGenerator::TREE_CLEARANCE_RADIUS;
+        const std::int64_t segmentMinX =
+            std::min(segment.startX, segment.endX) - routeHalo;
+        const std::int64_t segmentMaxX =
+            std::max(segment.startX, segment.endX) + routeHalo;
+        const std::int64_t segmentMinZ =
+            std::min(segment.startZ, segment.endZ) - routeHalo;
+        const std::int64_t segmentMaxZ =
+            std::max(segment.startZ, segment.endZ) + routeHalo;
+        if (segmentMaxX < minX || segmentMinX > maxX ||
+            segmentMaxZ < minZ || segmentMinZ > maxZ) continue;
+        track.generateSegment(chunk, segment);
+    }
 }
 
 static Mat4 debugLookAt(const Vec3& eye, const Vec3& target) {
@@ -397,7 +438,16 @@ void Engine::update(float dt) {
             const ChunkGenerator terrain(debug.getWorldSeed(), WORLD_DEBUG_BASE_HEIGHT, WORLD_DEBUG_HEIGHT_AMPLITUDE, WORLD_DEBUG_FEATURE_SCALE, 3);
             const std::int32_t bx = static_cast<std::int32_t>(std::floor(worldDebugPlayerX));
             const std::int32_t bz = static_cast<std::int32_t>(std::floor(worldDebugPlayerZ));
-            const float groundFeetY = static_cast<float>(terrain.surfaceHeightAt(bx, bz)) + 1.0f;
+            float groundFeetY = static_cast<float>(terrain.surfaceHeightAt(bx, bz)) + 1.0f;
+            // Non-fly World Lab movement must stand on the generated voxel deck,
+            // not pass through it using the lower natural-terrain height.
+            const RouteTrackGenerator routeDeck(debug.getWorldSeed(),
+                WORLD_DEBUG_BASE_HEIGHT, WORLD_DEBUG_HEIGHT_AMPLITUDE,
+                WORLD_DEBUG_FEATURE_SCALE);
+            std::int32_t routeDeckY = 0;
+            if (routeDeck.deckHeightAt(bx, bz, &routeDeckY))
+                groundFeetY = std::max(groundFeetY,
+                    static_cast<float>(routeDeckY) + 1.0f);
             if (worldDebugFlyMode) {
                 worldDebugGrounded = false;
                 worldDebugVerticalVelocity = 0.0f;
@@ -1151,8 +1201,7 @@ void Engine::runWorldDebugWorker() {
         }
 
         WorldDebugGenerationResult result(coord);
-        const ChunkGenerator generator(worldDebugWorkerSeed, WORLD_DEBUG_BASE_HEIGHT, WORLD_DEBUG_HEIGHT_AMPLITUDE, WORLD_DEBUG_FEATURE_SCALE, 3);
-        generator.generate(result.data);
+        generateWorldDebugChunk(result.data, worldDebugWorkerSeed);
 
         {
             std::lock_guard<std::mutex> lock(worldDebugWorkerMutex);
@@ -1227,7 +1276,6 @@ void Engine::processWorldDebugStreaming() {
     }
 #else
     // WebAssembly remains single-threaded without pthread/shared-memory deployment.
-    const ChunkGenerator generator(debug.getWorldSeed(), WORLD_DEBUG_BASE_HEIGHT, WORLD_DEBUG_HEIGHT_AMPLITUDE, WORLD_DEBUG_FEATURE_SCALE, 3);
     if (!worldDebugGenerationQueue.empty()) {
         const ChunkCoord coord = worldDebugGenerationQueue.front();
         worldDebugGenerationQueue.pop_front();
@@ -1235,7 +1283,7 @@ void Engine::processWorldDebugStreaming() {
         std::map<std::tuple<std::int32_t, std::int32_t, std::int32_t>, WorldDebugChunkState>::iterator it =
             worldDebugChunks.find(key);
         if (it != worldDebugChunks.end() && !it->second.generated) {
-            generator.generate(it->second.data);
+            generateWorldDebugChunk(it->second.data, debug.getWorldSeed());
             it->second.generated = true;
             refreshWorldDebugStats();
             if (!meshWorldDebugChunk(coord)) worldDebugRemeshQueue.push_back(coord);

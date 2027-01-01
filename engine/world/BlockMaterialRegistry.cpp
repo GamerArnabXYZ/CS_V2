@@ -17,7 +17,7 @@ const BlockId ID_SAND = static_cast<BlockId>(BlockType::SAND);
 BLOCK_ID(COBBLESTONE); BLOCK_ID(GRANITE); BLOCK_ID(ANDESITE); BLOCK_ID(DIORITE);
 BLOCK_ID(DEEPSLATE); BLOCK_ID(TUFF); BLOCK_ID(CALCITE); BLOCK_ID(SANDSTONE);
 BLOCK_ID(SNOW); BLOCK_ID(ICE); BLOCK_ID(COAL_ORE); BLOCK_ID(IRON_ORE);
-BLOCK_ID(GOLD_ORE); BLOCK_ID(DIAMOND_ORE); BLOCK_ID(MOSS_BLOCK); BLOCK_ID(CLAY); BLOCK_ID(WATER);
+BLOCK_ID(GOLD_ORE); BLOCK_ID(DIAMOND_ORE); BLOCK_ID(MOSS_BLOCK); BLOCK_ID(CLAY); BLOCK_ID(WATER); BLOCK_ID(TRACK_DECK);
 #undef BLOCK_ID
 
 BlockDefinition makeDefinition(BlockId id, BlockRenderClass renderClass, bool solid,
@@ -103,6 +103,11 @@ const BlockDefinition SANDSTONE = makeDefinition(
     BlockTextureId::SANDSTONE_TOP, BlockTextureId::SANDSTONE_BOTTOM,
     BlockTextureId::SANDSTONE_SIDE, BlockTextureId::SANDSTONE_SIDE,
     BlockTextureId::SANDSTONE_SIDE, BlockTextureId::SANDSTONE_SIDE);
+const BlockDefinition TRACK_DECK = makeDefinition(
+    ID_TRACK_DECK, BlockRenderClass::OPAQUE, true,
+    BlockTextureId::COBBLESTONE, BlockTextureId::COBBLESTONE,
+    BlockTextureId::COBBLESTONE, BlockTextureId::COBBLESTONE,
+    BlockTextureId::COBBLESTONE, BlockTextureId::COBBLESTONE);
 const BlockDefinition WATER = makeDefinition(
     ID_WATER, BlockRenderClass::OPAQUE, false,
     BlockTextureId::WATER_STILL, BlockTextureId::WATER_STILL,
@@ -132,7 +137,7 @@ const BlockDefinition& BlockMaterialRegistry::definition(BlockId id) {
         BLOCK_CASE(DEEPSLATE); BLOCK_CASE(TUFF); BLOCK_CASE(CALCITE); BLOCK_CASE(SANDSTONE);
         BLOCK_CASE(SNOW); BLOCK_CASE(ICE); BLOCK_CASE(COAL_ORE); BLOCK_CASE(IRON_ORE);
         BLOCK_CASE(GOLD_ORE); BLOCK_CASE(DIAMOND_ORE); BLOCK_CASE(MOSS_BLOCK); BLOCK_CASE(CLAY);
-        BLOCK_CASE(WATER);
+        BLOCK_CASE(WATER); BLOCK_CASE(TRACK_DECK);
 #undef BLOCK_CASE
         default: return AIR;
     }
