@@ -65,10 +65,19 @@ static void generateWorldDebugChunk(ChunkData& chunk, std::uint32_t seed) {
     for (std::uint32_t index = 0; index < 8u; ++index) {
         RouteSegment segment;
         if (!planner.segmentAt(index, &segment)) break;
-        const std::int64_t segmentMinX = std::min(segment.startX, segment.endX) - 2;
-        const std::int64_t segmentMaxX = std::max(segment.startX, segment.endX) + 2;
-        const std::int64_t segmentMinZ = std::min(segment.startZ, segment.endZ) - 2;
-        const std::int64_t segmentMaxZ = std::max(segment.startZ, segment.endZ) + 2;
+        // Include the full tree-clearance halo, not only the five-block deck.
+        // Adjacent chunks may contain canopy blocks whose roots are outside the
+        // deck chunk; they still need the same deterministic route cleanup.
+        const std::int64_t routeHalo = RouteTrackGenerator::TRACK_WIDTH / 2 +
+            RouteTrackGenerator::TREE_CLEARANCE_RADIUS;
+        const std::int64_t segmentMinX =
+            std::min(segment.startX, segment.endX) - routeHalo;
+        const std::int64_t segmentMaxX =
+            std::max(segment.startX, segment.endX) + routeHalo;
+        const std::int64_t segmentMinZ =
+            std::min(segment.startZ, segment.endZ) - routeHalo;
+        const std::int64_t segmentMaxZ =
+            std::max(segment.startZ, segment.endZ) + routeHalo;
         if (segmentMaxX < minX || segmentMinX > maxX ||
             segmentMaxZ < minZ || segmentMinZ > maxZ) continue;
         track.generateSegment(chunk, segment);
