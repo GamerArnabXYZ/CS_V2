@@ -479,19 +479,30 @@ int main() {
                         deckHeightByDistance[distance] = worldY;
                     assert(deckHeightByDistance[distance] == worldY);
 
-                    // Every raised lane has a solid cobblestone foundation.
-                    for (std::int32_t supportY =
-                             trackRoute.surfaceHeightAt(worldX, worldZ) + 1;
-                         supportY < worldY; ++supportY) {
-                        const ChunkCoord supportChunk =
-                            worldToChunkCoord(worldX, supportY, worldZ);
-                        const LocalBlockCoord supportLocal =
-                            worldToLocalCoord(worldX, supportY, worldZ);
-                        for (std::size_t j = 0; j < trackChunks.size(); ++j) {
-                            if (trackChunks[j].position() == supportChunk)
-                                assert(trackChunks[j].get(supportLocal.x,
-                                    supportLocal.y, supportLocal.z) ==
-                                    static_cast<BlockId>(BlockType::COBBLESTONE));
+                    // Short ground gaps get a continuous foundation. Larger
+                    // gaps are bridge spans supported by sparse outer-edge piers,
+                    // never a solid retaining wall beneath every road block.
+                    const std::int32_t localGround =
+                        trackRoute.surfaceHeightAt(worldX, worldZ);
+                    const std::int32_t gap = worldY - localGround;
+                    const std::int32_t lane = worldX + RouteTrackGenerator::TRACK_WIDTH / 2;
+                    const bool expectedPier =
+                        (lane == 0 || lane == RouteTrackGenerator::TRACK_WIDTH - 1) &&
+                        ((distance % 4) == 0 ||
+                         distance == RoutePlanner::SEGMENT_LENGTH);
+                    if (gap > 0 && (gap <= 2 || expectedPier)) {
+                        for (std::int32_t supportY = localGround + 1;
+                             supportY < worldY; ++supportY) {
+                            const ChunkCoord supportChunk =
+                                worldToChunkCoord(worldX, supportY, worldZ);
+                            const LocalBlockCoord supportLocal =
+                                worldToLocalCoord(worldX, supportY, worldZ);
+                            for (std::size_t j = 0; j < trackChunks.size(); ++j) {
+                                if (trackChunks[j].position() == supportChunk)
+                                    assert(trackChunks[j].get(supportLocal.x,
+                                        supportLocal.y, supportLocal.z) ==
+                                        static_cast<BlockId>(BlockType::COBBLESTONE));
+                            }
                         }
                     }
 
