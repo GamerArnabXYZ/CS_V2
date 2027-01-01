@@ -469,11 +469,40 @@ int main() {
                     const std::int32_t worldX = coord.x * ChunkData::WIDTH + x;
                     const std::int32_t worldY = coord.y * ChunkData::HEIGHT + y;
                     const std::int32_t worldZ = coord.z * ChunkData::DEPTH + z;
-                    const std::int32_t distance = worldZ - trackSegment.startZ;
-                    assert(distance >= 0 && distance <= RoutePlanner::SEGMENT_LENGTH);
-                    assert(worldX >= -RouteTrackGenerator::TRACK_WIDTH / 2 &&
-                           worldX <= RouteTrackGenerator::TRACK_WIDTH / 2);
+                    std::int32_t distance = 0;
+                    std::int32_t lateral = 0;
+                    switch (trackSegment.direction) {
+                        case RouteDirection::NORTH:
+                            distance = worldZ - trackSegment.startZ;
+                            lateral = worldX - trackSegment.startX;
+                            break;
+                        case RouteDirection::EAST:
+                            distance = worldX - trackSegment.startX;
+                            lateral = worldZ - trackSegment.startZ;
+                            break;
+                        case RouteDirection::SOUTH:
+                            distance = trackSegment.startZ - worldZ;
+                            lateral = worldX - trackSegment.startX;
+                            break;
+                        case RouteDirection::WEST:
+                            distance = trackSegment.startX - worldX;
+                            lateral = worldZ - trackSegment.startZ;
+                            break;
+                    }
+                    const bool onMainStrip =
+                        distance >= 0 && distance <= RoutePlanner::SEGMENT_LENGTH &&
+                        lateral >= -RouteTrackGenerator::TRACK_WIDTH / 2 &&
+                        lateral <= RouteTrackGenerator::TRACK_WIDTH / 2;
+                    const bool onCornerApron = trackSegment.kind !=
+                        RouteSegmentKind::STRAIGHT &&
+                        std::abs(worldX - trackSegment.endX) <=
+                            RouteTrackGenerator::TRACK_WIDTH / 2 &&
+                        std::abs(worldZ - trackSegment.endZ) <=
+                            RouteTrackGenerator::TRACK_WIDTH / 2;
+                    assert(onMainStrip || onCornerApron);
                     assert(worldY >= trackRoute.surfaceHeightAt(worldX, worldZ) + 1);
+                    if (!onMainStrip) continue;
+                    assert(distance >= 0 && distance <= RoutePlanner::SEGMENT_LENGTH);
                     if (deckHeightByDistance[distance] ==
                         std::numeric_limits<std::int32_t>::min())
                         deckHeightByDistance[distance] = worldY;
@@ -485,7 +514,7 @@ int main() {
                     const std::int32_t localGround =
                         trackRoute.surfaceHeightAt(worldX, worldZ);
                     const std::int32_t gap = worldY - localGround;
-                    const std::int32_t lane = worldX + RouteTrackGenerator::TRACK_WIDTH / 2;
+                    const std::int32_t lane = lateral + RouteTrackGenerator::TRACK_WIDTH / 2;
                     const bool expectedPier =
                         (lane == 0 || lane == RouteTrackGenerator::TRACK_WIDTH - 1) &&
                         ((distance % 4) == 0 ||
