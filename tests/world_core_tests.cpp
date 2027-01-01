@@ -554,7 +554,9 @@ int main() {
             }
         }
     }
-    assert(generatedTrackBlocks == 125u);
+    const std::size_t expectedTrackBlocks =
+        125u + (trackSegment.kind == RouteSegmentKind::STRAIGHT ? 0u : 20u);
+    assert(generatedTrackBlocks == expectedTrackBlocks);
     for (std::int32_t i = 0; i <= RoutePlanner::SEGMENT_LENGTH; ++i) {
         assert(deckHeightByDistance[i] !=
                std::numeric_limits<std::int32_t>::min());
