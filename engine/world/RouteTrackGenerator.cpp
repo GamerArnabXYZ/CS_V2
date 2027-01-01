@@ -81,7 +81,7 @@ std::int32_t rawSegmentDeckHeight(const RoutePlanner& route,
     }
     if (count == 0) return std::numeric_limits<std::int32_t>::max();
     std::sort(heights, heights + count);
-    const std::size_t percentile = (count * 19u) / 20u;
+    const std::size_t percentile = (count * 4u) / 5u;
     return heights[percentile] == std::numeric_limits<std::int32_t>::max()
         ? heights[percentile] : heights[percentile] + 1;
 }
@@ -239,6 +239,29 @@ bool RouteTrackGenerator::generateSegment(ChunkData& chunk,
             const std::int32_t wz = static_cast<std::int32_t>(z);
             clearTreeColumn(chunk, wx, wz, deckY,
                             route.surfaceHeightAt(wx, wz));
+        }
+    }
+
+    // A straight strip entering a 90-degree turn only touches the outgoing
+    // strip along one narrow line. Fill a 5x5 voxel apron at the shared
+    // endpoint so the inside corner cannot expose a triangular terrain gap.
+    if (segment.kind != RouteSegmentKind::STRAIGHT) {
+        for (std::int32_t sideZ = -TRACK_WIDTH / 2;
+             sideZ <= TRACK_WIDTH / 2; ++sideZ) {
+            for (std::int32_t sideX = -TRACK_WIDTH / 2;
+                 sideX <= TRACK_WIDTH / 2; ++sideX) {
+                const std::int64_t x = static_cast<std::int64_t>(segment.endX) + sideX;
+                const std::int64_t z = static_cast<std::int64_t>(segment.endZ) + sideZ;
+                if (x < minCoordinate || x > maxCoordinate ||
+                    z < minCoordinate || z > maxCoordinate) continue;
+                const bool edge = sideX == -TRACK_WIDTH / 2 ||
+                    sideX == TRACK_WIDTH / 2 || sideZ == -TRACK_WIDTH / 2 ||
+                    sideZ == TRACK_WIDTH / 2;
+                const bool pierSpacing = (segment.index % 1u) == 0u;
+                placeDeckCell(chunk, route, static_cast<std::int32_t>(x),
+                    static_cast<std::int32_t>(z), segmentDeckY,
+                    edge && pierSpacing);
+            }
         }
     }
     return true;
