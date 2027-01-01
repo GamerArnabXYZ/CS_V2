@@ -554,8 +554,10 @@ int main() {
             }
         }
     }
+    // The apron shares its three incoming rows with the main strip,
+    // leaving ten unique cells beyond the 125-block straight segment.
     const std::size_t expectedTrackBlocks =
-        125u + (trackSegment.kind == RouteSegmentKind::STRAIGHT ? 0u : 20u);
+        125u + (trackSegment.kind == RouteSegmentKind::STRAIGHT ? 0u : 10u);
     assert(generatedTrackBlocks == expectedTrackBlocks);
     for (std::int32_t i = 0; i <= RoutePlanner::SEGMENT_LENGTH; ++i) {
         assert(deckHeightByDistance[i] !=
