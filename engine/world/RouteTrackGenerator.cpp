@@ -44,40 +44,10 @@ void clearTreeColumn(ChunkData& chunk, std::int32_t x, std::int32_t z,
     }
 }
 
-std::int32_t neighborhoodSurfaceHeight(const RoutePlanner& route,
-        const RouteSegment& segment, std::int32_t distance) {
-    std::int32_t stepX = 0, stepZ = 0, sideX = 0, sideZ = 0;
-    switch (segment.direction) {
-        case RouteDirection::NORTH: stepZ = 1; sideX = 1; break;
-        case RouteDirection::EAST: stepX = 1; sideZ = 1; break;
-        case RouteDirection::SOUTH: stepZ = -1; sideX = 1; break;
-        case RouteDirection::WEST: stepX = -1; sideZ = 1; break;
-    }
-    const std::int64_t cx = static_cast<std::int64_t>(segment.startX) +
-        static_cast<std::int64_t>(stepX) * distance;
-    const std::int64_t cz = static_cast<std::int64_t>(segment.startZ) +
-        static_cast<std::int64_t>(stepZ) * distance;
-    std::int32_t highest = std::numeric_limits<std::int32_t>::min();
-    for (std::int32_t along = -3; along <= 3; ++along) {
-        for (std::int32_t side = -5; side <= 5; ++side) {
-            const std::int64_t x = cx + static_cast<std::int64_t>(stepX) * along +
-                static_cast<std::int64_t>(sideX) * side;
-            const std::int64_t z = cz + static_cast<std::int64_t>(stepZ) * along +
-                static_cast<std::int64_t>(sideZ) * side;
-            if (x < std::numeric_limits<std::int32_t>::min() ||
-                x > std::numeric_limits<std::int32_t>::max() ||
-                z < std::numeric_limits<std::int32_t>::min() ||
-                z > std::numeric_limits<std::int32_t>::max()) continue;
-            highest = std::max(highest, route.surfaceHeightAt(
-                static_cast<std::int32_t>(x), static_cast<std::int32_t>(z)));
-        }
-    }
-    return highest;
-}
-
-// A route segment uses one constant elevation. The highest nearby terrain
-// point across the complete segment and its safety envelope determines the
-// deck height, so narrow ravines cannot pull individual road samples down.
+// A route segment is level, but its elevation is selected from the central
+// five-block corridor rather than distant terrain outside the road. The 80th
+// percentile ignores ravine bottoms without letting one nearby peak create a
+// huge retaining wall across the entire segment.
 std::int32_t segmentDeckHeight(const RoutePlanner& route,
                                const RouteSegment& segment) {
     std::int32_t stepX = 0, stepZ = 0, sideX = 0, sideZ = 0;
@@ -87,41 +57,52 @@ std::int32_t segmentDeckHeight(const RoutePlanner& route,
         case RouteDirection::SOUTH: stepZ = -1; sideX = 1; break;
         case RouteDirection::WEST: stepX = -1; sideZ = 1; break;
     }
-    std::int32_t highest = std::numeric_limits<std::int32_t>::min();
-    // Sample the complete segment plus a three-block end buffer in one pass.
-    // This is equivalent to the 7x11 local envelope, without repeating the
-    // same overlapping neighborhood 25 times.
+    const std::int64_t minCoordinate = std::numeric_limits<std::int32_t>::min();
+    const std::int64_t maxCoordinate = std::numeric_limits<std::int32_t>::max();
+    std::int32_t heights[155];
+    std::size_t count = 0;
     for (std::int32_t along = -3;
          along <= RoutePlanner::SEGMENT_LENGTH + 3; ++along) {
-        for (std::int32_t side = -5; side <= 5; ++side) {
+        for (std::int32_t side = -TRACK_WIDTH / 2;
+             side <= TRACK_WIDTH / 2; ++side) {
             const std::int64_t x = static_cast<std::int64_t>(segment.startX) +
                 static_cast<std::int64_t>(stepX) * along +
                 static_cast<std::int64_t>(sideX) * side;
             const std::int64_t z = static_cast<std::int64_t>(segment.startZ) +
                 static_cast<std::int64_t>(stepZ) * along +
                 static_cast<std::int64_t>(sideZ) * side;
-            if (x < std::numeric_limits<std::int32_t>::min() ||
-                x > std::numeric_limits<std::int32_t>::max() ||
-                z < std::numeric_limits<std::int32_t>::min() ||
-                z > std::numeric_limits<std::int32_t>::max()) continue;
-            highest = std::max(highest, route.surfaceHeightAt(
-                static_cast<std::int32_t>(x), static_cast<std::int32_t>(z)));
+            if (x < minCoordinate || x > maxCoordinate ||
+                z < minCoordinate || z > maxCoordinate) continue;
+            heights[count++] = route.surfaceHeightAt(
+                static_cast<std::int32_t>(x), static_cast<std::int32_t>(z));
         }
     }
-    return highest == std::numeric_limits<std::int32_t>::max()
-        ? highest : highest + 1;
+    if (count == 0) return std::numeric_limits<std::int32_t>::max();
+    std::sort(heights, heights + count);
+    const std::size_t percentile = (count * 4u) / 5u;
+    return heights[percentile] == std::numeric_limits<std::int32_t>::max()
+        ? heights[percentile] : heights[percentile] + 1;
 }
 
 void placeDeckCell(ChunkData& chunk, const RoutePlanner& route,
-                   std::int32_t x, std::int32_t z, std::int32_t deckY) {
+                   std::int32_t x, std::int32_t z, std::int32_t deckY,
+                   bool addBridgePier) {
     const std::int32_t surfaceY = route.surfaceHeightAt(x, z);
-    // Fill the space below elevated lanes so the road is a supported voxel
-    // structure rather than a one-block-thick floating ribbon.
-    for (std::int64_t y = static_cast<std::int64_t>(surfaceY) + 1;
-         y < deckY; ++y) {
-        if (y > std::numeric_limits<std::int32_t>::max()) break;
-        setWorldCell(chunk, x, static_cast<std::int32_t>(y), z,
-                     BlockType::COBBLESTONE);
+    const std::int64_t gap = static_cast<std::int64_t>(deckY) - surfaceY;
+    // Blend into nearby ground with a short foundation. Large gaps become a
+    // bridge span: sparse edge piers replace the solid wall seen in World Lab.
+    if (gap > 0 && gap <= 2) {
+        for (std::int64_t y = static_cast<std::int64_t>(surfaceY) + 1;
+             y < deckY; ++y)
+            setWorldCell(chunk, x, static_cast<std::int32_t>(y), z,
+                         BlockType::COBBLESTONE);
+    } else if (gap > 2 && addBridgePier) {
+        for (std::int64_t y = static_cast<std::int64_t>(surfaceY) + 1;
+             y < deckY; ++y) {
+            if (y > std::numeric_limits<std::int32_t>::max()) break;
+            setWorldCell(chunk, x, static_cast<std::int32_t>(y), z,
+                         BlockType::COBBLESTONE);
+        }
     }
     setWorldCell(chunk, x, deckY, z, BlockType::TRACK_DECK);
     for (std::int32_t head = 1; head <= 2; ++head) {
@@ -207,7 +188,11 @@ bool RouteTrackGenerator::generateSegment(ChunkData& chunk,
         // One constant segment height removes the repeated up/down road steps.
         // All five lanes and all 25 samples share this elevation.
         for (std::int32_t lane = 0; lane < TRACK_WIDTH; ++lane) {
-            placeDeckCell(chunk, route, laneX[lane], laneZ[lane], deckY);
+            const bool pierLane = (lane == 0 || lane == TRACK_WIDTH - 1);
+            const bool pierSpacing = (distance % 4 == 0) ||
+                distance == RoutePlanner::SEGMENT_LENGTH;
+            placeDeckCell(chunk, route, laneX[lane], laneZ[lane], deckY,
+                          pierLane && pierSpacing);
         }
 
         // Clear a one-block foliage halo around the road as well; tree crowns
