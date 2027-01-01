@@ -572,6 +572,14 @@ int main() {
         }
     }
 
+    // The final segment endpoint has no outgoing segment and must remain
+    // queryable for the player's ground/collision height.
+    RouteSegment finalTrackSegment;
+    assert(trackRoute.segmentAt(7u, &finalTrackSegment));
+    std::int32_t finalEndpointHeight = 0;
+    assert(trackGenerator.deckHeightAt(finalTrackSegment.endX,
+        finalTrackSegment.endZ, &finalEndpointHeight));
+
     // Adjacent flat segments may change elevation by at most one block,
     // preventing the tall vertical end-walls seen in the first road preview.
     std::int32_t previousDeckHeight = 0;
