@@ -469,7 +469,12 @@ void Engine::update(float dt) {
             const float eyeHeight = worldDebugSneakMode ? 1.27f : 1.62f;
             const float desiredEyeY = worldDebugFeetY + eyeHeight;
             const float smoothing = 1.0f - std::exp(-stepDt * 14.0f);
-            worldDebugPlayerY += (desiredEyeY - worldDebugPlayerY) * smoothing;
+            // Never interpolate the eye upward through a voxel when stepping
+            // onto a higher block. Downward motion may remain softly damped.
+            if (desiredEyeY > worldDebugPlayerY)
+                worldDebugPlayerY = desiredEyeY;
+            else
+                worldDebugPlayerY += (desiredEyeY - worldDebugPlayerY) * smoothing;
             const std::int32_t centerX = floorDivWorld(bx, ChunkData::WIDTH);
             const std::int32_t centerZ = floorDivWorld(bz, ChunkData::DEPTH);
             if (centerX != worldDebugCenterChunkX || centerZ != worldDebugCenterChunkZ)
@@ -1040,6 +1045,54 @@ void Engine::setWorldDebugFly(bool enabled) {
     worldDebugVerticalVelocity = 0.0f;
     worldDebugVerticalInput = 0.0f;
     worldDebugJumpQueued = false;
+
+    if (enabled || !worldDebugSceneReady) return;
+
+    // Leaving fly mode must never leave the camera embedded in a block.
+    // Find the highest walkable voxel surface at the current X/Z column,
+    // including route deck blocks and tree canopies in resident chunks.
+    const std::int32_t bx = static_cast<std::int32_t>(std::floor(worldDebugPlayerX));
+    const std::int32_t bz = static_cast<std::int32_t>(std::floor(worldDebugPlayerZ));
+    const ChunkGenerator terrain(debug.getWorldSeed(), WORLD_DEBUG_BASE_HEIGHT,
+        WORLD_DEBUG_HEIGHT_AMPLITUDE, WORLD_DEBUG_FEATURE_SCALE, 3);
+    const std::int32_t naturalSurface = terrain.surfaceHeightAt(bx, bz);
+    std::int32_t topY = std::max(naturalSurface + 20,
+        static_cast<std::int32_t>(std::floor(worldDebugFeetY)) + 8);
+    topY = std::min(topY, 255);
+
+    const auto blockAt = [this, bx, bz](std::int32_t worldY) -> BlockId {
+        const ChunkCoord target = worldToChunkCoord(bx, worldY, bz);
+        const std::tuple<std::int32_t, std::int32_t, std::int32_t> key(
+            target.x, target.y, target.z);
+        const auto found = worldDebugChunks.find(key);
+        if (found == worldDebugChunks.end() || !found->second.generated)
+            return static_cast<BlockId>(BlockType::AIR);
+        const LocalBlockCoord local = worldToLocalCoord(bx, worldY, bz);
+        return found->second.data.get(local.x, local.y, local.z);
+    };
+
+    float safeFeetY = static_cast<float>(naturalSurface) + 1.0f;
+    const RouteTrackGenerator routeDeck(debug.getWorldSeed(),
+        WORLD_DEBUG_BASE_HEIGHT, WORLD_DEBUG_HEIGHT_AMPLITUDE,
+        WORLD_DEBUG_FEATURE_SCALE);
+    std::int32_t routeDeckY = 0;
+    if (routeDeck.deckHeightAt(bx, bz, &routeDeckY))
+        safeFeetY = std::max(safeFeetY, static_cast<float>(routeDeckY) + 1.0f);
+
+    for (std::int32_t y = topY; y >= std::max(0, naturalSurface - 2); --y) {
+        const BlockId block = blockAt(y);
+        if (block == static_cast<BlockId>(BlockType::AIR)) continue;
+        const BlockId above1 = blockAt(y + 1);
+        const BlockId above2 = blockAt(y + 2);
+        if (above1 != static_cast<BlockId>(BlockType::AIR) ||
+            above2 != static_cast<BlockId>(BlockType::AIR)) continue;
+        safeFeetY = std::max(safeFeetY, static_cast<float>(y) + 1.0f);
+        break;
+    }
+
+    worldDebugFeetY = safeFeetY;
+    worldDebugPlayerY = safeFeetY + (worldDebugSneakMode ? 1.27f : 1.62f);
+    worldDebugGrounded = true;
 }
 
 void Engine::setWorldDebugSneak(bool enabled) { worldDebugSneakMode = enabled; }
