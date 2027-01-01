@@ -30,7 +30,9 @@ void clearTreeColumn(ChunkData& chunk, std::int32_t x, std::int32_t z,
     // Starting at deckY left trunk sections embedded in the road foundation,
     // which appeared as floating stumps in the World Lab screenshots.
     const std::int64_t firstY = static_cast<std::int64_t>(surfaceY) + 1;
-    const std::int64_t lastY = static_cast<std::int64_t>(deckY) + 32;
+    const std::int64_t lastY = std::max(
+        static_cast<std::int64_t>(deckY) + 32,
+        static_cast<std::int64_t>(surfaceY) + 16);
     for (std::int64_t y = firstY; y <= lastY &&
          y <= std::numeric_limits<std::int32_t>::max(); ++y) {
         const ChunkCoord target = worldToChunkCoord(
