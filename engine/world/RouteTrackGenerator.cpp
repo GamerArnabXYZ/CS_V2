@@ -50,8 +50,8 @@ void clearTreeColumn(ChunkData& chunk, std::int32_t x, std::int32_t z,
 // five-block corridor rather than distant terrain outside the road. The 80th
 // percentile ignores ravine bottoms without letting one nearby peak create a
 // huge retaining wall across the entire segment.
-std::int32_t segmentDeckHeight(const RoutePlanner& route,
-                               const RouteSegment& segment) {
+std::int32_t rawSegmentDeckHeight(const RoutePlanner& route,
+                                  const RouteSegment& segment) {
     std::int32_t stepX = 0, stepZ = 0, sideX = 0, sideZ = 0;
     switch (segment.direction) {
         case RouteDirection::NORTH: stepZ = 1; sideX = 1; break;
@@ -84,6 +84,28 @@ std::int32_t segmentDeckHeight(const RoutePlanner& route,
     const std::size_t percentile = (count * 19u) / 20u;
     return heights[percentile] == std::numeric_limits<std::int32_t>::max()
         ? heights[percentile] : heights[percentile] + 1;
+}
+
+// Keep adjacent route segments at nearly the same elevation. A single local
+// ravine or hill must not create a tall vertical step where two segments meet.
+std::int32_t segmentDeckHeight(const RoutePlanner& route,
+                               const RouteSegment& requested) {
+    std::int32_t acceptedHeight = std::numeric_limits<std::int32_t>::min();
+    for (std::uint32_t index = 0; index <= requested.index && index < 8u; ++index) {
+        RouteSegment candidate;
+        if (!route.segmentAt(index, &candidate))
+            return std::numeric_limits<std::int32_t>::max();
+        const std::int32_t rawHeight = rawSegmentDeckHeight(route, candidate);
+        if (rawHeight == std::numeric_limits<std::int32_t>::max())
+            return rawHeight;
+        if (index == 0u) {
+            acceptedHeight = rawHeight;
+        } else {
+            acceptedHeight = std::max(acceptedHeight - 1,
+                std::min(acceptedHeight + 1, rawHeight));
+        }
+    }
+    return acceptedHeight;
 }
 
 void placeDeckCell(ChunkData& chunk, const RoutePlanner& route,
