@@ -79,7 +79,7 @@ std::int32_t segmentDeckHeight(const RoutePlanner& route,
     }
     if (count == 0) return std::numeric_limits<std::int32_t>::max();
     std::sort(heights, heights + count);
-    const std::size_t percentile = (count * 4u) / 5u;
+    const std::size_t percentile = (count * 19u) / 20u;
     return heights[percentile] == std::numeric_limits<std::int32_t>::max()
         ? heights[percentile] : heights[percentile] + 1;
 }
@@ -156,6 +156,8 @@ bool RouteTrackGenerator::generateSegment(ChunkData& chunk,
     if (expectedEndX != segment.endX || expectedEndZ != segment.endZ)
         return false;
 
+    const std::int32_t segmentDeckY = segmentDeckHeight(route, segment);
+    if (segmentDeckY == std::numeric_limits<std::int32_t>::max()) return false;
     const std::int64_t minCoordinate = std::numeric_limits<std::int32_t>::min();
     const std::int64_t maxCoordinate = std::numeric_limits<std::int32_t>::max();
     for (std::int32_t distance = 0;
@@ -169,7 +171,7 @@ bool RouteTrackGenerator::generateSegment(ChunkData& chunk,
 
         std::int32_t laneX[TRACK_WIDTH];
         std::int32_t laneZ[TRACK_WIDTH];
-        const std::int32_t deckY = segmentDeckHeight(route, segment);
+        const std::int32_t deckY = segmentDeckY;
         for (std::int32_t lane = -TRACK_WIDTH / 2;
              lane <= TRACK_WIDTH / 2; ++lane) {
             const std::int64_t worldX = centerX +
