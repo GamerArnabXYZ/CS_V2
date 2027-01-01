@@ -81,7 +81,7 @@ std::int32_t rawSegmentDeckHeight(const RoutePlanner& route,
     }
     if (count == 0) return std::numeric_limits<std::int32_t>::max();
     std::sort(heights, heights + count);
-    const std::size_t percentile = (count * 19u) / 20u;
+    const std::size_t percentile = (count * 4u) / 5u;
     return heights[percentile] == std::numeric_limits<std::int32_t>::max()
         ? heights[percentile] : heights[percentile] + 1;
 }
@@ -241,6 +241,33 @@ bool RouteTrackGenerator::generateSegment(ChunkData& chunk,
                             route.surfaceHeightAt(wx, wz));
         }
     }
+
+    // A straight strip entering a 90-degree turn only touches the outgoing
+    // strip along one narrow line. Fill a 5x5 voxel apron at the shared
+    // endpoint so the inside corner cannot expose a triangular terrain gap.
+    if (segment.kind != RouteSegmentKind::STRAIGHT) {
+        RouteSegment outgoing;
+        const std::int32_t cornerDeckY =
+            route.segmentAt(segment.index + 1u, &outgoing)
+                ? segmentDeckHeight(route, outgoing) : segmentDeckY;
+        if (cornerDeckY == std::numeric_limits<std::int32_t>::max()) return false;
+        for (std::int32_t sideZ = -TRACK_WIDTH / 2;
+             sideZ <= TRACK_WIDTH / 2; ++sideZ) {
+            for (std::int32_t sideX = -TRACK_WIDTH / 2;
+                 sideX <= TRACK_WIDTH / 2; ++sideX) {
+                const std::int64_t x = static_cast<std::int64_t>(segment.endX) + sideX;
+                const std::int64_t z = static_cast<std::int64_t>(segment.endZ) + sideZ;
+                if (x < minCoordinate || x > maxCoordinate ||
+                    z < minCoordinate || z > maxCoordinate) continue;
+                const bool corner = (sideX == -TRACK_WIDTH / 2 ||
+                    sideX == TRACK_WIDTH / 2) &&
+                    (sideZ == -TRACK_WIDTH / 2 ||
+                     sideZ == TRACK_WIDTH / 2);
+                placeDeckCell(chunk, route, static_cast<std::int32_t>(x),
+                    static_cast<std::int32_t>(z), cornerDeckY, corner);
+            }
+        }
+    }
     return true;
 }
 
@@ -272,6 +299,12 @@ bool RouteTrackGenerator::deckHeightAt(std::int32_t worldX, std::int32_t worldZ,
         }
         if (distance < 0 || distance > RoutePlanner::SEGMENT_LENGTH ||
             lateral < -TRACK_WIDTH / 2 || lateral > TRACK_WIDTH / 2) continue;
+        // At a shared endpoint prefer the outgoing segment's deck height.
+        // This keeps collision/landing queries aligned with the corner apron.
+        if (distance == RoutePlanner::SEGMENT_LENGTH && index + 1u < 8u) {
+            RouteSegment outgoing;
+            if (route.segmentAt(index + 1u, &outgoing)) continue;
+        }
         const std::int32_t surface = segmentDeckHeight(route, segment);
         if (surface == std::numeric_limits<std::int32_t>::max()) return false;
         *deckY = surface;

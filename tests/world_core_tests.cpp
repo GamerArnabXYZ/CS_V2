@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cstdint>
+#include <cstdlib>
 #include <iostream>
 #include <limits>
 
@@ -469,11 +470,40 @@ int main() {
                     const std::int32_t worldX = coord.x * ChunkData::WIDTH + x;
                     const std::int32_t worldY = coord.y * ChunkData::HEIGHT + y;
                     const std::int32_t worldZ = coord.z * ChunkData::DEPTH + z;
-                    const std::int32_t distance = worldZ - trackSegment.startZ;
-                    assert(distance >= 0 && distance <= RoutePlanner::SEGMENT_LENGTH);
-                    assert(worldX >= -RouteTrackGenerator::TRACK_WIDTH / 2 &&
-                           worldX <= RouteTrackGenerator::TRACK_WIDTH / 2);
+                    std::int32_t distance = 0;
+                    std::int32_t lateral = 0;
+                    switch (trackSegment.direction) {
+                        case RouteDirection::NORTH:
+                            distance = worldZ - trackSegment.startZ;
+                            lateral = worldX - trackSegment.startX;
+                            break;
+                        case RouteDirection::EAST:
+                            distance = worldX - trackSegment.startX;
+                            lateral = worldZ - trackSegment.startZ;
+                            break;
+                        case RouteDirection::SOUTH:
+                            distance = trackSegment.startZ - worldZ;
+                            lateral = worldX - trackSegment.startX;
+                            break;
+                        case RouteDirection::WEST:
+                            distance = trackSegment.startX - worldX;
+                            lateral = worldZ - trackSegment.startZ;
+                            break;
+                    }
+                    const bool onMainStrip =
+                        distance >= 0 && distance <= RoutePlanner::SEGMENT_LENGTH &&
+                        lateral >= -RouteTrackGenerator::TRACK_WIDTH / 2 &&
+                        lateral <= RouteTrackGenerator::TRACK_WIDTH / 2;
+                    const bool onCornerApron = trackSegment.kind !=
+                        RouteSegmentKind::STRAIGHT &&
+                        std::abs(worldX - trackSegment.endX) <=
+                            RouteTrackGenerator::TRACK_WIDTH / 2 &&
+                        std::abs(worldZ - trackSegment.endZ) <=
+                            RouteTrackGenerator::TRACK_WIDTH / 2;
+                    assert(onMainStrip || onCornerApron);
                     assert(worldY >= trackRoute.surfaceHeightAt(worldX, worldZ) + 1);
+                    if (!onMainStrip) continue;
+                    assert(distance >= 0 && distance <= RoutePlanner::SEGMENT_LENGTH);
                     if (deckHeightByDistance[distance] ==
                         std::numeric_limits<std::int32_t>::min())
                         deckHeightByDistance[distance] = worldY;
@@ -485,7 +515,7 @@ int main() {
                     const std::int32_t localGround =
                         trackRoute.surfaceHeightAt(worldX, worldZ);
                     const std::int32_t gap = worldY - localGround;
-                    const std::int32_t lane = worldX + RouteTrackGenerator::TRACK_WIDTH / 2;
+                    const std::int32_t lane = lateral + RouteTrackGenerator::TRACK_WIDTH / 2;
                     const bool expectedPier =
                         (lane == 0 || lane == RouteTrackGenerator::TRACK_WIDTH - 1) &&
                         ((distance % 4) == 0 ||
@@ -524,7 +554,11 @@ int main() {
             }
         }
     }
-    assert(generatedTrackBlocks == 125u);
+    // The apron shares its three incoming rows with the main strip,
+    // leaving ten unique cells beyond the 125-block straight segment.
+    const std::size_t expectedTrackBlocks =
+        125u + (trackSegment.kind == RouteSegmentKind::STRAIGHT ? 0u : 10u);
+    assert(generatedTrackBlocks == expectedTrackBlocks);
     for (std::int32_t i = 0; i <= RoutePlanner::SEGMENT_LENGTH; ++i) {
         assert(deckHeightByDistance[i] !=
                std::numeric_limits<std::int32_t>::min());
@@ -532,8 +566,21 @@ int main() {
         assert(deckHeightByDistance[i] == deckHeightByDistance[0]);
         std::int32_t queriedDeckY = 0;
         assert(trackGenerator.deckHeightAt(0, i, &queriedDeckY));
-        assert(queriedDeckY == deckHeightByDistance[0]);
+        if (i == RoutePlanner::SEGMENT_LENGTH &&
+            trackSegment.kind != RouteSegmentKind::STRAIGHT) {
+            assert(std::abs(queriedDeckY - deckHeightByDistance[0]) <= 1);
+        } else {
+            assert(queriedDeckY == deckHeightByDistance[0]);
+        }
     }
+
+    // The final segment endpoint has no outgoing segment and must remain
+    // queryable for the player's ground/collision height.
+    RouteSegment finalTrackSegment;
+    assert(trackRoute.segmentAt(7u, &finalTrackSegment));
+    std::int32_t finalEndpointHeight = 0;
+    assert(trackGenerator.deckHeightAt(finalTrackSegment.endX,
+        finalTrackSegment.endZ, &finalEndpointHeight));
 
     // Adjacent flat segments may change elevation by at most one block,
     // preventing the tall vertical end-walls seen in the first road preview.
@@ -584,6 +631,63 @@ int main() {
         }
     }
     assert(!trackGenerator.generateSegment(trackChunks[0], RouteSegment()));
+
+    // Every planned 90-degree turn receives a complete 5x5 corner apron.
+    std::uint32_t firstTurnIndex = 0u;
+    RouteSegment turningSegment;
+    bool foundCornerSegment = false;
+    for (std::uint32_t index = 0; index < 8u; ++index) {
+        assert(trackRoute.segmentAt(index, &turningSegment));
+        if (turningSegment.kind != RouteSegmentKind::STRAIGHT) {
+            firstTurnIndex = index;
+            foundCornerSegment = true;
+            break;
+        }
+    }
+    assert(foundCornerSegment);
+    assert(trackRoute.segmentAt(firstTurnIndex, &turningSegment));
+    std::int32_t cornerDeckY = 0;
+    const std::int32_t cornerMidX = turningSegment.startX +
+        (turningSegment.endX - turningSegment.startX) / 2;
+    const std::int32_t cornerMidZ = turningSegment.startZ +
+        (turningSegment.endZ - turningSegment.startZ) / 2;
+    assert(trackGenerator.deckHeightAt(cornerMidX, cornerMidZ, &cornerDeckY));
+    std::int32_t outgoingCornerHeight = 0;
+    assert(trackGenerator.deckHeightAt(turningSegment.endX,
+        turningSegment.endZ, &outgoingCornerHeight));
+    assert(outgoingCornerHeight == cornerDeckY);
+    const ChunkCoord cornerCenter = worldToChunkCoord(
+        turningSegment.endX, cornerDeckY, turningSegment.endZ);
+    std::vector<ChunkData> cornerChunks;
+    for (std::int32_t cy = cornerCenter.y; cy <= cornerCenter.y + 1; ++cy) {
+        for (std::int32_t cz = cornerCenter.z - 1; cz <= cornerCenter.z + 1; ++cz) {
+            for (std::int32_t cx = cornerCenter.x - 1; cx <= cornerCenter.x + 1; ++cx) {
+                ChunkData cornerChunk(ChunkCoord(cx, cy, cz));
+                trackTerrain.generate(cornerChunk);
+                assert(trackGenerator.generateSegment(cornerChunk, turningSegment));
+                cornerChunks.push_back(cornerChunk);
+            }
+        }
+    }
+    for (std::int32_t dz = -RouteTrackGenerator::TRACK_WIDTH / 2;
+         dz <= RouteTrackGenerator::TRACK_WIDTH / 2; ++dz) {
+        for (std::int32_t dx = -RouteTrackGenerator::TRACK_WIDTH / 2;
+             dx <= RouteTrackGenerator::TRACK_WIDTH / 2; ++dx) {
+            const std::int32_t wx = turningSegment.endX + dx;
+            const std::int32_t wz = turningSegment.endZ + dz;
+            const ChunkCoord target = worldToChunkCoord(wx, cornerDeckY, wz);
+            const LocalBlockCoord local = worldToLocalCoord(wx, cornerDeckY, wz);
+            bool foundDeck = false;
+            for (std::size_t i = 0; i < cornerChunks.size(); ++i) {
+                if (cornerChunks[i].position() == target) {
+                    foundDeck = cornerChunks[i].get(local.x, local.y, local.z) ==
+                        static_cast<BlockId>(BlockType::TRACK_DECK);
+                    break;
+                }
+            }
+            assert(foundDeck);
+        }
+    }
 
     std::cout << "World core tests passed.\n";
     return 0;
