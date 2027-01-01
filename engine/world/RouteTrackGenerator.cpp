@@ -105,11 +105,15 @@ void placeDeckCell(ChunkData& chunk, const RoutePlanner& route,
         }
     }
     setWorldCell(chunk, x, deckY, z, BlockType::TRACK_DECK);
-    for (std::int32_t head = 1; head <= 2; ++head) {
-        if (static_cast<std::int64_t>(deckY) + head >
-            std::numeric_limits<std::int32_t>::max()) break;
-        setWorldCell(chunk, x, deckY + head, z, BlockType::AIR);
-    }
+    // If the percentile-selected flat deck intersects a local hill, cut a
+    // two-block-tall open corridor through that column instead of leaving
+    // terrain inside the road or sealing the runner beneath a stone ceiling.
+    const std::int64_t clearanceTop = std::max(
+        static_cast<std::int64_t>(deckY) + 2,
+        static_cast<std::int64_t>(surfaceY) + 2);
+    for (std::int64_t y = static_cast<std::int64_t>(deckY) + 1;
+         y <= clearanceTop && y <= std::numeric_limits<std::int32_t>::max(); ++y)
+        setWorldCell(chunk, x, static_cast<std::int32_t>(y), z, BlockType::AIR);
     clearTreeColumn(chunk, x, z, deckY, surfaceY);
 }
 }
