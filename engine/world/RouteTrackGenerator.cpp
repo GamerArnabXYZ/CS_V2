@@ -246,6 +246,11 @@ bool RouteTrackGenerator::generateSegment(ChunkData& chunk,
     // strip along one narrow line. Fill a 5x5 voxel apron at the shared
     // endpoint so the inside corner cannot expose a triangular terrain gap.
     if (segment.kind != RouteSegmentKind::STRAIGHT) {
+        RouteSegment outgoing;
+        const std::int32_t cornerDeckY =
+            route.segmentAt(segment.index + 1u, &outgoing)
+                ? segmentDeckHeight(route, outgoing) : segmentDeckY;
+        if (cornerDeckY == std::numeric_limits<std::int32_t>::max()) return false;
         for (std::int32_t sideZ = -TRACK_WIDTH / 2;
              sideZ <= TRACK_WIDTH / 2; ++sideZ) {
             for (std::int32_t sideX = -TRACK_WIDTH / 2;
@@ -259,7 +264,7 @@ bool RouteTrackGenerator::generateSegment(ChunkData& chunk,
                     (sideZ == -TRACK_WIDTH / 2 ||
                      sideZ == TRACK_WIDTH / 2);
                 placeDeckCell(chunk, route, static_cast<std::int32_t>(x),
-                    static_cast<std::int32_t>(z), segmentDeckY, corner);
+                    static_cast<std::int32_t>(z), cornerDeckY, corner);
             }
         }
     }
@@ -294,6 +299,10 @@ bool RouteTrackGenerator::deckHeightAt(std::int32_t worldX, std::int32_t worldZ,
         }
         if (distance < 0 || distance > RoutePlanner::SEGMENT_LENGTH ||
             lateral < -TRACK_WIDTH / 2 || lateral > TRACK_WIDTH / 2) continue;
+        // At a shared endpoint prefer the outgoing segment's deck height.
+        // This keeps collision/landing queries aligned with the corner apron.
+        if (distance == RoutePlanner::SEGMENT_LENGTH && index + 1u < 8u)
+            continue;
         const std::int32_t surface = segmentDeckHeight(route, segment);
         if (surface == std::numeric_limits<std::int32_t>::max()) return false;
         *deckY = surface;
