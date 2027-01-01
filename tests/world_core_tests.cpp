@@ -535,6 +535,26 @@ int main() {
         assert(queriedDeckY == deckHeightByDistance[0]);
     }
 
+    // Adjacent flat segments may change elevation by at most one block,
+    // preventing the tall vertical end-walls seen in the first road preview.
+    std::int32_t previousDeckHeight = 0;
+    for (std::uint32_t index = 0; index < 8u; ++index) {
+        RouteSegment segment;
+        assert(trackRoute.segmentAt(index, &segment));
+        const std::int32_t sampleX =
+            segment.startX + (segment.endX - segment.startX) / 2;
+        const std::int32_t sampleZ =
+            segment.startZ + (segment.endZ - segment.startZ) / 2;
+        std::int32_t currentDeckHeight = 0;
+        assert(trackGenerator.deckHeightAt(sampleX, sampleZ,
+                                            &currentDeckHeight));
+        if (index > 0u) {
+            const std::int32_t delta = currentDeckHeight - previousDeckHeight;
+            assert(delta >= -1 && delta <= 1);
+        }
+        previousDeckHeight = currentDeckHeight;
+    }
+
     // The track's seven-block clearance corridor contains no tree trunks or
     // canopy blocks above the terrain/deck envelope.
     for (std::size_t i = 0; i < trackChunks.size(); ++i) {
