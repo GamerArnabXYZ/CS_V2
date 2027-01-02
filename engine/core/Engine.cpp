@@ -1034,10 +1034,37 @@ void Engine::moveWorldDebugPlayer(float rightAxis, float forwardAxis, float delt
     const float rightZ = std::sin(worldDebugCameraYaw);
     const float forwardX = std::sin(worldDebugCameraYaw);
     const float forwardZ = -std::cos(worldDebugCameraYaw);
-    worldDebugPlayerX += (rightX * rightAxis + forwardX * forwardAxis) * speed * dt;
-    worldDebugPlayerZ += (rightZ * rightAxis + forwardZ * forwardAxis) * speed * dt;
-    worldDebugPlayerX = std::max(-1000000.0f, std::min(1000000.0f, worldDebugPlayerX));
-    worldDebugPlayerZ = std::max(-1000000.0f, std::min(1000000.0f, worldDebugPlayerZ));
+    const float moveX = (rightX * rightAxis + forwardX * forwardAxis) * speed * dt;
+    const float moveZ = (rightZ * rightAxis + forwardZ * forwardAxis) * speed * dt;
+    const auto columnClear = [this](float x, float z) -> bool {
+        const std::int32_t bx = static_cast<std::int32_t>(std::floor(x));
+        const std::int32_t bz = static_cast<std::int32_t>(std::floor(z));
+        const std::int32_t feetBlockY =
+            static_cast<std::int32_t>(std::floor(worldDebugFeetY + 0.05f));
+        for (std::int32_t offset = 0; offset < 2; ++offset) {
+            const std::int32_t y = feetBlockY + offset;
+            const ChunkCoord target = worldToChunkCoord(bx, y, bz);
+            const auto found = worldDebugChunks.find(
+                std::make_tuple(target.x, target.y, target.z));
+            // Unknown/unloaded columns are not treated as solid; streaming
+            // will populate them and the next movement tick will re-check.
+            if (found == worldDebugChunks.end() || !found->second.generated) continue;
+            const LocalBlockCoord local = worldToLocalCoord(bx, y, bz);
+            const BlockId block = found->second.data.get(local.x, local.y, local.z);
+            if (block != static_cast<BlockId>(BlockType::AIR)) return false;
+        }
+        return true;
+    };
+    const float candidateX = std::max(-1000000.0f,
+        std::min(1000000.0f, worldDebugPlayerX + moveX));
+    const float candidateZ = std::max(-1000000.0f,
+        std::min(1000000.0f, worldDebugPlayerZ + moveZ));
+    // Resolve axes independently so the player can slide along solid voxel
+    // walls instead of becoming stuck on a diagonal collision.
+    if (columnClear(candidateX, worldDebugPlayerZ))
+        worldDebugPlayerX = candidateX;
+    if (columnClear(worldDebugPlayerX, candidateZ))
+        worldDebugPlayerZ = candidateZ;
 }
 
 void Engine::setWorldDebugFly(bool enabled) {
