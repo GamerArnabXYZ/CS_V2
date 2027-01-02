@@ -430,7 +430,7 @@ int main() {
     assert(!routeA.segmentAt(0u, 0));
 
 
-    // A planned segment becomes a supported, level-across-width voxel deck.
+    // A planned segment becomes a terrain-embedded, smoothly graded voxel deck.
     // Trees are generated first to verify that the route owns its clearance corridor.
     const RoutePlanner trackRoute(424242u, 8, 5, 32);
     const RouteTrackGenerator trackGenerator(424242u, 8, 5, 32);
@@ -501,7 +501,7 @@ int main() {
                         std::abs(worldZ - trackSegment.endZ) <=
                             RouteTrackGenerator::TRACK_WIDTH / 2;
                     assert(onMainStrip || onCornerApron);
-                    assert(worldY >= trackRoute.surfaceHeightAt(worldX, worldZ) + 1);
+                    assert(std::abs(worldY - trackRoute.surfaceHeightAt(worldX, worldZ)) <= 2);
                     if (!onMainStrip) continue;
                     assert(distance >= 0 && distance <= RoutePlanner::SEGMENT_LENGTH);
                     if (deckHeightByDistance[distance] ==
@@ -562,15 +562,18 @@ int main() {
     for (std::int32_t i = 0; i <= RoutePlanner::SEGMENT_LENGTH; ++i) {
         assert(deckHeightByDistance[i] !=
                std::numeric_limits<std::int32_t>::min());
-        // A segment must remain level from its first to its final sample.
-        assert(deckHeightByDistance[i] == deckHeightByDistance[0]);
+        // The road follows terrain gradually, never stepping more than one block per cell.
+        if (i > 0) {
+            const std::int32_t step = deckHeightByDistance[i] - deckHeightByDistance[i - 1];
+            assert(step >= -1 && step <= 1);
+        }
         std::int32_t queriedDeckY = 0;
         assert(trackGenerator.deckHeightAt(0, i, &queriedDeckY));
         if (i == RoutePlanner::SEGMENT_LENGTH &&
             trackSegment.kind != RouteSegmentKind::STRAIGHT) {
-            assert(std::abs(queriedDeckY - deckHeightByDistance[0]) <= 1);
+            assert(queriedDeckY == deckHeightByDistance[i]);
         } else {
-            assert(queriedDeckY == deckHeightByDistance[0]);
+            assert(queriedDeckY == deckHeightByDistance[i]);
         }
     }
 
@@ -602,8 +605,8 @@ int main() {
         previousDeckHeight = currentDeckHeight;
     }
 
-    // The track's seven-block clearance corridor contains no tree trunks or
-    // canopy blocks above the terrain/deck envelope.
+    // The track's widened tree-safe corridor, including both segment ends,
+    // contains no leftover trunks or canopy blocks above natural ground.
     for (std::size_t i = 0; i < trackChunks.size(); ++i) {
         const ChunkCoord coord = trackChunks[i].position();
         for (int y = 0; y < ChunkData::HEIGHT; ++y) {
@@ -619,8 +622,8 @@ int main() {
                     const std::int32_t worldX = coord.x * ChunkData::WIDTH + x;
                     const std::int32_t worldY = coord.y * ChunkData::HEIGHT + y;
                     const std::int32_t worldZ = coord.z * ChunkData::DEPTH + z;
-                    if (worldX < -5 || worldX > 5 ||
-                        worldZ < 0 || worldZ > RoutePlanner::SEGMENT_LENGTH) continue;
+                    if (worldX < -7 || worldX > 7 ||
+                        worldZ < -2 || worldZ > RoutePlanner::SEGMENT_LENGTH + 2) continue;
                     const std::int32_t localSurface =
                         trackRoute.surfaceHeightAt(worldX, worldZ);
                     // No trunk or canopy block may remain above natural ground
