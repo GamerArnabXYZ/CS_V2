@@ -1055,16 +1055,31 @@ void Engine::moveWorldDebugPlayer(float rightAxis, float forwardAxis, float delt
         }
         return true;
     };
-    const float candidateX = std::max(-1000000.0f,
-        std::min(1000000.0f, worldDebugPlayerX + moveX));
-    const float candidateZ = std::max(-1000000.0f,
-        std::min(1000000.0f, worldDebugPlayerZ + moveZ));
-    // Resolve axes independently so the player can slide along solid voxel
-    // walls instead of becoming stuck on a diagonal collision.
-    if (columnClear(candidateX, worldDebugPlayerZ))
-        worldDebugPlayerX = candidateX;
-    if (columnClear(worldDebugPlayerX, candidateZ))
-        worldDebugPlayerZ = candidateZ;
+    // Sweep each horizontal axis in small increments. A single endpoint test
+    // can tunnel through a one-block wall when fly speed or frame time is high.
+    // Axis separation still allows wall sliding on diagonal contact.
+    const auto sweepAxis = [&columnClear](float start, float delta, float fixed,
+                                          bool moveAlongX) -> float {
+        const float maxStep = 0.20f;
+        const int steps = std::max(1, static_cast<int>(
+            std::ceil(std::fabs(delta) / maxStep)));
+        const float step = delta / static_cast<float>(steps);
+        float position = start;
+        for (int i = 0; i < steps; ++i) {
+            const float candidate = std::max(-1000000.0f,
+                std::min(1000000.0f, position + step));
+            const bool clear = moveAlongX
+                ? columnClear(candidate, fixed)
+                : columnClear(fixed, candidate);
+            if (!clear) break;
+            position = candidate;
+        }
+        return position;
+    };
+    worldDebugPlayerX = sweepAxis(worldDebugPlayerX, moveX,
+                                  worldDebugPlayerZ, true);
+    worldDebugPlayerZ = sweepAxis(worldDebugPlayerZ, moveZ,
+                                  worldDebugPlayerX, false);
 }
 
 void Engine::setWorldDebugFly(bool enabled) {
