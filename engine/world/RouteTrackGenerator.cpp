@@ -249,8 +249,8 @@ bool RouteTrackGenerator::generateSegment(ChunkData& chunk,
         }
         if (deckY == std::numeric_limits<std::int32_t>::max()) return false;
 
-        // One constant segment height removes the repeated up/down road steps.
-        // All five lanes and all 25 samples share this elevation.
+        // Every lane shares the terrain-aware profile for this row. Ravine
+        // spans remain level while ordinary terrain transitions stay graded.
         for (std::int32_t lane = 0; lane < TRACK_WIDTH; ++lane) {
             const bool pierLane = (lane == 0 || lane == TRACK_WIDTH - 1);
             const bool pierSpacing = (distance % 4 == 0) ||
