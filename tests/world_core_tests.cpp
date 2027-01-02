@@ -441,7 +441,8 @@ int main() {
     std::vector<ChunkData> trackChunks;
     std::vector<ChunkData> repeatedTrackChunks;
     for (int chunkY = 0; chunkY <= 1; ++chunkY) {
-        for (int chunkZ = 0; chunkZ <= 1; ++chunkZ) {
+        // Include the chunk before the route start to validate the endpoint halo.
+        for (int chunkZ = -1; chunkZ <= 1; ++chunkZ) {
             for (int chunkX = -1; chunkX <= 0; ++chunkX) {
                 trackChunks.push_back(ChunkData(ChunkCoord(chunkX, chunkY, chunkZ)));
                 repeatedTrackChunks.push_back(ChunkData(ChunkCoord(chunkX, chunkY, chunkZ)));
