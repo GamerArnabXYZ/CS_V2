@@ -94,11 +94,10 @@ bool buildSegmentProfile(const RoutePlanner& route,
             acceptedHeight = rawDeckHeightAt(route, candidate, 0);
             if (acceptedHeight == std::numeric_limits<std::int32_t>::max())
                 return false;
-            if (index == requested.index) output[0] = acceptedHeight;
         }
-        const std::int32_t lastDistance = index == requested.index
-            ? RoutePlanner::SEGMENT_LENGTH : RoutePlanner::SEGMENT_LENGTH;
-        for (std::int32_t distance = 1; distance <= lastDistance; ++distance) {
+        if (index == requested.index) output[0] = acceptedHeight;
+        for (std::int32_t distance = 1;
+             distance <= RoutePlanner::SEGMENT_LENGTH; ++distance) {
             const std::int32_t rawHeight = rawDeckHeightAt(route, candidate, distance);
             if (rawHeight == std::numeric_limits<std::int32_t>::max()) return false;
             acceptedHeight = std::max(acceptedHeight - 1,
