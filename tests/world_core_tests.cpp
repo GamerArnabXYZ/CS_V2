@@ -502,7 +502,10 @@ int main() {
                         std::abs(worldZ - trackSegment.endZ) <=
                             RouteTrackGenerator::TRACK_WIDTH / 2;
                     assert(onMainStrip || onCornerApron);
-                    assert(std::abs(worldY - trackRoute.surfaceHeightAt(worldX, worldZ)) <= 2);
+                    // Ordinary graded road stays close to the terrain. A detected
+                    // ravine bridge may be higher, but the deck must never cut
+                    // deeply below the natural surface.
+                    assert(worldY >= trackRoute.surfaceHeightAt(worldX, worldZ) - 2);
                     if (!onMainStrip) continue;
                     assert(distance >= 0 && distance <= RoutePlanner::SEGMENT_LENGTH);
                     if (deckHeightByDistance[distance] ==

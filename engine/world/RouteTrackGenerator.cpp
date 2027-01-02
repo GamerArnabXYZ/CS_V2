@@ -96,13 +96,47 @@ bool buildSegmentProfile(const RoutePlanner& route,
                 return false;
         }
         if (index == requested.index) output[0] = acceptedHeight;
+        // Cache the row samples so a short, deep terrain depression can be
+        // recognized as a ravine rather than converted into a long staircase.
+        std::int32_t rawHeights[RoutePlanner::SEGMENT_LENGTH + 1];
+        rawHeights[0] = acceptedHeight;
         for (std::int32_t distance = 1;
              distance <= RoutePlanner::SEGMENT_LENGTH; ++distance) {
-            const std::int32_t rawHeight = rawDeckHeightAt(route, candidate, distance);
-            if (rawHeight == std::numeric_limits<std::int32_t>::max()) return false;
+            rawHeights[distance] = rawDeckHeightAt(route, candidate, distance);
+            if (rawHeights[distance] == std::numeric_limits<std::int32_t>::max())
+                return false;
+        }
+
+        std::int32_t distance = 1;
+        while (distance <= RoutePlanner::SEGMENT_LENGTH) {
+            // Bridge only a clear valley: the terrain falls at least four
+            // blocks below the current deck and returns close to that level
+            // within this segment. The span stays level; edge piers are added
+            // later by placeDeckCell at regular longitudinal intervals.
+            if (rawHeights[distance] <= acceptedHeight - 4) {
+                std::int32_t recovery = distance + 1;
+                while (recovery <= RoutePlanner::SEGMENT_LENGTH &&
+                       rawHeights[recovery] < acceptedHeight - 1)
+                    ++recovery;
+                bool clearSpan = recovery <= RoutePlanner::SEGMENT_LENGTH;
+                for (std::int32_t sample = distance;
+                     clearSpan && sample <= recovery; ++sample) {
+                    if (rawHeights[sample] > acceptedHeight + 1)
+                        clearSpan = false;
+                }
+                if (clearSpan) {
+                    for (std::int32_t sample = distance; sample <= recovery; ++sample) {
+                        if (index == requested.index) output[sample] = acceptedHeight;
+                    }
+                    distance = recovery + 1;
+                    continue;
+                }
+            }
+
             acceptedHeight = std::max(acceptedHeight - 1,
-                std::min(acceptedHeight + 1, rawHeight));
+                std::min(acceptedHeight + 1, rawHeights[distance]));
             if (index == requested.index) output[distance] = acceptedHeight;
+            ++distance;
         }
     }
     return true;
@@ -215,8 +249,8 @@ bool RouteTrackGenerator::generateSegment(ChunkData& chunk,
         }
         if (deckY == std::numeric_limits<std::int32_t>::max()) return false;
 
-        // One constant segment height removes the repeated up/down road steps.
-        // All five lanes and all 25 samples share this elevation.
+        // Every lane shares the terrain-aware profile for this row. Ravine
+        // spans remain level while ordinary terrain transitions stay graded.
         for (std::int32_t lane = 0; lane < TRACK_WIDTH; ++lane) {
             const bool pierLane = (lane == 0 || lane == TRACK_WIDTH - 1);
             const bool pierSpacing = (distance % 4 == 0) ||
