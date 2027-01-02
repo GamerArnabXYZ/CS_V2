@@ -80,37 +80,33 @@ std::int32_t rawDeckHeightAt(const RoutePlanner& route,
     return heights[RouteTrackGenerator::TRACK_WIDTH / 2];
 }
 
-// Build a deterministic terrain-following profile. Consecutive road blocks
-// change by at most one vertical block, and adjacent segments share the exact
-// endpoint height. The deck replaces the natural surface block instead of
-// being placed one block above it.
-std::int32_t segmentDeckHeightAt(const RoutePlanner& route,
-                                 const RouteSegment& requested,
-                                 std::int32_t requestedDistance) {
-    if (requestedDistance < 0 ||
-        requestedDistance > RoutePlanner::SEGMENT_LENGTH)
-        return std::numeric_limits<std::int32_t>::max();
+// Build one deterministic terrain-following profile for a segment. Previous
+// segments are evaluated once so adjacent endpoints remain identical without
+// repeating terrain sampling for every lane/chunk write.
+bool buildSegmentProfile(const RoutePlanner& route,
+                         const RouteSegment& requested,
+                         std::int32_t output[RoutePlanner::SEGMENT_LENGTH + 1]) {
     std::int32_t acceptedHeight = 0;
     for (std::uint32_t index = 0; index <= requested.index; ++index) {
         RouteSegment candidate;
-        if (!route.segmentAt(index, &candidate))
-            return std::numeric_limits<std::int32_t>::max();
+        if (!route.segmentAt(index, &candidate)) return false;
         if (index == 0u) {
             acceptedHeight = rawDeckHeightAt(route, candidate, 0);
             if (acceptedHeight == std::numeric_limits<std::int32_t>::max())
-                return acceptedHeight;
+                return false;
+            if (index == requested.index) output[0] = acceptedHeight;
         }
         const std::int32_t lastDistance = index == requested.index
-            ? requestedDistance : RoutePlanner::SEGMENT_LENGTH;
+            ? RoutePlanner::SEGMENT_LENGTH : RoutePlanner::SEGMENT_LENGTH;
         for (std::int32_t distance = 1; distance <= lastDistance; ++distance) {
             const std::int32_t rawHeight = rawDeckHeightAt(route, candidate, distance);
-            if (rawHeight == std::numeric_limits<std::int32_t>::max())
-                return rawHeight;
+            if (rawHeight == std::numeric_limits<std::int32_t>::max()) return false;
             acceptedHeight = std::max(acceptedHeight - 1,
                 std::min(acceptedHeight + 1, rawHeight));
+            if (index == requested.index) output[distance] = acceptedHeight;
         }
     }
-    return acceptedHeight;
+    return true;
 }
 
 void placeDeckCell(ChunkData& chunk, const RoutePlanner& route,
@@ -187,9 +183,10 @@ bool RouteTrackGenerator::generateSegment(ChunkData& chunk,
     if (expectedEndX != segment.endX || expectedEndZ != segment.endZ)
         return false;
 
+    std::int32_t segmentProfile[RoutePlanner::SEGMENT_LENGTH + 1];
+    if (!buildSegmentProfile(route, segment, segmentProfile)) return false;
     const std::int32_t segmentDeckY =
-        segmentDeckHeightAt(route, segment, RoutePlanner::SEGMENT_LENGTH);
-    if (segmentDeckY == std::numeric_limits<std::int32_t>::max()) return false;
+        segmentProfile[RoutePlanner::SEGMENT_LENGTH];
     const std::int64_t minCoordinate = std::numeric_limits<std::int32_t>::min();
     const std::int64_t maxCoordinate = std::numeric_limits<std::int32_t>::max();
     for (std::int32_t distance = 0;
@@ -203,8 +200,7 @@ bool RouteTrackGenerator::generateSegment(ChunkData& chunk,
 
         std::int32_t laneX[TRACK_WIDTH];
         std::int32_t laneZ[TRACK_WIDTH];
-        const std::int32_t deckY = segmentDeckHeightAt(route, segment, distance);
-        if (deckY == std::numeric_limits<std::int32_t>::max()) return false;
+        const std::int32_t deckY = segmentProfile[distance];
         for (std::int32_t lane = -TRACK_WIDTH / 2;
              lane <= TRACK_WIDTH / 2; ++lane) {
             const std::int64_t worldX = centerX +
@@ -260,9 +256,7 @@ bool RouteTrackGenerator::generateSegment(ChunkData& chunk,
         if (centerX < minCoordinate || centerX > maxCoordinate ||
             centerZ < minCoordinate || centerZ > maxCoordinate) continue;
         const std::int32_t edgeDistance = distance < 0 ? 0 : RoutePlanner::SEGMENT_LENGTH;
-        const std::int32_t edgeDeckY =
-            segmentDeckHeightAt(route, segment, edgeDistance);
-        if (edgeDeckY == std::numeric_limits<std::int32_t>::max()) return false;
+        const std::int32_t edgeDeckY = segmentProfile[edgeDistance];
         for (std::int32_t lane = -TRACK_WIDTH / 2 - TREE_CLEARANCE_RADIUS - 2;
              lane <= TRACK_WIDTH / 2 + TREE_CLEARANCE_RADIUS + 2; ++lane) {
             const std::int64_t x = centerX +
@@ -283,11 +277,11 @@ bool RouteTrackGenerator::generateSegment(ChunkData& chunk,
     // endpoint so the inside corner cannot expose a triangular terrain gap.
     if (segment.kind != RouteSegmentKind::STRAIGHT) {
         RouteSegment outgoing;
+        std::int32_t outgoingProfile[RoutePlanner::SEGMENT_LENGTH + 1];
         const std::int32_t cornerDeckY =
-            route.segmentAt(segment.index + 1u, &outgoing)
-                ? segmentDeckHeightAt(route, outgoing, 0)
-                : segmentDeckY;
-        if (cornerDeckY == std::numeric_limits<std::int32_t>::max()) return false;
+            route.segmentAt(segment.index + 1u, &outgoing) &&
+            buildSegmentProfile(route, outgoing, outgoingProfile)
+                ? outgoingProfile[0] : segmentDeckY;
         for (std::int32_t sideZ = -TRACK_WIDTH / 2;
              sideZ <= TRACK_WIDTH / 2; ++sideZ) {
             for (std::int32_t sideX = -TRACK_WIDTH / 2;
@@ -342,10 +336,9 @@ bool RouteTrackGenerator::deckHeightAt(std::int32_t worldX, std::int32_t worldZ,
             RouteSegment outgoing;
             if (route.segmentAt(index + 1u, &outgoing)) continue;
         }
-        const std::int32_t surface =
-            segmentDeckHeightAt(route, segment, distance);
-        if (surface == std::numeric_limits<std::int32_t>::max()) return false;
-        *deckY = surface;
+        std::int32_t profile[RoutePlanner::SEGMENT_LENGTH + 1];
+        if (!buildSegmentProfile(route, segment, profile)) return false;
+        *deckY = profile[distance];
         return true;
     }
     return false;
