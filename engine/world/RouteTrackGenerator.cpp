@@ -46,12 +46,11 @@ void clearTreeColumn(ChunkData& chunk, std::int32_t x, std::int32_t z,
     }
 }
 
-// A route segment is level, but its elevation is selected from the central
-// five-block corridor rather than distant terrain outside the road. The 80th
-// percentile ignores ravine bottoms without letting one nearby peak create a
-// huge retaining wall across the entire segment.
-std::int32_t rawSegmentDeckHeight(const RoutePlanner& route,
-                                  const RouteSegment& segment) {
+// Sample the five terrain columns across one road row. The median avoids
+// letting a single ravine edge or isolated bump dictate the full road height.
+std::int32_t rawDeckHeightAt(const RoutePlanner& route,
+                            const RouteSegment& segment,
+                            std::int32_t along) {
     std::int32_t stepX = 0, stepZ = 0, sideX = 0, sideZ = 0;
     switch (segment.direction) {
         case RouteDirection::NORTH: stepZ = 1; sideX = 1; break;
@@ -59,48 +58,54 @@ std::int32_t rawSegmentDeckHeight(const RoutePlanner& route,
         case RouteDirection::SOUTH: stepZ = -1; sideX = 1; break;
         case RouteDirection::WEST: stepX = -1; sideZ = 1; break;
     }
-    const std::int64_t minCoordinate = std::numeric_limits<std::int32_t>::min();
-    const std::int64_t maxCoordinate = std::numeric_limits<std::int32_t>::max();
-    std::int32_t heights[155];
-    std::size_t count = 0;
-    for (std::int32_t along = -3;
-         along <= RoutePlanner::SEGMENT_LENGTH + 3; ++along) {
-        for (std::int32_t side = -RouteTrackGenerator::TRACK_WIDTH / 2;
-             side <= RouteTrackGenerator::TRACK_WIDTH / 2; ++side) {
-            const std::int64_t x = static_cast<std::int64_t>(segment.startX) +
-                static_cast<std::int64_t>(stepX) * along +
-                static_cast<std::int64_t>(sideX) * side;
-            const std::int64_t z = static_cast<std::int64_t>(segment.startZ) +
-                static_cast<std::int64_t>(stepZ) * along +
-                static_cast<std::int64_t>(sideZ) * side;
-            if (x < minCoordinate || x > maxCoordinate ||
-                z < minCoordinate || z > maxCoordinate) continue;
-            heights[count++] = route.surfaceHeightAt(
-                static_cast<std::int32_t>(x), static_cast<std::int32_t>(z));
-        }
+    std::int32_t heights[RouteTrackGenerator::TRACK_WIDTH];
+    for (std::int32_t lane = -RouteTrackGenerator::TRACK_WIDTH / 2;
+         lane <= RouteTrackGenerator::TRACK_WIDTH / 2; ++lane) {
+        const std::int64_t x = static_cast<std::int64_t>(segment.startX) +
+            static_cast<std::int64_t>(stepX) * along +
+            static_cast<std::int64_t>(sideX) * lane;
+        const std::int64_t z = static_cast<std::int64_t>(segment.startZ) +
+            static_cast<std::int64_t>(stepZ) * along +
+            static_cast<std::int64_t>(sideZ) * lane;
+        if (x < std::numeric_limits<std::int32_t>::min() ||
+            x > std::numeric_limits<std::int32_t>::max() ||
+            z < std::numeric_limits<std::int32_t>::min() ||
+            z > std::numeric_limits<std::int32_t>::max())
+            return std::numeric_limits<std::int32_t>::max();
+        heights[lane + RouteTrackGenerator::TRACK_WIDTH / 2] =
+            route.surfaceHeightAt(static_cast<std::int32_t>(x),
+                                  static_cast<std::int32_t>(z));
     }
-    if (count == 0) return std::numeric_limits<std::int32_t>::max();
-    std::sort(heights, heights + count);
-    const std::size_t percentile = (count * 4u) / 5u;
-    return heights[percentile] == std::numeric_limits<std::int32_t>::max()
-        ? heights[percentile] : heights[percentile] + 1;
+    std::sort(heights, heights + RouteTrackGenerator::TRACK_WIDTH);
+    return heights[RouteTrackGenerator::TRACK_WIDTH / 2];
 }
 
-// Keep adjacent route segments at nearly the same elevation. A single local
-// ravine or hill must not create a tall vertical step where two segments meet.
-std::int32_t segmentDeckHeight(const RoutePlanner& route,
-                               const RouteSegment& requested) {
-    std::int32_t acceptedHeight = std::numeric_limits<std::int32_t>::min();
-    for (std::uint32_t index = 0; index <= requested.index && index < 8u; ++index) {
+// Build a deterministic terrain-following profile. Consecutive road blocks
+// change by at most one vertical block, and adjacent segments share the exact
+// endpoint height. The deck replaces the natural surface block instead of
+// being placed one block above it.
+std::int32_t segmentDeckHeightAt(const RoutePlanner& route,
+                                 const RouteSegment& requested,
+                                 std::int32_t requestedDistance) {
+    if (requestedDistance < 0 ||
+        requestedDistance > RoutePlanner::SEGMENT_LENGTH)
+        return std::numeric_limits<std::int32_t>::max();
+    std::int32_t acceptedHeight = 0;
+    for (std::uint32_t index = 0; index <= requested.index; ++index) {
         RouteSegment candidate;
         if (!route.segmentAt(index, &candidate))
             return std::numeric_limits<std::int32_t>::max();
-        const std::int32_t rawHeight = rawSegmentDeckHeight(route, candidate);
-        if (rawHeight == std::numeric_limits<std::int32_t>::max())
-            return rawHeight;
         if (index == 0u) {
-            acceptedHeight = rawHeight;
-        } else {
+            acceptedHeight = rawDeckHeightAt(route, candidate, 0);
+            if (acceptedHeight == std::numeric_limits<std::int32_t>::max())
+                return acceptedHeight;
+        }
+        const std::int32_t lastDistance = index == requested.index
+            ? requestedDistance : RoutePlanner::SEGMENT_LENGTH;
+        for (std::int32_t distance = 1; distance <= lastDistance; ++distance) {
+            const std::int32_t rawHeight = rawDeckHeightAt(route, candidate, distance);
+            if (rawHeight == std::numeric_limits<std::int32_t>::max())
+                return rawHeight;
             acceptedHeight = std::max(acceptedHeight - 1,
                 std::min(acceptedHeight + 1, rawHeight));
         }
@@ -113,8 +118,9 @@ void placeDeckCell(ChunkData& chunk, const RoutePlanner& route,
                    bool addBridgePier) {
     const std::int32_t surfaceY = route.surfaceHeightAt(x, z);
     const std::int64_t gap = static_cast<std::int64_t>(deckY) - surfaceY;
-    // Blend into nearby ground with a short foundation. Large gaps become a
-    // bridge span: sparse edge piers replace the solid wall seen in World Lab.
+    // The running surface sits at the natural ground surface. Small low spots
+    // receive a short fill; larger drops use sparse supports only at bridge
+    // edges. Higher terrain is cut back to leave runner headroom.
     if (gap > 0 && gap <= 2) {
         for (std::int64_t y = static_cast<std::int64_t>(surfaceY) + 1;
              y < deckY; ++y)
@@ -129,9 +135,6 @@ void placeDeckCell(ChunkData& chunk, const RoutePlanner& route,
         }
     }
     setWorldCell(chunk, x, deckY, z, BlockType::TRACK_DECK);
-    // If the percentile-selected flat deck intersects a local hill, cut a
-    // two-block-tall open corridor through that column instead of leaving
-    // terrain inside the road or sealing the runner beneath a stone ceiling.
     const std::int64_t clearanceTop = std::max(
         static_cast<std::int64_t>(deckY) + 2,
         static_cast<std::int64_t>(surfaceY) + 2);
@@ -184,7 +187,8 @@ bool RouteTrackGenerator::generateSegment(ChunkData& chunk,
     if (expectedEndX != segment.endX || expectedEndZ != segment.endZ)
         return false;
 
-    const std::int32_t segmentDeckY = segmentDeckHeight(route, segment);
+    const std::int32_t segmentDeckY =
+        segmentDeckHeightAt(route, segment, RoutePlanner::SEGMENT_LENGTH);
     if (segmentDeckY == std::numeric_limits<std::int32_t>::max()) return false;
     const std::int64_t minCoordinate = std::numeric_limits<std::int32_t>::min();
     const std::int64_t maxCoordinate = std::numeric_limits<std::int32_t>::max();
@@ -199,7 +203,8 @@ bool RouteTrackGenerator::generateSegment(ChunkData& chunk,
 
         std::int32_t laneX[TRACK_WIDTH];
         std::int32_t laneZ[TRACK_WIDTH];
-        const std::int32_t deckY = segmentDeckY;
+        const std::int32_t deckY = segmentDeckHeightAt(route, segment, distance);
+        if (deckY == std::numeric_limits<std::int32_t>::max()) return false;
         for (std::int32_t lane = -TRACK_WIDTH / 2;
              lane <= TRACK_WIDTH / 2; ++lane) {
             const std::int64_t worldX = centerX +
@@ -227,8 +232,8 @@ bool RouteTrackGenerator::generateSegment(ChunkData& chunk,
 
         // Clear a one-block foliage halo around the road as well; tree crowns
         // can extend beyond their trunk and otherwise overhang the track.
-        for (std::int32_t lane = -TRACK_WIDTH / 2 - TREE_CLEARANCE_RADIUS;
-             lane <= TRACK_WIDTH / 2 + TREE_CLEARANCE_RADIUS; ++lane) {
+        for (std::int32_t lane = -TRACK_WIDTH / 2 - TREE_CLEARANCE_RADIUS - 2;
+             lane <= TRACK_WIDTH / 2 + TREE_CLEARANCE_RADIUS + 2; ++lane) {
             const std::int64_t x = centerX +
                 static_cast<std::int64_t>(sideX) * lane;
             const std::int64_t z = centerZ +
@@ -249,7 +254,8 @@ bool RouteTrackGenerator::generateSegment(ChunkData& chunk,
         RouteSegment outgoing;
         const std::int32_t cornerDeckY =
             route.segmentAt(segment.index + 1u, &outgoing)
-                ? segmentDeckHeight(route, outgoing) : segmentDeckY;
+                ? segmentDeckHeightAt(route, outgoing, 0)
+                : segmentDeckY;
         if (cornerDeckY == std::numeric_limits<std::int32_t>::max()) return false;
         for (std::int32_t sideZ = -TRACK_WIDTH / 2;
              sideZ <= TRACK_WIDTH / 2; ++sideZ) {
@@ -305,7 +311,8 @@ bool RouteTrackGenerator::deckHeightAt(std::int32_t worldX, std::int32_t worldZ,
             RouteSegment outgoing;
             if (route.segmentAt(index + 1u, &outgoing)) continue;
         }
-        const std::int32_t surface = segmentDeckHeight(route, segment);
+        const std::int32_t surface =
+            segmentDeckHeightAt(route, segment, distance);
         if (surface == std::numeric_limits<std::int32_t>::max()) return false;
         *deckY = surface;
         return true;
