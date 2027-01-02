@@ -247,6 +247,37 @@ bool RouteTrackGenerator::generateSegment(ChunkData& chunk,
         }
     }
 
+    // Clear the foliage halo slightly beyond both segment endpoints too.
+    // This prevents a tree crown from being sliced where the currently loaded
+    // route window begins or ends; future streamed segments overlap this buffer.
+    for (std::int32_t distance = -2;
+         distance <= RoutePlanner::SEGMENT_LENGTH + 2; ++distance) {
+        if (distance >= 0 && distance <= RoutePlanner::SEGMENT_LENGTH) continue;
+        const std::int64_t centerX = static_cast<std::int64_t>(segment.startX) +
+            static_cast<std::int64_t>(stepX) * distance;
+        const std::int64_t centerZ = static_cast<std::int64_t>(segment.startZ) +
+            static_cast<std::int64_t>(stepZ) * distance;
+        if (centerX < minCoordinate || centerX > maxCoordinate ||
+            centerZ < minCoordinate || centerZ > maxCoordinate) continue;
+        const std::int32_t edgeDistance = distance < 0 ? 0 : RoutePlanner::SEGMENT_LENGTH;
+        const std::int32_t edgeDeckY =
+            segmentDeckHeightAt(route, segment, edgeDistance);
+        if (edgeDeckY == std::numeric_limits<std::int32_t>::max()) return false;
+        for (std::int32_t lane = -TRACK_WIDTH / 2 - TREE_CLEARANCE_RADIUS - 2;
+             lane <= TRACK_WIDTH / 2 + TREE_CLEARANCE_RADIUS + 2; ++lane) {
+            const std::int64_t x = centerX +
+                static_cast<std::int64_t>(sideX) * lane;
+            const std::int64_t z = centerZ +
+                static_cast<std::int64_t>(sideZ) * lane;
+            if (x < minCoordinate || x > maxCoordinate ||
+                z < minCoordinate || z > maxCoordinate) continue;
+            const std::int32_t wx = static_cast<std::int32_t>(x);
+            const std::int32_t wz = static_cast<std::int32_t>(z);
+            clearTreeColumn(chunk, wx, wz, edgeDeckY,
+                            route.surfaceHeightAt(wx, wz));
+        }
+    }
+
     // A straight strip entering a 90-degree turn only touches the outgoing
     // strip along one narrow line. Fill a 5x5 voxel apron at the shared
     // endpoint so the inside corner cannot expose a triangular terrain gap.
