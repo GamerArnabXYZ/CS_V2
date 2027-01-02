@@ -586,24 +586,22 @@ int main() {
     assert(trackGenerator.deckHeightAt(finalTrackSegment.endX,
         finalTrackSegment.endZ, &finalEndpointHeight));
 
-    // Adjacent flat segments may change elevation by at most one block,
-    // preventing the tall vertical end-walls seen in the first road preview.
-    std::int32_t previousDeckHeight = 0;
-    for (std::uint32_t index = 0; index < 8u; ++index) {
+    // Every segment boundary must be continuous. Midpoints of two
+    // segments are not adjacent road cells, so their heights may legitimately
+    // differ by more than one block on a long gradual slope.
+    for (std::uint32_t index = 0; index < 7u; ++index) {
         RouteSegment segment;
+        RouteSegment nextSegment;
         assert(trackRoute.segmentAt(index, &segment));
-        const std::int32_t sampleX =
-            segment.startX + (segment.endX - segment.startX) / 2;
-        const std::int32_t sampleZ =
-            segment.startZ + (segment.endZ - segment.startZ) / 2;
-        std::int32_t currentDeckHeight = 0;
-        assert(trackGenerator.deckHeightAt(sampleX, sampleZ,
-                                            &currentDeckHeight));
-        if (index > 0u) {
-            const std::int32_t delta = currentDeckHeight - previousDeckHeight;
-            assert(delta >= -1 && delta <= 1);
-        }
-        previousDeckHeight = currentDeckHeight;
+        assert(trackRoute.segmentAt(index + 1u, &nextSegment));
+        std::int32_t currentEndHeight = 0;
+        std::int32_t nextStartHeight = 0;
+        assert(trackGenerator.deckHeightAt(segment.endX, segment.endZ,
+                                            &currentEndHeight));
+        assert(trackGenerator.deckHeightAt(nextSegment.startX,
+                                            nextSegment.startZ,
+                                            &nextStartHeight));
+        assert(currentEndHeight == nextStartHeight);
     }
 
     // The track's widened tree-safe corridor, including both segment ends,
